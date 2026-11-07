@@ -1,0 +1,29 @@
+# CVMatch trên Hugging Face Spaces: Caddy nhận cổng 7860 (HTTPS do Hugging Face lo)
+{
+	admin off
+	auto_https off
+	servers {
+		# Proxy của Hugging Face nằm trong mạng nội bộ → giữ X-Forwarded-For (backend tự chọn IP công khai)
+		trusted_proxies static private_ranges
+	}
+}
+
+http://:7860 {
+	request_body {
+		max_size 100MB
+	}
+	header {
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	@api path /api/* /health
+	handle @api {
+		reverse_proxy 127.0.0.1:8000 {
+			# Chatbot trả lời dạng stream (SSE)
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}

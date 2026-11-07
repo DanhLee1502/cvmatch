@@ -1,0 +1,25 @@
+CÔNG TY CỔ PHẦN THANH TOÁN SỐ VIỆT (VPAY) — TUYỂN DỤNG BACKEND DEVELOPER (PYTHON) — MIDDLE
+
+Mô tả công việc
+- Thiết kế và phát triển các API cho hệ thống ví điện tử và cổng thanh toán.
+- Tối ưu hiệu năng cơ sở dữ liệu, xử lý giao dịch đồng thời lớn.
+- Viết unit test, integration test; tham gia code review.
+- Phối hợp với team DevOps triển khai dịch vụ lên môi trường container.
+
+Yêu cầu bắt buộc
+- Tối thiểu 3 năm kinh nghiệm phát triển backend.
+- Thành thạo Python và một trong các framework FastAPI hoặc Django.
+- Kinh nghiệm với PostgreSQL: thiết kế schema, tối ưu truy vấn, index.
+- Sử dụng thành thạo Docker và Git.
+- Hiểu biết về RESTful API và xác thực (JWT/OAuth2).
+- Tốt nghiệp Đại học chuyên ngành CNTT hoặc liên quan.
+
+Ưu tiên
+- Kinh nghiệm với Redis, Kafka hoặc RabbitMQ.
+- Từng làm việc với Kubernetes, CI/CD (GitLab CI, GitHub Actions).
+- Có kinh nghiệm trong lĩnh vực fintech/thanh toán.
+- Đọc hiểu tài liệu tiếng Anh tốt.
+
+Quyền lợi
+- Lương 30–45 triệu, thưởng tháng 13, review lương 2 lần/năm.
+- Bảo hiểm sức khoẻ cao cấp, làm việc hybrid 2 ngày/tuần.

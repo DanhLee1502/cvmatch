@@ -1,0 +1,117 @@
+import type { AnalysisResult, Suggestion } from "@/types/analysis";
+import type { CoverLetter, InterviewQuestion, JobComparison, Language, Tone, TranslatedCV } from "@/types/career";
+import type { AdminOverview, AdminUsage, HistoryDetail, HistoryItem, User } from "@/types/account";
+import type { RankingReport } from "@/types/ranking";
+import type { ExtractionResult } from "@/types/extraction";
+
+// Bản build production mặc định gọi API cùng tên miền (/api/... qua Caddy); dev gọi thẳng backend :8000
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? (process.env.NODE_ENV === "production" ? "" : "http://localhost:8000");
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let res: Response;
+  try {
+    // credentials: gửi kèm cookie phiên đăng nhập (mục 6) — backend cho phép CORS có credentials
+    res = await fetch(`${API_URL}${path}`, { credentials: "include", ...init });
+  } catch {
+    throw new ApiError("Không kết nối được máy chủ. Hãy kiểm tra backend đã chạy chưa.", 0);
+  }
+  if (!res.ok) {
+    let message = `Lỗi ${res.status}`;
+    try {
+      const body = await res.json();
+      if (typeof body.detail === "string") message = body.detail;
+      else if (Array.isArray(body.detail)) message = "Dữ liệu không hợp lệ. Hãy kiểm tra lại.";
+    } catch {
+      /* body không phải JSON */
+    }
+    throw new ApiError(message, res.status);
+  }
+  if (res.status === 204) return undefined as T;
+  return res.json();
+}
+
+// ---- Mục 6: Tài khoản & lịch sử ----
+
+export const getMe = () => request<User | null>("/api/auth/me");
+export const register = (email: string, password: string, name: string) =>
+  request<User>("/api/auth/register", json({ email, password, name }));
+export const login = (email: string, password: string) => request<User>("/api/auth/login", json({ email, password }));
+export const logout = () => request<void>("/api/auth/logout", { method: "POST" });
+export const deleteAccount = () => request<void>("/api/auth/me", { method: "DELETE" });
+
+export const listHistory = (limit = 20, offset = 0) =>
+  request<{ items: HistoryItem[]; total: number }>(`/api/history?limit=${limit}&offset=${offset}`);
+export const getHistory = (id: number) => request<HistoryDetail>(`/api/history/${id}`);
+export const deleteHistory = (id: number) => request<void>(`/api/history/${id}`, { method: "DELETE" });
+export const deleteAllHistory = () => request<void>("/api/history", { method: "DELETE" });
+
+// ---- Mục 8: Phản hồi & quản trị ----
+
+export const sendFeedback = (body: { rating: "helpful" | "not_helpful"; comment?: string; page?: string; analysis_id?: number | null }) =>
+  request<{ id: number }>("/api/feedback", json(body));
+export const adminMe = () => request<{ is_admin: boolean }>("/api/admin/me");
+export const adminOverview = (days: number) => request<AdminOverview>(`/api/admin/overview?days=${days}`);
+export const adminUsage = (days: number) => request<AdminUsage>(`/api/admin/usage?days=${days}`);
+
+const json = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+// ---- Mục 1: Nhập dữ liệu ----
+
+export function extractCvFile(file: File): Promise<ExtractionResult> {
+  const form = new FormData();
+  form.append("file", file);
+  return request("/api/extract/cv/file", { method: "POST", body: form });
+}
+
+export const extractCvText = (text: string) => request<ExtractionResult>("/api/extract/cv/text", json({ text }));
+export const extractJdText = (text: string) => request<ExtractionResult>("/api/extract/jd/text", json({ text }));
+export const extractJdUrl = (url: string) => request<ExtractionResult>("/api/extract/jd/url", json({ url }));
+
+// ---- Mục 2+: Phân tích, chat ----
+
+export const analyze = (cvText: string, jdText: string) =>
+  request<AnalysisResult>("/api/analyze", json({ cv_text: cvText, jd_text: jdText }));
+
+// ---- Mục 3: Gợi ý chỉnh sửa ----
+
+export const suggestEdits = (cvText: string, analysis: AnalysisResult) =>
+  request<{ suggestions: Suggestion[] }>("/api/suggest", json({ cv_text: cvText, analysis }));
+
+// ---- Mục 5: Công cụ bổ trợ ----
+
+export const writeCoverLetter = (body: {
+  cv_text: string; jd_text: string; language: Language; tone: Tone; company_name?: string | null;
+}) => request<CoverLetter>("/api/career/cover-letter", json(body));
+
+export const generateInterviewQuestions = (body: { jd_text: string; cv_text?: string | null; count: number }) =>
+  request<{ questions: InterviewQuestion[] }>("/api/career/interview-questions", json(body));
+
+export const compareJobs = (cvText: string, jdTexts: string[]) =>
+  request<{ jobs: JobComparison[] }>("/api/career/compare-jobs", json({ cv_text: cvText, jd_texts: jdTexts }));
+
+export const translateCv = (cvText: string, targetLanguage: Language) =>
+  request<TranslatedCV>("/api/career/translate-cv", json({ cv_text: cvText, target_language: targetLanguage }));
+
+// ---- Mục 7: Nhà tuyển dụng ----
+
+export function rankFiles(jdText: string, files: File[]): Promise<RankingReport> {
+  const form = new FormData();
+  form.append("jd_text", jdText);
+  for (const f of files) form.append("files", f);
+  return request("/api/rank/files", { method: "POST", body: form });
+}
+
+export const rankingMarkdown = (report: RankingReport) =>
+  request<{ markdown: string }>("/api/rank/report", json(report));
+
+// Mục 4 — chatbot dùng streaming: xem src/lib/chat.ts

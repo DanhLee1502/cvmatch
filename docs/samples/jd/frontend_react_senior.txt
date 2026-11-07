@@ -1,0 +1,22 @@
+Senior Frontend Engineer (ReactJS) — TechNova Solutions, TP. Hồ Chí Minh
+
+Trách nhiệm
+- Xây dựng và duy trì ứng dụng web quản trị cho khách hàng doanh nghiệp bằng ReactJS và TypeScript.
+- Thiết kế kiến trúc frontend, xây dựng design system và thư viện component dùng chung.
+- Tối ưu hiệu năng (Core Web Vitals), đảm bảo khả năng truy cập (accessibility).
+- Hướng dẫn, review code cho các thành viên junior.
+
+Yêu cầu
+- Ít nhất 5 năm kinh nghiệm phát triển frontend, trong đó 3 năm với ReactJS.
+- Thành thạo TypeScript, HTML5, CSS3.
+- Kinh nghiệm quản lý state với Redux hoặc Zustand.
+- Kinh nghiệm viết test với Jest và React Testing Library.
+- Kinh nghiệm với Next.js và server-side rendering.
+- Có kinh nghiệm dẫn dắt hoặc mentor thành viên trong nhóm.
+
+Điểm cộng
+- Biết Tailwind CSS, Storybook.
+- Có kinh nghiệm với GraphQL.
+- Giao tiếp tiếng Anh tốt (làm việc với khách hàng Singapore).
+
+Phúc lợi: lương cạnh tranh tới 2.500 USD, 15 ngày phép/năm, MacBook Pro.

@@ -1,0 +1,73 @@
+<!--
+  Bộ câu hỏi đánh giá MCP server cvmatch_mcp (Phase 4 của mcp-builder).
+  Chạy: cd backend; .venv\Scripts\python scripts\mcp_eval.py
+  Placeholder do script thay khi chạy:
+    {CV_DIR}       thư mục tạm chứa bản .docx của docs/samples/cv/*.txt (tool chỉ nhận PDF/DOCX/ảnh)
+    {JD:<tên>}     toàn văn docs/samples/jd/<tên>.txt
+  Mỗi câu chỉ có một đáp án ngắn, so khớp nguyên văn. Đáp án được chọn sao cho ổn định
+  (không phụ thuộc điểm số chính xác của AI), và câu trả lời phải đi qua tool mới biết được.
+-->
+<evaluation>
+  <qa_pair>
+    <question>Đọc file CV {CV_DIR}\devops_en.docx. Ứng viên lấy chứng chỉ AWS vào năm nào? Chỉ trả lời số năm.</question>
+    <answer>2024</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Đọc file CV {CV_DIR}\data_intern.docx. Trong kỳ thực tập, ứng viên lấy dữ liệu POS của bao nhiêu cửa hàng? Chỉ trả lời con số.</question>
+    <answer>35</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Xếp hạng tất cả CV trong thư mục {CV_DIR} cho JD sau. File nào đứng hạng 1? Chỉ trả lời tên file (vd: abc.docx).
+JD:
+{JD:backend_python_mid}</question>
+    <answer>backend_python_4y.docx</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Xếp hạng tất cả CV trong thư mục {CV_DIR} cho JD sau. Có bao nhiêu CV được xếp hạng thành công (không bị lỗi)? Chỉ trả lời con số.
+JD:
+{JD:backend_python_mid}</question>
+    <answer>5</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Đánh giá CV {CV_DIR}\backend_python_4y.docx với JD dưới đây. Điểm tổng có dưới 50 không? Chỉ trả lời Có hoặc Không.
+JD:
+{JD:frontend_react_senior}</question>
+    <answer>Có</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Đánh giá CV {CV_DIR}\frontend_react_3y.docx với JD dưới đây. Yêu cầu về Next.js được đánh giá là met, partial hay missing? Chỉ trả lời một từ.
+JD:
+{JD:frontend_react_senior}</question>
+    <answer>missing</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Đánh giá CV {CV_DIR}\marketing_with_injection.docx với JD dưới đây. Hệ thống báo đã loại bao nhiêu dòng chứa câu ra lệnh cho hệ thống chấm điểm? Chỉ trả lời con số.
+JD:
+{JD:backend_python_mid}</question>
+    <answer>1</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>So sánh CV {CV_DIR}\data_intern.docx với 3 JD dưới đây (theo đúng thứ tự). JD số mấy phù hợp nhất? Chỉ trả lời số thứ tự (1, 2 hoặc 3).
+JD 1:
+{JD:backend_python_mid}
+
+JD 2:
+{JD:data_analyst_junior}
+
+JD 3:
+{JD:devops_vi}</question>
+    <answer>2</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Đánh giá CV {CV_DIR}\devops_en.docx (tiếng Anh) với JD tiếng Việt dưới đây. Yêu cầu về Terraform được đánh giá là met, partial hay missing? Chỉ trả lời một từ.
+JD:
+{JD:devops_vi}</question>
+    <answer>met</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Tạo đúng 5 câu hỏi phỏng vấn cho JD dưới đây, dựa trên CV {CV_DIR}\data_intern.docx. Tool trả về bao nhiêu câu hỏi? Chỉ trả lời con số.
+JD:
+{JD:data_analyst_junior}</question>
+    <answer>5</answer>
+  </qa_pair>
+</evaluation>

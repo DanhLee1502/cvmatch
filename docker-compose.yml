@@ -1,0 +1,53 @@
+# CVMatch — chạy thật trên VPS: Caddy (HTTPS) → frontend Next.js + backend FastAPI (SQLite trong volume).
+# Hướng dẫn: docs/DEPLOY.md. Cấu hình: chép .env.production.example thành .env rồi điền.
+#   docker compose up -d --build
+# (Chạy dev trên máy thì không cần file này: xem README.)
+services:
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_ENV: production
+      TRUST_PROXY_HEADERS: "true"
+      PROXY_HOPS: "1"
+      SESSION_COOKIE_SECURE: "true"
+      CORS_ORIGINS: '["https://${DOMAIN}"]'
+      USAGE_DB_PATH: /app/data/usage.db
+      APP_DB_PATH: /app/data/app.db
+    volumes:
+      - cvmatch-data:/app/data
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ""
+        NEXT_PUBLIC_CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Đặt DOMAIN trong file .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+
+volumes:
+  cvmatch-data:
+  caddy-data:
+  caddy-config:

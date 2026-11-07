@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import { Be_Vietnam_Pro } from "next/font/google";
+import { Suspense } from "react";
+
+import { ChatWidget } from "@/components/chat/ChatWidget";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader, SiteHeaderWithPath } from "@/components/SiteHeader";
+import { AuthProvider } from "@/lib/auth";
+import { ChatProvider } from "@/lib/chat-context";
+import "./globals.css";
+
+const font = Be_Vietnam_Pro({
+  variable: "--font-be-vietnam",
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
+});
+
+export const metadata: Metadata = {
+  title: "CVMatch — Đánh giá CV theo JD",
+  description: "Chấm điểm mức độ phù hợp giữa CV và mô tả công việc, gợi ý chỉnh sửa CV.",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="vi" className={`${font.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col">
+        <AuthProvider>
+          <ChatProvider>
+            {/* usePathname cần Suspense ở route động khi bật Cache Components; bản dự phòng không tô mục đang mở */}
+            <Suspense fallback={<SiteHeader pathname={null} />}>
+              <SiteHeaderWithPath />
+            </Suspense>
+            {children}
+            <SiteFooter />
+            <ChatWidget />
+          </ChatProvider>
+        </AuthProvider>
+      </body>
+    </html>
+  );
+}

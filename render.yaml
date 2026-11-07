@@ -1,0 +1,47 @@
+# Render Blueprint — backend CVMatch (gói Free). Hướng dẫn: docs/DEPLOY.md, mục "Render + Vercel".
+# Render → New → Blueprint → chọn repo này. Các biến "sync: false" được hỏi khi tạo (dán giá trị của bạn).
+services:
+  - type: web
+    name: cvmatch-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      # Frontend (Vercel) gọi backend qua https://<backend>/<PROXY_PATH_SECRET>/api/...; gọi thẳng /api bị chặn
+      - key: PROXY_PATH_SECRET
+        sync: false
+      - key: USAGE_IP_SALT
+        sync: false
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: CORS_ORIGINS
+        value: "[]"
+      # Render miễn phí xoá ổ đĩa khi khởi động lại → tài khoản/lịch sử lưu trên Turso (miễn phí)
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      # AI miễn phí: Groq chính, Gemini dự phòng + đọc CV dạng ảnh
+      - key: LLM_PROVIDER
+        value: groq
+      - key: LLM_FALLBACK_PROVIDERS
+        value: '["gemini"]'
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "6"
+      - key: RATE_LIMIT_PER_DAY
+        value: "20"
+      - key: RATE_LIMIT_PER_DAY_USER
+        value: "40"
+      # Email tài khoản được vào trang /admin, dạng JSON: ["ban@gmail.com"]
+      - key: ADMIN_EMAILS
+        sync: false

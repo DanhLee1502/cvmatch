@@ -1,0 +1,24 @@
+# Env
+.env
+.env.production
+*.env.local
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+.next/
+
+# Uploads & dữ liệu người dùng (CV chứa thông tin cá nhân)
+uploads/
+backend/data/
+docs/samples/results/cv_docx/
+docs/samples/**/*.pdf
+docs/samples/**/*.docx
+
+# Chạy trên máy cá nhân qua Cloudflare Tunnel (deploy/local): công cụ, dữ liệu, log, khoá
+.local/

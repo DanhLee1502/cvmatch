@@ -1,0 +1,46 @@
+"""Mục 6 — lược đồ SQLite cho tài khoản, phiên đăng nhập và lịch sử phân tích.
+
+Dùng sqlite3 của thư viện chuẩn (một file, không cần máy chủ CSDL). Khi chuyển sang Postgres,
+giữ nguyên tên bảng/cột để dễ chuyển dữ liệu.
+"""
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE,          -- đã chuẩn hoá chữ thường
+    password_hash TEXT NOT NULL,         -- scrypt$n$r$p$salt$hash (không lưu mật khẩu gốc)
+    name TEXT NOT NULL DEFAULT '',
+    created_at REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,         -- SHA-256 của mã phiên (mã gốc chỉ nằm trong cookie)
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at REAL NOT NULL,
+    expires_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
+CREATE TABLE IF NOT EXISTS analyses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at REAL NOT NULL,
+    job_title TEXT NOT NULL DEFAULT '',
+    overall_score REAL NOT NULL,
+    verdict TEXT NOT NULL DEFAULT '',
+    cv_text TEXT NOT NULL,
+    jd_text TEXT NOT NULL,
+    result_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_analyses_user_time ON analyses(user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS feedback (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at REAL NOT NULL,
+    user_id INTEGER,                     -- NULL nếu là khách
+    analysis_id INTEGER,
+    rating TEXT NOT NULL,                -- helpful | not_helpful
+    comment TEXT NOT NULL DEFAULT '',
+    page TEXT NOT NULL DEFAULT ''
+);
+"""

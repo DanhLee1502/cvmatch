@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "id": "backend_strong",
+      "why": "CV khớp gần hết yêu cầu bắt buộc, thiếu Kubernetes (ưu tiên).",
+      "error": "Dịch vụ AI gặp lỗi, vui lòng thử lại.",
+      "checks": [
+        {
+          "name": "chạy phân tích",
+          "ok": false,
+          "detail": "Dịch vụ AI gặp lỗi, vui lòng thử lại."
+        }
+      ]
+    }
+  ],
+  "ranking": null
+}

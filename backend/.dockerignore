@@ -1,0 +1,11 @@
+.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.env.*
+data/
+tests/
+scripts/
+cvmatch_mcp/
+requirements-dev.txt

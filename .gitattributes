@@ -1,0 +1,4 @@
+# Script chạy trên Linux phải giữ xuống dòng LF (Windows git có thể đổi sang CRLF → bash báo lỗi)
+*.sh text eol=lf
+Caddyfile text eol=lf
+Dockerfile text eol=lf

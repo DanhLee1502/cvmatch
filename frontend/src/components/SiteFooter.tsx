@@ -1,0 +1,20 @@
+import Link from "next/link";
+
+// Không import từ @/components/ui ("use client") — đây là server component
+const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2";
+
+/** Chân trang: link chính sách quyền riêng tư (bắt buộc khi chạy thật — xem docs/DEPLOY.md). */
+export function SiteFooter() {
+  return (
+    <footer className="mt-auto border-t border-slate-200 bg-white/60">
+      {/* pr lớn để chữ không nằm dưới nút trợ lý chat cố định ở góc phải */}
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 pr-40 text-sm text-slate-500">
+        <span>© CVMatch</span>
+        <Link href="/privacy" className={`rounded font-medium text-slate-600 hover:text-brand-700 ${focusRing}`}>
+          Quyền riêng tư
+        </Link>
+        <span>Kết quả do AI tạo ra, chỉ mang tính tham khảo.</span>
+      </div>
+    </footer>
+  );
+}

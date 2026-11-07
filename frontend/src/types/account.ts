@@ -1,0 +1,52 @@
+// Khớp với backend/app/api/routes/auth.py và history.py (mục 6)
+import type { AnalysisResult } from "./analysis";
+
+export interface User {
+  id: number;
+  email: string;
+  name: string;
+  created_at: number; // unix giây
+}
+
+export interface HistoryItem {
+  id: number;
+  created_at: number;
+  job_title: string;
+  overall_score: number;
+  verdict: string;
+  jd_preview: string;
+}
+
+export interface HistoryDetail {
+  id: number;
+  created_at: number;
+  cv_text: string;
+  jd_text: string;
+  result: AnalysisResult;
+}
+
+// Mục 8 — khớp với backend/app/api/routes/admin.py
+export interface AdminOverview {
+  users_total: number;
+  users_new: number;
+  analyses_saved: number;
+  feedback: { helpful: number; not_helpful: number };
+  recent_feedback: { id: number; created_at: number; rating: "helpful" | "not_helpful"; comment: string; page: string;
+    analysis_id: number | null; email: string | null }[];
+}
+
+export interface AdminUsage {
+  days: number;
+  distinct_users: number;
+  llm_calls: { day: string; provider: string; model: string; calls: number; input_tokens: number; output_tokens: number }[];
+  requests: { feature: string; requests: number; units: number; users: number }[];
+}
+
+/** Số gọn kiểu Việt Nam, viết đủ đơn vị cho dễ đọc: 1.284 · 12,9 nghìn · 4,2 triệu */
+export const compact = (n: number) =>
+  new Intl.NumberFormat("vi-VN", {
+    notation: n >= 10_000 ? "compact" : "standard", compactDisplay: "long", maximumFractionDigits: 1,
+  }).format(n);
+
+export const fmtDate = (unix: number) =>
+  new Date(unix * 1000).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });

@@ -1,0 +1,30 @@
+# CVMatch chạy trên máy cá nhân: cloudflared → Caddy :8180 → backend :8100 / frontend :3100 (chỉ nghe 127.0.0.1)
+{
+	admin off
+	auto_https off
+	servers {
+		# cloudflared (127.0.0.1) là proxy tin cậy → giữ X-Forwarded-For do Cloudflare ghi (IP thật của người dùng)
+		trusted_proxies static private_ranges
+	}
+}
+
+# Nhận mọi Host (request qua tunnel mang Host *.trycloudflare.com), nhưng chỉ nghe trên 127.0.0.1
+http://:8180 {
+	bind 127.0.0.1
+	request_body {
+		max_size 100MB
+	}
+	header {
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	@api path /api/* /health
+	handle @api {
+		reverse_proxy 127.0.0.1:8100 {
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3100
+	}
+}

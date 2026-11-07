@@ -1,0 +1,24 @@
+ĐỖ QUANG HUY
+Sinh viên năm cuối — Thống kê Kinh tế, Đại học Kinh tế Quốc dân (dự kiến tốt nghiệp 06/2026)
+Email: huy.dq.data@example.com | Điện thoại: 0912 778 899
+
+MỤC TIÊU
+Mong muốn trở thành Data Analyst, áp dụng kiến thức thống kê vào bài toán kinh doanh thực tế.
+
+KINH NGHIỆM
+Thực tập sinh Phân tích dữ liệu — Công ty Thời trang Lụa Việt (07/2025 – 12/2025)
+- Viết truy vấn SQL lấy dữ liệu bán hàng từ hệ thống POS của 35 cửa hàng.
+- Xây dựng dashboard doanh thu theo tuần bằng Power BI cho phòng kinh doanh.
+- Làm sạch dữ liệu bằng Excel (Pivot Table, XLOOKUP).
+- Phân tích tỷ lệ khách hàng quay lại, trình bày kết quả trong buổi họp tháng.
+
+DỰ ÁN HỌC TẬP
+- Phân tích giỏ hàng (market basket analysis) bằng Python (pandas) trên bộ dữ liệu siêu thị công khai.
+- Nghiên cứu khoa học: các yếu tố ảnh hưởng tới quyết định mua sắm online của sinh viên (khảo sát 400 người, SPSS).
+
+HỌC VẤN
+Đại học Kinh tế Quốc dân — Thống kê Kinh tế, GPA 3.4/4
+
+KỸ NĂNG
+SQL, Excel, Power BI, Python (pandas, matplotlib), SPSS
+Chứng chỉ: Google Data Analytics Professional Certificate (2025)

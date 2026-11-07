@@ -1,0 +1,24 @@
+PHAN THỊ THU HÀ
+Frontend Developer | thuha.fe@example.com | 0987 456 123 | TP. Hồ Chí Minh
+
+TÓM TẮT
+3 năm kinh nghiệm phát triển giao diện web với ReactJS, yêu thích xây dựng UI đẹp, dễ dùng.
+
+KINH NGHIỆM
+Công ty Phần mềm BlueSky — Frontend Developer (01/2023 – nay)
+- Phát triển trang quản trị bán hàng bằng ReactJS, TypeScript và Redux Toolkit.
+- Chuyển 40 màn hình từ JavaScript sang TypeScript.
+- Xây dựng bộ component dùng chung với Storybook và Tailwind CSS.
+- Viết test với Jest và React Testing Library.
+
+Công ty Agency Sáng Tạo — Web Developer (06/2021 – 12/2022)
+- Cắt giao diện HTML/CSS từ thiết kế Figma cho website khách hàng.
+- Làm landing page bằng ReactJS, tối ưu tốc độ tải trang.
+- Phối hợp backend tích hợp REST API.
+
+HỌC VẤN
+Đại học Khoa học Tự nhiên TP.HCM — Cử nhân Công nghệ thông tin (2017 – 2021)
+
+KỸ NĂNG
+ReactJS, TypeScript, JavaScript, HTML5, CSS3, Redux Toolkit, Tailwind CSS, Storybook, Jest, React Testing Library, Git, Figma
+Tiếng Anh: giao tiếp cơ bản

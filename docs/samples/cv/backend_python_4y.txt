@@ -1,0 +1,27 @@
+HOÀNG MINH TUẤN — Backend Developer
+Email: tuan.hoang.dev@example.com | SĐT: 0903 112 233 | Hà Nội
+GitHub: github.com/tuanhm-sample
+
+MỤC TIÊU NGHỀ NGHIỆP
+Backend Developer với 4 năm kinh nghiệm xây dựng hệ thống thanh toán và thương mại điện tử bằng Python.
+
+KINH NGHIỆM LÀM VIỆC
+Công ty TNHH PayFast Việt Nam — Backend Developer (03/2022 – nay)
+- Xây dựng API cổng thanh toán bằng Python/FastAPI, xử lý trung bình 50.000 giao dịch mỗi ngày.
+- Thiết kế schema PostgreSQL cho module đối soát, tối ưu index giúp giảm 60% thời gian truy vấn báo cáo.
+- Triển khai xác thực OAuth2 + JWT cho API đối tác.
+- Dùng Redis làm cache và hàng đợi tác vụ (Celery), giảm tải 35% cho database.
+- Đóng gói dịch vụ bằng Docker, phối hợp DevOps viết pipeline GitLab CI.
+- Viết unit test với pytest, độ phủ test module thanh toán đạt 85%.
+
+Công ty Cổ phần ShopNhanh — Junior Python Developer (07/2020 – 02/2022)
+- Phát triển hệ thống quản lý đơn hàng bằng Django và Django REST Framework.
+- Viết script đồng bộ dữ liệu sản phẩm với các sàn thương mại điện tử.
+- Sử dụng Git, tham gia code review hằng tuần.
+
+HỌC VẤN
+Đại học Bách khoa Hà Nội — Kỹ sư Công nghệ thông tin (2016 – 2020), GPA 3.2/4
+
+KỸ NĂNG
+Python, FastAPI, Django, PostgreSQL, Redis, Celery, Docker, Git, GitLab CI, REST API, JWT, OAuth2, pytest
+Tiếng Anh: TOEIC 750, đọc hiểu tài liệu kỹ thuật tốt

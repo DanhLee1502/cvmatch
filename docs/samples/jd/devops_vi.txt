@@ -1,0 +1,23 @@
+KỸ SƯ DEVOPS — CloudViet JSC
+
+Mô tả công việc
+- Vận hành hạ tầng cloud (AWS) cho các sản phẩm SaaS phục vụ hơn 1 triệu người dùng.
+- Xây dựng và duy trì pipeline CI/CD.
+- Quản lý cụm Kubernetes, giám sát hệ thống và xử lý sự cố.
+- Tự động hoá hạ tầng bằng Infrastructure as Code.
+
+Yêu cầu
+- Tối thiểu 2 năm kinh nghiệm ở vị trí DevOps/SRE/System Engineer.
+- Kinh nghiệm thực tế với AWS (EC2, S3, RDS, VPC, IAM).
+- Thành thạo Docker và Kubernetes.
+- Kinh nghiệm với Terraform.
+- Xây dựng CI/CD với GitLab CI, GitHub Actions hoặc Jenkins.
+- Sử dụng tốt Linux và viết script Bash.
+- Kinh nghiệm giám sát với Prometheus và Grafana.
+
+Ưu tiên
+- Có chứng chỉ AWS (Solutions Architect Associate trở lên) hoặc CKA.
+- Biết Python hoặc Go.
+- Kinh nghiệm với ELK stack.
+
+Quyền lợi: lương 35–55 triệu, trực on-call có phụ cấp, ngân sách học chứng chỉ 20 triệu/năm.

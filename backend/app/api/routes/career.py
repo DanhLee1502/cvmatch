@@ -1,0 +1,40 @@
+"""Mục 5 — công cụ bổ trợ. Được mount tại prefix /api/career trong main.py."""
+
+from fastapi import APIRouter
+
+from app.schemas.career import (
+    CompareJobsRequest,
+    CompareJobsResponse,
+    CoverLetter,
+    CoverLetterRequest,
+    InterviewQuestionsRequest,
+    InterviewQuestionsResponse,
+    TranslateCVRequest,
+    TranslatedCV,
+)
+from app.services import career_tools
+
+router = APIRouter()
+
+
+@router.post("/cover-letter", response_model=CoverLetter)
+async def cover_letter(req: CoverLetterRequest) -> CoverLetter:
+    return await career_tools.write_cover_letter(
+        req.cv_text, req.jd_text, language=req.language, tone=req.tone, company_name=req.company_name
+    )
+
+
+@router.post("/interview-questions", response_model=InterviewQuestionsResponse)
+async def interview_questions(req: InterviewQuestionsRequest) -> InterviewQuestionsResponse:
+    questions = await career_tools.generate_interview_questions(req.jd_text, req.cv_text, req.count)
+    return InterviewQuestionsResponse(questions=questions)
+
+
+@router.post("/compare-jobs", response_model=CompareJobsResponse)
+async def compare_jobs(req: CompareJobsRequest) -> CompareJobsResponse:
+    return CompareJobsResponse(jobs=await career_tools.compare_jobs(req.cv_text, req.jd_texts))
+
+
+@router.post("/translate-cv", response_model=TranslatedCV)
+async def translate_cv(req: TranslateCVRequest) -> TranslatedCV:
+    return await career_tools.translate_cv(req.cv_text, req.target_language)

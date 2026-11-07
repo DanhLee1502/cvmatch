@@ -1,0 +1,25 @@
+TRUONG GIA BAO
+DevOps Engineer — Da Nang, Vietnam — bao.truong.ops@example.com — +84 935 222 444
+
+SUMMARY
+DevOps engineer with 3 years of experience running containerized workloads on AWS.
+
+EXPERIENCE
+Sunrise Software — DevOps Engineer (04/2023 – present)
+- Manage 3 production Kubernetes (EKS) clusters running 60+ microservices.
+- Provision AWS infrastructure (VPC, EC2, RDS, S3, IAM) with Terraform modules.
+- Built GitHub Actions pipelines that cut deployment time from 40 to 12 minutes.
+- Set up monitoring and alerting with Prometheus and Grafana; on-call rotation.
+
+Sunrise Software — System Engineer (08/2022 – 03/2023)
+- Administered Linux servers (Ubuntu, CentOS) and wrote Bash scripts for backups.
+- Containerized legacy PHP applications with Docker.
+
+EDUCATION
+Da Nang University of Science and Technology — B.Eng. Information Technology (2018 – 2022)
+
+SKILLS
+AWS, Kubernetes, Docker, Terraform, GitHub Actions, Jenkins, Linux, Bash, Prometheus, Grafana, Python (scripting)
+
+CERTIFICATIONS
+AWS Certified Solutions Architect – Associate (2024)

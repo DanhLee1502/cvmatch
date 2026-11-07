@@ -1,0 +1,117 @@
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore")
+
+    # LLM — nhà cung cấp: "auto" | "claude" | "gemini" | "groq".
+    # auto: có ANTHROPIC_API_KEY → claude; không thì GROQ_API_KEY → groq; không thì GEMINI_API_KEY → gemini
+    llm_provider: str = "auto"
+    # Nhà cung cấp dự phòng khi nhà cung cấp chính hết lượt/quá tải, thử lần lượt (chỉ cái có key), vd ["groq"]
+    llm_fallback_providers: list[str] = []
+    llm_fallback_cooldown_s: int = 120          # nhà cung cấp lỗi tạm thời: bỏ qua bấy nhiêu giây
+    llm_fallback_cooldown_daily_s: int = 1800   # hết hạn mức ngày: bỏ qua lâu hơn (thử lại sau 30 phút)
+
+    # Gemini (Google AI Studio — key lấy ở aistudio.google.com; gói Google AI Pro KHÔNG kèm API)
+    gemini_api_key: str = ""
+    gemini_model_main: str = "gemini-3.8-flash"        # có trong gói miễn phí
+    gemini_model_fast: str = "gemini-3.5-flash-lite"
+    gemini_model_ocr: str = "gemini-3.8-flash"
+    # Model dự phòng khi model chính quá tải (503) hoặc hết lượt (429) — thử lần lượt
+    gemini_fallback_models: list[str] = ["gemini-3.6-flash", "gemini-3.5-flash-lite"]
+    gemini_retries: int = 1          # số lần thử lại mỗi model với lỗi tạm thời (rồi chuyển model dự phòng)
+    gemini_timeout_s: int = 120      # thời gian chờ tối đa mỗi request (SDK mặc định không giới hạn)
+
+    # Nhà cung cấp "tương thích OpenAI" (LLM_PROVIDER=groq) — mặc định Groq (console.groq.com, gói miễn phí
+    # không cần thẻ). Đổi COMPAT_BASE_URL/COMPAT_MODEL_* để dùng dịch vụ cùng chuẩn khác (vd Ollama trên máy:
+    # http://localhost:11434/v1).
+    groq_api_key: str = ""
+    compat_base_url: str = "https://api.groq.com/openai/v1"
+    compat_model_main: str = "openai/gpt-oss-120b"
+    compat_model_fast: str = "openai/gpt-oss-20b"
+    compat_model_ocr: str = ""                 # model Groq không đọc ảnh → OCR dùng Gemini nếu có GEMINI_API_KEY
+    compat_fallback_models: list[str] = ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+    compat_json_mode: str = "json_schema"      # json_schema (không strict) | json_object
+    compat_retries: int = 1
+    compat_timeout_s: int = 120
+    compat_max_concurrency: int = 1    # Groq miễn phí: 8.000 token/phút mỗi model → gửi lần lượt từng yêu cầu
+    compat_rate_limit_waits: int = 4   # chạm giới hạn mỗi phút: chờ theo retry-after tối đa bấy nhiêu lần/model
+    compat_max_tokens: int = 6000      # giới hạn độ dài trả lời (kết quả JSON thường ~2.000 token)
+
+    # Claude
+    anthropic_api_key: str = ""
+    llm_model_main: str = "claude-opus-5-5"     # chấm điểm, gợi ý (đổi sang claude-sonnet-5-5 để rẻ hơn)
+    llm_model_fast: str = "claude-haiku-5-5"    # phân loại ý định, chat nhanh
+    llm_model_ocr: str = "claude-opus-5-5"      # đọc CV ảnh/scan (có thể đổi sang sonnet để rẻ hơn)
+
+    # Môi trường: "development" | "production". production: tắt /docs, bắt buộc USAGE_IP_SALT riêng,
+    # cảnh báo nếu cookie chưa Secure (xem check_production()).
+    app_env: str = "development"
+    max_upload_mb: int = 10
+
+    # Frontend gọi API từ tên miền khác thì liệt kê ở đây (JSON). Chạy chung tên miền qua Caddy thì không cần.
+    cors_origins: list[str] = ["http://localhost:3000"]
+
+    # Mục 8 — giới hạn lượt dùng & log chi phí (SQLite, không cần máy chủ CSDL)
+    rate_limit_enabled: bool = True
+    rate_limit_per_minute: int = 6     # "đơn vị" mỗi phút cho mỗi người dùng (IP) — chặn bấm liên tục
+    rate_limit_per_day: int = 40       # "đơn vị" mỗi 24 giờ; phân tích = 1, xếp hạng nhiều CV = 5
+    trust_proxy_headers: bool = False  # chỉ bật khi chạy sau reverse proxy tin cậy (đọc X-Forwarded-For)
+    proxy_hops: int = 1                # số reverse proxy tin cậy phía trước (Caddy = 1; Cloudflare + Caddy = 2)
+    usage_db_path: str = str(BACKEND_DIR / "data" / "usage.db")
+    usage_ip_salt: str = "cvmatch-dev"  # đổi thành chuỗi ngẫu nhiên khi chạy thật — IP chỉ lưu dạng băm
+    admin_token: str = ""               # bật /api/admin/usage khi có giá trị
+    usage_retention_days: int = 90      # log token/model (llm_calls) tự xoá sau bấy nhiêu ngày
+
+    # CSDL trên mạng Turso (SQLite, gói miễn phí) — dùng khi nền tảng chạy không giữ file (Render miễn phí).
+    # Để trống = dùng file SQLite ở APP_DB_PATH / USAGE_DB_PATH.
+    turso_database_url: str = ""        # libsql://<tên-db>-<tài-khoản>.turso.io
+    turso_auth_token: str = ""
+
+    # Frontend chạy trên nền tảng khác (Vercel) chuyển tiếp /api sang backend qua đường dẫn bí mật
+    # https://backend/<PROXY_PATH_SECRET>/api/... → chỉ request đi qua frontend mới được tin IP trong X-Forwarded-For.
+    # Khi đặt, mọi request /api/* không qua đường dẫn này bị từ chối (403), trừ /health.
+    proxy_path_secret: str = ""
+
+    # Mục 6 — tài khoản & lịch sử (SQLite)
+    app_db_path: str = str(BACKEND_DIR / "data" / "app.db")
+    rate_limit_per_day_user: int = 100  # hạn mức 24 giờ cho người đã đăng nhập (khách: rate_limit_per_day)
+    session_days: int = 30
+    session_cookie_secure: bool = False   # bật khi chạy HTTPS
+    session_cookie_samesite: str = "lax"  # "none" nếu frontend và backend khác tên miền (cần HTTPS)
+    login_max_failures: int = 10          # số lần đăng nhập sai / 15 phút / IP trước khi tạm khoá
+    history_max_per_user: int = 200       # giữ tối đa bấy nhiêu lần phân tích gần nhất
+
+    # Mục 8 — quản trị: tài khoản có email trong danh sách này được vào /admin (ngoài ADMIN_TOKEN cho script)
+    admin_emails: list[str] = []
+    feedback_per_hour: int = 20           # số phản hồi tối đa mỗi giờ / người gửi
+
+
+settings = Settings()
+
+
+def is_production() -> bool:
+    return settings.app_env.strip().lower() == "production"
+
+
+def check_production() -> list[str]:
+    """Kiểm tra cấu hình khi APP_ENV=production. Trả về danh sách cảnh báo; lỗi nghiêm trọng → RuntimeError."""
+    if not is_production():
+        return []
+    if settings.usage_ip_salt in ("", "cvmatch-dev") or len(settings.usage_ip_salt) < 16:
+        raise RuntimeError("APP_ENV=production cần USAGE_IP_SALT là chuỗi ngẫu nhiên ≥ 16 ký tự "
+                           "(tạo bằng: python -c \"import secrets; print(secrets.token_hex(32))\").")
+    warnings = []
+    if not settings.session_cookie_secure:
+        warnings.append("SESSION_COOKIE_SECURE=false — khi chạy HTTPS nên đặt true.")
+    if not settings.rate_limit_enabled:
+        warnings.append("RATE_LIMIT_ENABLED=false — ai cũng có thể dùng hết hạn mức AI.")
+    if not settings.trust_proxy_headers:
+        warnings.append("TRUST_PROXY_HEADERS=false — sau reverse proxy, mọi người dùng chung một IP (giới hạn lượt sai).")
+    if not (settings.gemini_api_key or settings.groq_api_key or settings.anthropic_api_key):
+        warnings.append("Chưa có API key AI nào — các chức năng AI sẽ báo lỗi.")
+    return warnings

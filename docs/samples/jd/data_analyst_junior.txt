@@ -1,0 +1,21 @@
+TUYỂN DỤNG: JUNIOR DATA ANALYST — Chuỗi bán lẻ MiniMart (Hà Nội)
+
+Công việc
+- Thu thập, làm sạch và phân tích dữ liệu bán hàng từ hơn 200 cửa hàng.
+- Xây dựng báo cáo, dashboard theo dõi doanh thu, tồn kho cho các phòng ban.
+- Phân tích hành vi khách hàng, đề xuất chương trình khuyến mãi.
+
+Yêu cầu
+- Tốt nghiệp hoặc sắp tốt nghiệp Đại học các ngành Kinh tế, Thống kê, Toán tin, CNTT.
+- Sử dụng thành thạo SQL.
+- Sử dụng tốt Excel (Pivot Table, VLOOKUP/XLOOKUP).
+- Biết sử dụng ít nhất một công cụ BI: Power BI hoặc Tableau.
+- Tư duy logic, cẩn thận, kỹ năng trình bày tốt.
+- Không yêu cầu kinh nghiệm, ưu tiên ứng viên đã thực tập về phân tích dữ liệu.
+
+Ưu tiên
+- Biết Python (pandas) để xử lý dữ liệu.
+- Hiểu biết về ngành bán lẻ.
+- Có chứng chỉ Google Data Analytics hoặc tương đương.
+
+Quyền lợi: lương 12–16 triệu, đào tạo bài bản, lộ trình thăng tiến rõ ràng.
