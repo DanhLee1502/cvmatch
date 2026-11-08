@@ -15,8 +15,10 @@ const FIT_TEXT = {
 
 function Card({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 ${className}`}>
-      <h2 className="mb-4 text-lg font-semibold text-slate-900">{title}</h2>
+    <section className={`rounded-3xl border border-brand-100 bg-white shadow-lg shadow-brand-900/5 p-5 sm:p-7 ${className}`}>
+      <h2 className="mb-4 flex items-center gap-2.5 text-lg font-bold text-slate-900">
+        <span className="bg-cta h-5 w-1.5 rounded-full" aria-hidden />{title}
+      </h2>
       {children}
     </section>
   );
@@ -28,25 +30,42 @@ export function ResultView({ result }: { result: AnalysisResult }) {
   const fit = result.experience_fit;
   const { found, missing } = result.keywords;
   const softSkills = result.soft_skills ?? [];
+  const metCount = result.requirements.filter((r) => r.status === "met").length;
+  const missingCount = result.requirements.filter((r) => r.status === "missing").length;
 
   return (
     <div className="space-y-6">
       {/* 2.1 — Điểm tổng */}
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-gradient-to-br from-brand-100 to-accent-500/10 blur-2xl" aria-hidden />
-        <div className="relative flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-          <ScoreRing score={result.overall_score} />
-          <div className="text-center sm:text-left">
-            {result.job_title && <p className="text-sm font-medium text-slate-500">{result.job_title}</p>}
-            <p className={`mt-1 text-2xl font-bold ${scoreTone(result.overall_score).text}`}>{result.verdict}</p>
+      <section className="relative overflow-hidden rounded-3xl border border-brand-100 bg-white shadow-xl shadow-brand-900/10">
+        <span className="bg-cta absolute inset-x-0 top-0 h-1.5" aria-hidden />
+        <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-brand-100 blur-3xl" aria-hidden />
+        <div className="relative flex flex-col items-center gap-6 p-6 sm:flex-row sm:items-start sm:p-8">
+          <span className="rounded-full bg-brand-50 p-2 ring-8 ring-brand-50/60">
+            <ScoreRing score={result.overall_score} />
+          </span>
+          <div className="min-w-0 text-center sm:text-left">
+            <p className="text-sm font-semibold uppercase tracking-wide text-brand-700">Đánh giá chung</p>
+            <p className={`mt-1 text-2xl font-extrabold sm:text-3xl ${scoreTone(result.overall_score).text}`}>{result.verdict}</p>
             <p className="mt-3 leading-relaxed text-slate-700">{result.summary}</p>
           </div>
         </div>
+        <dl className="relative grid grid-cols-3 divide-x divide-brand-100 border-t border-brand-100 bg-brand-50/50 text-center">
+          {[
+            { label: "Yêu cầu đáp ứng", value: `${metCount}/${result.requirements.length}`, cls: "text-success-700" },
+            { label: "Còn thiếu", value: String(missingCount), cls: missingCount ? "text-danger-700" : "text-slate-900" },
+            { label: "Từ khoá ATS", value: `${found.length}/${found.length + missing.length}`, cls: "text-brand-700" },
+          ].map((s) => (
+            <div key={s.label} className="flex flex-col-reverse px-2 py-4 sm:py-5">
+              <dt className="mt-0.5 text-xs font-medium text-slate-600 sm:text-sm">{s.label}</dt>
+              <dd className={`text-xl font-extrabold sm:text-2xl ${s.cls}`}>{s.value}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       {/* 2.7 — Cảnh báo theo nội dung CV (thiếu liên hệ, thiếu mục chuẩn, câu chèn lệnh…) */}
       {result.ats_warnings.length > 0 && (
-        <section role="alert" aria-labelledby="ats-warn-title" className="rounded-2xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900 sm:p-5">
+        <section role="alert" aria-labelledby="ats-warn-title" className="rounded-2xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900 sm:p-6">
           <h2 id="ats-warn-title" className="mb-2 flex items-center gap-2 font-semibold">
             <TriangleAlert className="h-4 w-4 text-warning-700" aria-hidden />
             Cần lưu ý ({result.ats_warnings.length})
@@ -60,7 +79,7 @@ export function ResultView({ result }: { result: AnalysisResult }) {
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card title="Điểm theo tiêu chí" className="lg:col-span-2">
+        <Card title="Điểm theo tiêu chí" className="lg:col-span-2 lg:self-start">
           <BreakdownList breakdown={result.breakdown} />
         </Card>
 

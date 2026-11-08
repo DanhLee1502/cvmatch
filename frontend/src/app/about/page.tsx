@@ -5,6 +5,8 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PageHero } from "@/components/PageHero";
+
 import { CONTACT_EMAIL, GITHUB_URL, OWNER_NAME, OWNER_ROLE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -81,7 +83,7 @@ const CREDITS: { name: string; what: string }[] = [
 
 function Section({ id, icon: Icon, title, children }: { id: string; icon: LucideIcon; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 rounded-3xl border border-brand-100 bg-white shadow-lg shadow-brand-900/5 p-5 sm:p-7">
       <h2 id={`${id}-h`} className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-900 sm:text-xl">
         <Icon className="h-5 w-5 shrink-0 text-brand-700" aria-hidden /> {title}
       </h2>
@@ -97,21 +99,19 @@ export default function AboutPage() {
     : <>một {(OWNER_ROLE || "sinh viên").toLowerCase()}</>;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
-      <header className="mb-8">
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 sm:text-3xl">
-          <Info className="h-7 w-7 text-brand-700" aria-hidden /> Giới thiệu <span className="text-gradient">CVMatch</span>
-        </h1>
-        <p className="mt-2 text-slate-600">Dự án cá nhân giúp người tìm việc trẻ hiểu CV của mình đang khớp với tin tuyển dụng tới đâu.</p>
-        <nav aria-label="Mục lục" className="mt-4 flex flex-wrap gap-2">
+    <PageHero width="md" eyebrow="Giới thiệu" icon={Info}
+      title={<>Về <span className="text-gradient">CVMatch</span></>}
+      desc="Dự án cá nhân giúp người tìm việc trẻ hiểu CV của mình đang khớp với tin tuyển dụng tới đâu."
+      aside={
+        <nav aria-label="Mục lục" className="flex flex-wrap gap-2">
           {[["#du-an", "Về dự án"], ["#cach-cham-diem", "Cách chấm điểm"], ["#hoi-dap", "Hỏi đáp"], ["#ghi-cong", "Ghi công"]].map(([href, label]) => (
             <a key={href} href={href}
-              className="inline-flex min-h-11 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">
+              className="inline-flex min-h-11 items-center rounded-full border border-white bg-white/80 px-4 text-sm font-semibold text-brand-900 shadow-sm backdrop-blur transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">
               {label}
             </a>
           ))}
         </nav>
-      </header>
+      }>
 
       <div className="space-y-6">
         <Section id="du-an" icon={HandHeart} title="Về dự án">
@@ -229,6 +229,6 @@ export default function AboutPage() {
           </p>
         </Section>
       </div>
-    </main>
+    </PageHero>
   );
 }

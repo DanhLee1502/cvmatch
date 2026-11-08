@@ -4,7 +4,8 @@ import { BriefcaseBusiness, FileText, FilesIcon, ShieldCheck, Trash2, Users } fr
 import { useRef, useState } from "react";
 
 import { RankingResult } from "@/components/recruiter/RankingResult";
-import { Button, Card, ErrorAlert, TextArea, focusRing, useElapsed } from "@/components/ui";
+import { PageHero } from "@/components/PageHero";
+import { Button, Card, ErrorAlert, TextArea, cardSurface, focusRing, useElapsed } from "@/components/ui";
 import { rankFiles } from "@/lib/api";
 import { MAX_CANDIDATES, type RankingReport } from "@/types/ranking";
 import { ConsentGate } from "@/components/consent/ConsentGate";
@@ -60,15 +61,12 @@ export default function RecruiterPage() {
   const ready = jdText.trim().length > 0 && files.length > 0 && candidatesAgreed;
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
-      <header className="mb-8">
-        <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold text-slate-900 sm:text-3xl">
-          <BriefcaseBusiness className="h-7 w-7 text-brand-700" aria-hidden />
-          Xếp hạng <span className="text-gradient">ứng viên</span>
-        </h1>
-        <p className="mt-1 text-slate-600">Dành cho nhà tuyển dụng: chấm và xếp hạng tối đa {MAX_CANDIDATES} CV cho một vị trí.</p>
-      </header>
-
+    <PageHero
+      eyebrow="Dành cho nhà tuyển dụng"
+      icon={BriefcaseBusiness}
+      title={<>Xếp hạng <span className="text-gradient">ứng viên</span></>}
+      desc={`Chấm và xếp hạng tối đa ${MAX_CANDIDATES} CV cho một vị trí. Thông tin cá nhân được ẩn trước khi AI chấm.`}
+    >
       <div className="space-y-6">
         {report && (
           <div className="space-y-3">
@@ -126,7 +124,7 @@ export default function RecruiterPage() {
               )}
             </Card>
 
-            <div className="space-y-3 rounded-2xl bg-white p-4 text-sm text-slate-600 ring-1 ring-slate-200">
+            <div className={`${cardSurface} space-y-3 p-5 text-sm text-slate-600`}>
               <div className="flex items-start gap-2">
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-success-600" aria-hidden />
                 <p className="leading-relaxed">
@@ -163,6 +161,6 @@ export default function RecruiterPage() {
           </ConsentGate>
         )}
       </div>
-    </main>
+    </PageHero>
   );
 }

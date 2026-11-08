@@ -41,7 +41,7 @@ export function SuggestionPanel({ cvText, analysis }: { cvText: string; analysis
   const needInput = items?.filter((s) => s.needs_user_input).length ?? 0;
 
   return (
-    <section aria-labelledby="suggest-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <section aria-labelledby="suggest-title" className="rounded-3xl border border-brand-100 bg-white shadow-lg shadow-brand-900/5 p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cta text-brand-950 shadow-sm">

@@ -1,22 +1,24 @@
 "use client";
 
-import { ArrowLeft, Check, CircleAlert, LoaderCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, LoaderCircle, ScanSearch, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { AskAssistant, attachmentFor } from "@/components/chat/AskAssistant";
+import { ConsentGate } from "@/components/consent/ConsentGate";
+import { PageHero, heroButton } from "@/components/PageHero";
 import { FeedbackWidget } from "@/components/result/FeedbackWidget";
 import { NextSteps } from "@/components/result/NextSteps";
 import { ResultView } from "@/components/result/ResultView";
 import { SavedNotice } from "@/components/result/SavedNotice";
 import { SuggestionPanel } from "@/components/suggest/SuggestionPanel";
+import { cardSurface } from "@/components/ui";
 import { CvInput } from "@/components/upload/CvInput";
 import { ExtractPreview } from "@/components/upload/ExtractPreview";
 import { JdInput } from "@/components/upload/JdInput";
 import { analyze } from "@/lib/api";
 import type { AnalysisResult } from "@/types/analysis";
 import type { ExtractionResult } from "@/types/extraction";
-import { ConsentGate } from "@/components/consent/ConsentGate";
 
 const PROGRESS_STEPS = [
   { after: 0, text: "Đang đọc yêu cầu trong JD…" },
@@ -36,21 +38,48 @@ function useElapsed(running: boolean) {
   return seconds;
 }
 
-function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: React.ReactNode }) {
+function Step({ n, title, hint, done, children }: {
+  n: number; title: string; hint: string; done: boolean; children: React.ReactNode;
+}) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <h2 className="mb-4 flex items-center gap-3 text-lg font-semibold text-slate-900">
+    <section className={`${cardSurface} p-5 sm:p-7`}>
+      <h2 className="mb-5 flex items-center gap-3">
         <span
-          className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
-            done ? "bg-success-600 text-brand-950" : "bg-cta text-brand-950"
+          className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-base font-extrabold ring-4 ${
+            done ? "bg-success-600 text-white ring-success-100" : "bg-cta text-brand-950 ring-brand-50"
           }`}
         >
-          {done ? <Check className="h-4 w-4" aria-label="Đã xong" /> : n}
+          {done ? <Check className="h-5 w-5" aria-label="Đã xong" /> : n}
         </span>
-        {title}
+        <span className="min-w-0">
+          <span className="block text-lg font-bold text-slate-900">{title}</span>
+          <span className="block text-sm font-normal text-slate-600">{hint}</span>
+        </span>
       </h2>
       {children}
     </section>
+  );
+}
+
+/** Chỉ báo 3 bước trên dải đầu trang. */
+function StepPills({ steps }: { steps: { label: string; done: boolean; active: boolean }[] }) {
+  return (
+    <ol className="flex flex-wrap items-center gap-2" aria-label="Tiến độ">
+      {steps.map((s, i) => (
+        <li key={s.label} className="flex items-center gap-2">
+          <span
+            className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-sm font-semibold shadow-sm ${
+              s.done ? "bg-white text-success-700" : s.active ? "bg-brand-950 text-white" : "bg-white/70 text-slate-700"
+            }`}
+          >
+            {s.done ? <Check className="h-4 w-4" aria-hidden /> : <span aria-hidden>{i + 1}</span>}
+            {s.label}
+            <span className="sr-only">{s.done ? " (đã xong)" : s.active ? " (đang làm)" : ""}</span>
+          </span>
+          {i < steps.length - 1 && <span className="hidden h-px w-6 bg-brand-300 sm:block" aria-hidden />}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -83,21 +112,21 @@ export default function AnalyzePage() {
 
   if (result) {
     return (
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Kết quả phân tích</h1>
-            <SavedNotice historyId={result.history_id ?? null} />
-          </div>
-          <button
-            type="button"
-            onClick={() => setResult(null)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
-          >
+      <PageHero
+        width="xl"
+        eyebrow="Kết quả phân tích"
+        icon={Sparkles}
+        title={result.job_title
+          ? <>Độ phù hợp với <span className="text-gradient">{result.job_title}</span></>
+          : <>Kết quả <span className="text-gradient">phân tích</span></>}
+        desc={<SavedNotice historyId={result.history_id ?? null} />}
+        actions={
+          <button type="button" onClick={() => setResult(null)} className={heroButton}>
             <ArrowLeft className="h-4 w-4" aria-hidden />
             Sửa CV / JD
           </button>
-        </header>
+        }
+      >
         <ResultView result={result} />
         <div className="mt-6 space-y-6">
           <FeedbackWidget page="analyze" analysisId={result.history_id} />
@@ -109,80 +138,98 @@ export default function AnalyzePage() {
           })} />
           <NextSteps cvText={cvText} jdText={jdText} />
         </div>
-      </main>
+      </PageHero>
     );
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
-      <header className="mb-8">
-        <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
-          Phân tích CV <span className="text-gradient">theo JD</span>
-        </h1>
-        <p className="mt-1 text-slate-600">Tải CV và nhập JD, kiểm tra lại nội dung rồi bắt đầu phân tích.</p>
-        <p className="mt-3 flex items-start gap-2 text-sm text-slate-500">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
-          <span>
-            CV được gửi tới dịch vụ AI (Groq, Google Gemini) để phân tích. Nên xoá số điện thoại, địa chỉ nhà trước khi tải lên.{" "}
-            <Link href="/privacy" className="rounded font-medium text-brand-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">Quyền riêng tư</Link>
-          </span>
-        </p>
-      </header>
-
+    <PageHero
+      width="xl"
+      eyebrow="Phân tích CV"
+      icon={ScanSearch}
+      title={<>Phân tích CV <span className="text-gradient">theo JD</span></>}
+      desc={
+        <>
+          <p>Tải CV, nhập JD, kiểm tra lại nội dung rồi bấm phân tích. Thường mất 20–60 giây.</p>
+          <p className="mt-2 flex items-start gap-2 text-sm text-slate-700">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
+            <span>
+              CV được gửi tới dịch vụ AI (Groq, Google Gemini). Nên xoá số điện thoại, địa chỉ nhà trước khi tải lên.{" "}
+              <Link href="/privacy" className="rounded font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+                Quyền riêng tư
+              </Link>
+            </span>
+          </p>
+        </>
+      }
+      aside={
+        <StepPills steps={[
+          { label: "CV của bạn", done: !!cv, active: !cv },
+          { label: "Mô tả công việc", done: !!jd, active: !!cv && !jd },
+          { label: "Phân tích", done: false, active: ready },
+        ]} />
+      }
+    >
       <ConsentGate>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Step n={1} title="CV của bạn" done={!!cv}>
-          {cv ? (
-            <ExtractPreview
-              result={cv}
-              text={cvText}
-              onTextChange={setCvText}
-              onReset={() => { setCv(null); setCvText(""); }}
-            />
-          ) : (
-            <CvInput onExtracted={(r) => { setCv(r); setCvText(r.text); }} />
-          )}
-        </Step>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Step n={1} title="CV của bạn" hint="PDF, DOCX, ảnh chụp hoặc dán chữ" done={!!cv}>
+            {cv ? (
+              <ExtractPreview
+                result={cv}
+                text={cvText}
+                onTextChange={setCvText}
+                onReset={() => { setCv(null); setCvText(""); }}
+              />
+            ) : (
+              <CvInput onExtracted={(r) => { setCv(r); setCvText(r.text); }} />
+            )}
+          </Step>
 
-        <Step n={2} title="Mô tả công việc (JD)" done={!!jd}>
-          {jd ? (
-            <ExtractPreview
-              result={jd}
-              text={jdText}
-              onTextChange={setJdText}
-              onReset={() => { setJd(null); setJdText(""); }}
-            />
-          ) : (
-            <JdInput onExtracted={(r) => { setJd(r); setJdText(r.text); }} />
-          )}
-        </Step>
-      </div>
+          <Step n={2} title="Mô tả công việc (JD)" hint="Dán nội dung, link tin tuyển dụng hoặc tải file" done={!!jd}>
+            {jd ? (
+              <ExtractPreview
+                result={jd}
+                text={jdText}
+                onTextChange={setJdText}
+                onReset={() => { setJd(null); setJdText(""); }}
+              />
+            ) : (
+              <JdInput onExtracted={(r) => { setJd(r); setJdText(r.text); }} />
+            )}
+          </Step>
+        </div>
       </ConsentGate>
 
-      <div className="mt-8 flex flex-col items-center gap-2">
+      <div className={`${cardSurface} mt-6 flex flex-col items-center gap-4 p-5 text-center sm:flex-row sm:p-6 sm:text-left`}>
+        <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${ready ? "bg-cta text-brand-950" : "bg-brand-50 text-brand-700"}`}>
+          <Sparkles className="h-6 w-6" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-bold text-slate-900">Bước 3 · Phân tích độ phù hợp</p>
+          <p className="text-sm text-slate-600" aria-live="polite">
+            {analyzing
+              ? `${progress} (${elapsed}s — thường mất 20–60 giây)`
+              : ready
+                ? "Đã sẵn sàng. Kết quả gồm điểm tổng, 6 tiêu chí và từng yêu cầu của JD."
+                : "Hoàn tất cả hai bước trên để tiếp tục."}
+          </p>
+        </div>
         <button
           type="button"
           disabled={!ready || analyzing}
           onClick={runAnalysis}
-          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-cta px-8 text-base font-semibold text-brand-950 shadow-md transition hover:shadow-lg hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none"
+          className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-cta px-7 text-base font-bold text-brand-950 shadow-lg shadow-brand-400/30 transition hover:shadow-xl hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none"
         >
           {analyzing ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" aria-hidden />}
-          {analyzing ? "Đang phân tích…" : "Phân tích độ phù hợp"}
+          {analyzing ? "Đang phân tích…" : "Phân tích ngay"}
         </button>
-        <p className="text-sm text-slate-500" aria-live="polite">
-          {analyzing
-            ? `${progress} (${elapsed}s — thường mất 20–60 giây)`
-            : ready
-              ? "Đã sẵn sàng."
-              : "Hoàn tất cả hai bước trên để tiếp tục."}
-        </p>
-        {error && (
-          <p role="alert" className="flex max-w-xl items-start gap-2 rounded-xl bg-danger-50 p-3 text-sm text-danger-700 ring-1 ring-danger-200">
-            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            {error}
-          </p>
-        )}
       </div>
-    </main>
+      {error && (
+        <p role="alert" className="mx-auto mt-4 flex max-w-xl items-start gap-2 rounded-xl bg-danger-50 p-3 text-sm text-danger-700 ring-1 ring-danger-200">
+          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          {error}
+        </p>
+      )}
+    </PageHero>
   );
 }

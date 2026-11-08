@@ -43,14 +43,14 @@ function Detail() {
   if (error || !Number.isInteger(Number(id))) {
     return <div className="space-y-4">{back}<ErrorAlert message={error ?? "Đường dẫn không hợp lệ."} /></div>;
   }
-  if (!item) return <div className="h-64 animate-pulse rounded-2xl bg-slate-100" aria-busy="true" aria-label="Đang tải" />;
+  if (!item) return <div className="h-64 animate-pulse rounded-3xl bg-white/80 shadow-lg shadow-brand-900/5" aria-busy="true" aria-label="Đang tải" />;
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm text-slate-500">Phân tích lúc {fmtDate(item.created_at)}</p>
-          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">{item.result.job_title || "Kết quả phân tích"}</h1>
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-brand-100 bg-white p-4 shadow-lg shadow-brand-900/5 sm:px-6">
+        <div className="min-w-0">
+          <p className="text-sm text-slate-600">Phân tích lúc {fmtDate(item.created_at)}</p>
+          <h2 className="truncate text-xl font-bold text-slate-900">{item.result.job_title || "Kết quả phân tích"}</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {back}
@@ -69,7 +69,7 @@ function Detail() {
 
       <div className="grid gap-4 md:grid-cols-2">
         {[{ title: "CV đã dùng", text: item.cv_text }, { title: "JD đã dùng", text: item.jd_text }].map(({ title, text }) => (
-          <details key={title} className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <details key={title} className="group rounded-3xl border border-brand-100 bg-white shadow-lg shadow-brand-900/5">
             <summary className={`flex min-h-12 cursor-pointer list-none items-center justify-between rounded-2xl px-5 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden ${focusRing}`}>
               {title}
               <ChevronDown className="h-5 w-5 text-slate-400 transition group-open:rotate-180" aria-hidden />

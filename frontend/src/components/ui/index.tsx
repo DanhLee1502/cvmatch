@@ -8,14 +8,17 @@ import { useEffect, useState } from "react";
 export const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2";
 
-type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+/** Bề mặt thẻ trắng kiểu Mẫu 5: bo lớn, viền xanh rất nhạt, bóng ánh navy. */
+export const cardSurface = "rounded-3xl border border-brand-100 bg-white shadow-lg shadow-brand-900/5";
+
+type ButtonProps =React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary";
   loading?: boolean;
   icon?: LucideIcon;
 };
 
 export function Button({ variant = "primary", loading, icon: Icon, className = "", children, disabled, ...rest }: ButtonProps) {
-  const base = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition disabled:cursor-not-allowed ${focusRing}`;
+  const base = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition disabled:cursor-not-allowed ${focusRing}`;
   const styles =
     variant === "primary"
       ? "bg-cta text-brand-950 shadow-md hover:shadow-lg hover:brightness-110 disabled:bg-none disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none"
@@ -32,12 +35,16 @@ export function Card({ title, icon: Icon, children, className = "", actions }: {
   title?: string; icon?: LucideIcon; children: React.ReactNode; className?: string; actions?: React.ReactNode;
 }) {
   return (
-    <section className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 ${className}`}>
+    <section className={`${cardSurface} p-5 sm:p-7 ${className}`}>
       {(title || actions) && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           {title && (
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-              {Icon && <Icon className="h-5 w-5 text-brand-700" aria-hidden />}
+            <h2 className="flex items-center gap-3 text-lg font-bold text-slate-900">
+              {Icon && (
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-brand-100">
+                  <Icon className="h-5 w-5" aria-hidden />
+                </span>
+              )}
               {title}
             </h2>
           )}

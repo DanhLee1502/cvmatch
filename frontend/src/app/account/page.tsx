@@ -8,6 +8,7 @@ import { ChangePasswordForm } from "@/components/account/ChangePasswordForm";
 import { ConfirmButton } from "@/components/account/ConfirmButton";
 import { ConsentCheckbox } from "@/components/consent/ConsentGate";
 import { RequireLogin } from "@/components/account/RequireLogin";
+import { PageHero } from "@/components/PageHero";
 import { Button, Card, focusRing } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/types/account";
@@ -15,12 +16,11 @@ import { fmtDate } from "@/types/account";
 /** Mục 6 — thông tin tài khoản, đổi mật khẩu, quản lý đồng ý, đăng xuất, xoá tài khoản (kèm toàn bộ lịch sử). */
 export default function AccountPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:py-12">
-      <h1 className="mb-8 flex items-center gap-2 text-2xl font-bold text-slate-900 sm:text-3xl">
-        <UserRound className="h-7 w-7 text-brand-700" aria-hidden /> Tài khoản
-      </h1>
+    <PageHero width="md" eyebrow="Tài khoản" icon={UserRound}
+      title={<>Quản lý <span className="text-gradient">tài khoản</span></>}
+      desc="Đổi mật khẩu, quản lý sự đồng ý xử lý dữ liệu, xem lịch sử hoặc xoá tài khoản.">
       <RequireLogin what="tài khoản"><Account /></RequireLogin>
-    </main>
+    </PageHero>
   );
 }
 
@@ -31,13 +31,22 @@ function Account() {
   return (
     <div className="space-y-6">
       <Card>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
+        <div className="mb-5 flex items-center gap-4">
+          <span className="bg-cta grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl font-extrabold uppercase text-brand-950 ring-4 ring-brand-50" aria-hidden>
+            {(user.name || user.email).trim().charAt(0)}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-lg font-bold text-slate-900">{user.name || user.email.split("@")[0]}</span>
+            <span className="block truncate text-sm text-slate-600">{user.email}</span>
+          </span>
+        </div>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 border-t border-brand-100 pt-4 text-sm">
           <dt className="text-slate-500">Tên</dt><dd className="font-medium text-slate-900">{user.name || "—"}</dd>
           <dt className="text-slate-500">Email</dt><dd className="break-all font-medium text-slate-900">{user.email}</dd>
           <dt className="text-slate-500">Tham gia</dt><dd className="font-medium text-slate-900">{fmtDate(user.created_at)}</dd>
         </dl>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Link href="/history" className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 ${focusRing}`}>
+          <Link href="/history" className={`bg-cta inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-brand-950 shadow-md transition hover:brightness-105 ${focusRing}`}>
             <History className="h-4 w-4" aria-hidden /> Lịch sử phân tích
           </Link>
           <Button variant="secondary" icon={LogOut} onClick={async () => { await logout(); router.push("/"); }}>Đăng xuất</Button>

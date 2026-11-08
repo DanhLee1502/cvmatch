@@ -1,9 +1,10 @@
 "use client";
 
-import { ShieldAlert, ThumbsDown, ThumbsUp } from "lucide-react";
+import { LayoutDashboard, ShieldAlert, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { RequireLogin } from "@/components/account/RequireLogin";
+import { PageHero } from "@/components/PageHero";
 import { Card, ErrorAlert, Segmented } from "@/components/ui";
 import { adminMe, adminOverview, adminUsage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -18,10 +19,11 @@ const PERIODS = [{ value: "1", label: "24 giờ" }, { value: "7", label: "7 ngà
 /** Mục 8 — trang quản trị: người dùng, lượt dùng, token AI, phản hồi. Chỉ email trong ADMIN_EMAILS. */
 export default function AdminPage() {
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-12">
-      <h1 className="mb-6 text-2xl font-bold text-slate-900 sm:text-3xl">Quản trị <span className="text-gradient">CVMatch</span></h1>
+    <PageHero width="xl" eyebrow="Quản trị" icon={LayoutDashboard}
+      title={<>Bảng điều khiển <span className="text-gradient">CVMatch</span></>}
+      desc="Người dùng, lượt dùng, token AI và phản hồi.">
       <RequireLogin what="trang quản trị"><Admin /></RequireLogin>
-    </main>
+    </PageHero>
   );
 }
 
@@ -51,14 +53,14 @@ function Admin() {
 
   if (allowed === false) {
     return (
-      <p className="flex items-start gap-2 rounded-2xl border border-slate-200 bg-white p-5 text-slate-700">
+      <p className="flex items-start gap-2 rounded-3xl border border-brand-100 bg-white shadow-lg shadow-brand-900/5 p-5 text-slate-700">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-warning-700" aria-hidden />
         Tài khoản này không có quyền quản trị. Thêm email vào <code className="rounded bg-slate-100 px-1">ADMIN_EMAILS</code> trong backend/.env rồi khởi động lại backend.
       </p>
     );
   }
   if (error) return <ErrorAlert message={error} />;
-  if (!ov || !usage) return <div className="h-48 animate-pulse rounded-2xl bg-slate-100" aria-busy="true" aria-label="Đang tải số liệu" />;
+  if (!ov || !usage) return <div className="h-48 animate-pulse rounded-3xl bg-white/80 shadow-lg shadow-brand-900/5" aria-busy="true" aria-label="Đang tải số liệu" />;
 
   const tokens = usage.llm_calls.reduce((s, r) => s + r.input_tokens + r.output_tokens, 0);
   const calls = usage.llm_calls.reduce((s, r) => s + r.calls, 0);
@@ -82,7 +84,7 @@ function Admin() {
 
       <section aria-label="Chỉ số chính" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {tiles.map((t, i) => (
-          <div key={t.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div key={t.label} className="rounded-3xl border border-brand-100 bg-white shadow-lg shadow-brand-900/5 p-5">
             <p className="text-sm text-slate-600">{t.label}</p>
             <p className={`mt-1 font-semibold tabular-nums text-slate-900 ${i === 0 ? "text-5xl" : "text-3xl"}`}>{t.value}</p>
             <p className="mt-1 text-sm text-slate-500">{t.sub}</p>

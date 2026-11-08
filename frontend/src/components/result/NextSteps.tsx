@@ -16,7 +16,7 @@ const STEPS: { tool: ToolId; icon: LucideIcon; title: string; desc: string }[] =
 /** Gợi ý bước tiếp theo sau khi phân tích — mở trang công cụ với CV/JD đã nhập sẵn. */
 export function NextSteps({ cvText, jdText }: { cvText: string; jdText: string }) {
   return (
-    <section aria-labelledby="next-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <section aria-labelledby="next-title" className="rounded-3xl border border-brand-100 bg-white shadow-lg shadow-brand-900/5 p-5 sm:p-7">
       <h2 id="next-title" className="mb-4 text-lg font-semibold text-slate-900">Bước tiếp theo</h2>
       <ul className="grid gap-3 sm:grid-cols-2">
         {STEPS.map(({ tool, icon: Icon, title, desc }) => (

@@ -47,7 +47,7 @@ export function FeedbackWidget({ page, analysisId }: { page: string; analysisId?
   );
 
   return (
-    <section aria-labelledby={`${id}-q`} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <section aria-labelledby={`${id}-q`} className="rounded-3xl border border-brand-100 bg-white shadow-lg shadow-brand-900/5 p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-3">
         <p id={`${id}-q`} className="mr-auto font-medium text-slate-900">Kết quả này có hữu ích không?</p>
         {choice("helpful", "Hữu ích", ThumbsUp)}

@@ -44,10 +44,12 @@ export function ConsentGate({ children }: { children: React.ReactNode }) {
   const hintId = useId();
   return (
     <div className="space-y-6">
-      <div className={`rounded-2xl border p-4 transition-colors sm:p-5 ${
-        agreed ? "border-success-200 bg-success-50/60" : "border-brand-200 bg-brand-50/60"}`}>
+      <div className={`rounded-3xl border bg-white p-4 shadow-lg shadow-brand-900/5 transition-colors sm:p-5 ${
+        agreed ? "border-success-200" : "border-brand-200"}`}>
         <div className="flex items-start gap-3">
-          <ShieldCheck className={`mt-0.5 h-5 w-5 shrink-0 ${agreed ? "text-success-600" : "text-brand-700"}`} aria-hidden />
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${agreed ? "bg-success-50 text-success-600" : "bg-brand-50 text-brand-700"}`}>
+            <ShieldCheck className="h-5 w-5" aria-hidden />
+          </span>
           <div className="min-w-0 flex-1 space-y-2">
             <p className="text-sm font-semibold text-slate-900">
               {agreed ? "Bạn đã đồng ý xử lý dữ liệu" : "Cần bạn đồng ý trước khi gửi CV"}

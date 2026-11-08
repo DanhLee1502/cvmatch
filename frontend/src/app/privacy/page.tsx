@@ -2,6 +2,8 @@ import { BadgeCheck, Bot, Cookie, Database, FileText, Globe, Mail, ShieldAlert, 
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PageHero } from "@/components/PageHero";
+
 import { CONTACT_EMAIL, ownerLabel } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -16,7 +18,7 @@ const link = "rounded font-medium text-brand-700 underline underline-offset-4 ho
 
 function Section({ icon: Icon, title, id, children }: { icon: LucideIcon; title: string; id?: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <section id={id} className="scroll-mt-24 rounded-3xl border border-brand-100 bg-white shadow-lg shadow-brand-900/5 p-5 sm:p-7">
       <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-slate-900">
         <Icon className="h-5 w-5 shrink-0 text-brand-700" aria-hidden /> {title}
       </h2>
@@ -28,16 +30,12 @@ function Section({ icon: Icon, title, id, children }: { icon: LucideIcon; title:
 /** Chính sách quyền riêng tư — nội dung phải khớp cách backend thực sự xử lý dữ liệu (xem docs/DEPLOY.md). */
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
-      <header className="mb-8">
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 sm:text-3xl">
-          <ShieldCheck className="h-7 w-7 text-brand-700" aria-hidden /> Quyền riêng tư
-        </h1>
-        <p className="mt-2 text-slate-600">
+    <PageHero width="md" eyebrow="Chính sách" icon={ShieldCheck}
+      title={<>Quyền <span className="text-gradient">riêng tư</span></>}
+      desc={<>
           CV chứa nhiều thông tin cá nhân. Trang này nói rõ CVMatch làm gì với dữ liệu của bạn, theo Luật Bảo vệ dữ liệu cá nhân và
           các văn bản hướng dẫn. Xem thêm <Link href="/terms" className={link}>Điều khoản sử dụng</Link>. Cập nhật {UPDATED}.
-        </p>
-      </header>
+      </>}>
 
       <div className="space-y-6">
         <div className="flex items-start gap-3 rounded-2xl border border-warning-200 bg-warning-50 p-5 text-warning-900">
@@ -141,6 +139,6 @@ export default function PrivacyPage() {
           )}
         </Section>
       </div>
-    </main>
+    </PageHero>
   );
 }

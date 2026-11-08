@@ -57,6 +57,10 @@ Khai báo trong `frontend/src/app/globals.css` (`@theme`), dùng qua class Tailw
 ## Bố cục & responsive
 - Mobile-first; container `max-w-6xl px-4`; không cuộn ngang.
 - Lưới 3 cột từ `lg`, 1 cột trên mobile.
+- Trang con dùng `components/PageHero.tsx`: dải đầu trang `bg-sky-mesh` (nhãn nhỏ + tiêu đề + mô tả, nút phụ `heroButton`),
+  nội dung chồng lên mép dưới (`-mt-16`). Phần tử đầu tiên chồng lên phải là thẻ trắng, không để chữ trần trên lưới màu.
+- Thẻ: `cardSurface` trong `components/ui` (`rounded-3xl border-brand-100 bg-white shadow-lg shadow-brand-900/5`); nút bo tròn hẳn (`rounded-full`).
+- Đăng nhập / đăng ký: cả trang nằm trên `bg-sky-mesh`, thẻ biểu mẫu trắng `shadow-xl`.
 
 ## Không được làm
 - Emoji làm icon; chữ xám trên nền xám; chữ < 12px; bỏ focus ring; nút chỉ có icon mà không có nhãn;

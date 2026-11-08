@@ -11,7 +11,7 @@ const QUICK = ["Vì sao CV của tôi được điểm như vậy?", "Tôi nên 
 export function AskAssistant({ attachment }: { attachment: ChatAttachment }) {
   const { ask } = useChat();
   return (
-    <section aria-labelledby="ask-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <section aria-labelledby="ask-title" className="rounded-3xl border border-brand-100 bg-white shadow-lg shadow-brand-900/5 p-5 sm:p-7">
       <ChatAttach attachment={attachment} />
       <h2 id="ask-title" className="mb-1 flex items-center gap-2 text-lg font-semibold text-slate-900">
         <MessageCircle className="h-5 w-5 text-brand-700" aria-hidden /> Hỏi trợ lý về kết quả này

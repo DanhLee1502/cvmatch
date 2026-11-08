@@ -7,7 +7,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ConfirmButton } from "@/components/account/ConfirmButton";
 import { RequireLogin } from "@/components/account/RequireLogin";
 import { scoreTone } from "@/components/result/scoreColor";
-import { Button, ErrorAlert, focusRing } from "@/components/ui";
+import { PageHero } from "@/components/PageHero";
+import { Button, ErrorAlert, cardSurface, focusRing } from "@/components/ui";
 import { deleteAllHistory, deleteHistory, listHistory } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fmtDate, type HistoryItem } from "@/types/account";
@@ -17,15 +18,11 @@ const PAGE = 20;
 /** Mục 6 — lịch sử phân tích: danh sách mới nhất trước, xem lại, xoá từng mục / xoá tất cả. */
 export default function HistoryPage() {
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12">
-      <header className="mb-8">
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 sm:text-3xl">
-          <History className="h-7 w-7 text-brand-700" aria-hidden /> Lịch sử <span className="text-gradient">phân tích</span>
-        </h1>
-        <p className="mt-1 text-slate-600">Mỗi lần phân tích khi đã đăng nhập được lưu tự động. Bạn có thể xoá bất cứ lúc nào.</p>
-      </header>
+    <PageHero eyebrow="Lịch sử" icon={History}
+      title={<>Lịch sử <span className="text-gradient">phân tích</span></>}
+      desc="Mỗi lần phân tích khi đã đăng nhập được lưu tự động. Bạn có thể xoá bất cứ lúc nào.">
       <RequireLogin what="lịch sử phân tích"><HistoryList /></RequireLogin>
-    </main>
+    </PageHero>
   );
 }
 
@@ -70,11 +67,11 @@ function HistoryList() {
   }
 
   if (error) return <ErrorAlert message={error} />;
-  if (!items) return <div className="h-40 animate-pulse rounded-2xl bg-slate-100" aria-busy="true" aria-label="Đang tải lịch sử" />;
+  if (!items) return <div className="h-40 animate-pulse rounded-3xl bg-white/80 shadow-lg shadow-brand-900/5" aria-busy="true" aria-label="Đang tải lịch sử" />;
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-brand-200 bg-white shadow-lg shadow-brand-900/5 px-6 py-14 text-center">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"><ScanSearch className="h-6 w-6" aria-hidden /></span>
         <p className="font-semibold text-slate-900">Chưa có lần phân tích nào</p>
         <p className="max-w-sm text-sm text-slate-600">Phân tích CV với một JD — kết quả sẽ tự lưu ở đây để bạn xem lại.</p>
@@ -86,7 +83,7 @@ function HistoryList() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className={`${cardSurface} space-y-4 p-4 sm:p-6`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600">{total} lần phân tích</p>
         <ConfirmButton label="Xoá tất cả" confirmLabel="Xoá tất cả" question={`Xoá cả ${total} lần phân tích?`} onConfirm={removeAll} />
@@ -95,7 +92,7 @@ function HistoryList() {
         {items.map((it) => {
           const tone = scoreTone(it.overall_score);
           return (
-            <li key={it.id} className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 pl-3 shadow-sm transition hover:border-brand-200 sm:pl-4">
+            <li key={it.id} className="flex items-center gap-2 rounded-2xl border border-brand-100 bg-white p-2 pl-3 transition hover:border-brand-200 hover:bg-brand-50/40 sm:pl-4">
               <Link href={`/history/${it.id}`} className={`flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl ${focusRing}`}>
                 <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-lg font-bold ring-1 ring-slate-200 ${tone.text}`}>
                   {Math.round(it.overall_score)}
