@@ -179,23 +179,23 @@ export function FeatureScroller() {
 
   return (
     <section aria-labelledby="features-title" className="bg-sky-band relative overflow-x-clip text-white">
-      <div className="mx-auto max-w-6xl px-4 pt-20 sm:pt-24">
+      <div className="mx-auto max-w-6xl px-4 pt-20 sm:pt-24 lg:max-w-[92rem] lg:px-10 2xl:max-w-[110rem]">
         <div className="max-w-2xl">
           <p className="text-sm font-bold uppercase tracking-widest text-accent-300">Chức năng</p>
-          <h2 id="features-title" className="mt-2 text-3xl font-extrabold tracking-tight sm:text-5xl">Mọi thứ bạn cần để nộp một CV tốt</h2>
-          <p className="mt-4 text-lg text-brand-100">Cuộn xuống để xem từng chức năng hoạt động thế nào.</p>
+          <h2 id="features-title" className="mt-2 text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">Mọi thứ bạn cần để nộp một CV tốt</h2>
+          <p className="mt-4 text-lg text-brand-100 lg:text-xl">Cuộn xuống để xem từng chức năng hoạt động thế nào.</p>
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-20 pt-10 sm:pb-28 lg:grid-cols-2 lg:gap-16">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-20 pt-10 sm:pb-28 lg:max-w-[92rem] lg:grid-cols-[1.1fr_1fr] lg:gap-20 lg:px-10 2xl:max-w-[110rem] 2xl:grid-cols-2">
         {/* Màn hình minh hoạ dính (desktop) */}
         <div className="hidden lg:block" aria-hidden>
-          <div className="sticky top-[calc(50vh-15rem)]">
-            <div className="relative h-[30rem]">
+          <div className="sticky top-[calc(50vh-21rem)] 2xl:top-[calc(50vh-24rem)]">
+            <div className="relative h-[38rem] 2xl:h-[44rem]">
               {FEATURES.map((f, i) => (
                 <div key={f.title}
-                  className={`absolute inset-x-0 top-0 transition duration-500 ease-out ${
-                    i === active ? "translate-y-0 scale-100 opacity-100" : i < active ? "-translate-y-6 scale-95 opacity-0" : "translate-y-6 scale-95 opacity-0"
+                  className={`absolute inset-x-0 top-1/2 [zoom:1.3] 2xl:[zoom:1.45] transition duration-500 ease-out ${
+                    i === active ? "-translate-y-1/2 scale-100 opacity-100" : i < active ? "-translate-y-[60%] scale-95 opacity-0" : "-translate-y-[40%] scale-95 opacity-0"
                   }`}>
                   <f.preview />
                 </div>
@@ -204,9 +204,9 @@ export function FeatureScroller() {
             {/* Chấm tiến độ */}
             <div className="mt-6 flex items-center gap-2">
               {FEATURES.map((f, i) => (
-                <span key={f.title} className={`h-2 rounded-full transition-all duration-300 ${i === active ? "w-8 bg-white" : "w-2 bg-white/40"}`} />
+                <span key={f.title} className={`h-2.5 rounded-full transition-all duration-300 ${i === active ? "w-10 bg-white" : "w-2.5 bg-white/40"}`} />
               ))}
-              <span className="ml-3 text-sm font-semibold text-brand-100">{String(active + 1).padStart(2, "0")} / {String(FEATURES.length).padStart(2, "0")}</span>
+              <span className="ml-3 text-base font-semibold text-brand-100">{String(active + 1).padStart(2, "0")} / {String(FEATURES.length).padStart(2, "0")}</span>
             </div>
           </div>
         </div>
@@ -217,25 +217,25 @@ export function FeatureScroller() {
             const on = i === active;
             return (
               <li key={f.title} data-i={i} ref={(el) => { refs.current[i] = el; }}
-                className="lg:flex lg:min-h-[75vh] lg:items-center">
-                <div className={`w-full rounded-[28px] border p-6 transition duration-500 sm:p-8 ${
+                className="lg:flex lg:min-h-[85vh] lg:items-center">
+                <div className={`w-full rounded-[28px] border p-6 transition duration-500 sm:p-8 lg:rounded-[36px] lg:p-12 ${
                   on ? "border-white/40 bg-white/15 shadow-2xl shadow-brand-950/30 backdrop-blur" : "border-white/10 bg-white/5 lg:opacity-75"}`}>
-                  <div className="flex items-center gap-4">
-                    <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl transition ${on ? "bg-white text-brand-700" : "bg-white/15 text-white"}`}>
-                      <f.icon className="h-7 w-7" aria-hidden />
+                  <div className="flex items-center gap-4 lg:gap-6">
+                    <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl transition lg:h-20 lg:w-20 lg:rounded-3xl ${on ? "bg-white text-brand-700" : "bg-white/15 text-white"}`}>
+                      <f.icon className="h-7 w-7 lg:h-10 lg:w-10" aria-hidden />
                     </span>
-                    <span className="text-5xl font-black text-white/25" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
+                    <span className="text-5xl font-black text-white/25 lg:text-8xl" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
                   </div>
-                  <h3 className="mt-5 text-2xl font-extrabold sm:text-3xl">{f.title}</h3>
-                  <p className="mt-3 text-base leading-relaxed text-brand-50 sm:text-lg">{f.desc}</p>
-                  <ul className="mt-4 space-y-1.5">
+                  <h3 className="mt-5 text-2xl font-extrabold sm:text-3xl lg:mt-7 lg:text-5xl lg:leading-tight">{f.title}</h3>
+                  <p className="mt-3 text-base leading-relaxed text-brand-50 sm:text-lg lg:mt-5 lg:text-2xl lg:leading-relaxed">{f.desc}</p>
+                  <ul className="mt-4 space-y-1.5 lg:mt-6 lg:space-y-3">
                     {f.points.map((p) => (
-                      <li key={p} className="flex items-start gap-2 text-brand-50"><CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent-300" aria-hidden />{p}</li>
+                      <li key={p} className="flex items-start gap-2 text-brand-50 lg:gap-3 lg:text-xl"><CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent-300 lg:mt-1 lg:h-6 lg:w-6" aria-hidden />{p}</li>
                     ))}
                   </ul>
                   <Link href={f.href}
-                    className={`mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 font-bold text-brand-800 shadow-lg transition hover:bg-brand-50 ${ring}`}>
-                    {f.cta} <ArrowRight className="h-4 w-4" aria-hidden />
+                    className={`mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 font-bold text-brand-800 shadow-lg transition hover:bg-brand-50 lg:mt-9 lg:min-h-16 lg:px-9 lg:text-xl ${ring}`}>
+                    {f.cta} <ArrowRight className="h-4 w-4 lg:h-6 lg:w-6" aria-hidden />
                   </Link>
                   {/* Minh hoạ ngay dưới mỗi chức năng trên màn hình nhỏ */}
                   <div className="mt-6 lg:hidden" aria-hidden><f.preview /></div>
