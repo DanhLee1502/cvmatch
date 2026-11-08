@@ -1,16 +1,18 @@
 "use client";
 
-import { History, LogOut, UserRound, UserX } from "lucide-react";
+import { History, KeyRound, LogOut, ShieldCheck, UserRound, UserX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { ChangePasswordForm } from "@/components/account/ChangePasswordForm";
 import { ConfirmButton } from "@/components/account/ConfirmButton";
+import { ConsentCheckbox } from "@/components/consent/ConsentGate";
 import { RequireLogin } from "@/components/account/RequireLogin";
 import { Button, Card, focusRing } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/types/account";
 
-/** Mục 6 — thông tin tài khoản, đăng xuất, xoá tài khoản (kèm toàn bộ lịch sử). */
+/** Mục 6 — thông tin tài khoản, đổi mật khẩu, quản lý đồng ý, đăng xuất, xoá tài khoản (kèm toàn bộ lịch sử). */
 export default function AccountPage() {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:py-12">
@@ -40,6 +42,19 @@ function Account() {
           </Link>
           <Button variant="secondary" icon={LogOut} onClick={async () => { await logout(); router.push("/"); }}>Đăng xuất</Button>
         </div>
+      </Card>
+
+      <Card title="Đổi mật khẩu" icon={KeyRound}>
+        <ChangePasswordForm />
+      </Card>
+
+      <Card title="Đồng ý xử lý dữ liệu" icon={ShieldCheck}>
+        <p className="mb-3 text-sm leading-relaxed text-slate-600">
+          Bỏ tick để <b className="text-slate-800">rút lại sự đồng ý</b> trên trình duyệt này: CVMatch sẽ không gửi CV hay câu hỏi
+          của bạn tới AI cho tới khi bạn đồng ý lại. Việc rút lại không ảnh hưởng tới các lần xử lý trước đó. Muốn xoá dữ liệu đã lưu,
+          hãy xoá lịch sử hoặc xoá tài khoản bên dưới.
+        </p>
+        <ConsentCheckbox />
       </Card>
 
       <Card title="Xoá tài khoản" icon={UserX} className="border-danger-200">

@@ -3,6 +3,7 @@ import type { CoverLetter, InterviewQuestion, JobComparison, Language, Tone, Tra
 import type { AdminOverview, AdminUsage, HistoryDetail, HistoryItem, User } from "@/types/account";
 import type { RankingReport } from "@/types/ranking";
 import type { ExtractionResult } from "@/types/extraction";
+import { consentHeaders, setConsent } from "@/lib/consent";
 
 // Bản build production mặc định gọi API cùng tên miền (/api/... qua Caddy); dev gọi thẳng backend :8000
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? (process.env.NODE_ENV === "production" ? "" : "http://localhost:8000");
@@ -17,7 +18,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
     // credentials: gửi kèm cookie phiên đăng nhập (mục 6) — backend cho phép CORS có credentials
-    res = await fetch(`${API_URL}${path}`, { credentials: "include", ...init });
+    // Header đồng ý xử lý dữ liệu: máy chủ yêu cầu với các chức năng gửi CV/câu hỏi tới AI
+    const headers = { ...consentHeaders(), ...(init.headers as Record<string, string> | undefined) };
+    res = await fetch(`${API_URL}${path}`, { credentials: "include", ...init, headers });
   } catch {
     throw new ApiError("Không kết nối được máy chủ. Hãy kiểm tra backend đã chạy chưa.", 0);
   }
@@ -30,6 +33,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     } catch {
       /* body không phải JSON */
     }
+    if (res.status === 428) setConsent(false); // chưa đồng ý / điều khoản đổi phiên bản → hiện lại ô đồng ý
     throw new ApiError(message, res.status);
   }
   if (res.status === 204) return undefined as T;
@@ -39,10 +43,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 // ---- Mục 6: Tài khoản & lịch sử ----
 
 export const getMe = () => request<User | null>("/api/auth/me");
-export const register = (email: string, password: string, name: string) =>
-  request<User>("/api/auth/register", json({ email, password, name }));
+export const register = (email: string, password: string, name: string, acceptTerms: boolean) =>
+  request<User>("/api/auth/register", json({ email, password, name, accept_terms: acceptTerms }));
 export const login = (email: string, password: string) => request<User>("/api/auth/login", json({ email, password }));
 export const logout = () => request<void>("/api/auth/logout", { method: "POST" });
+export const changePassword = (currentPassword: string, newPassword: string) =>
+  request<void>("/api/auth/password", json({ current_password: currentPassword, new_password: newPassword }));
 export const deleteAccount = () => request<void>("/api/auth/me", { method: "DELETE" });
 
 export const listHistory = (limit = 20, offset = 0) =>

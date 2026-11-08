@@ -77,6 +77,11 @@ class Settings(BaseSettings):
     # Khi đặt, mọi request /api/* không qua đường dẫn này bị từ chối (403), trừ /health.
     proxy_path_secret: str = ""
 
+    # Đồng ý xử lý dữ liệu: phiên bản Điều khoản + Chính sách quyền riêng tư hiện hành. Đổi khi sửa nội dung
+    # hai trang đó (cùng lúc với CONSENT_VERSION trong frontend/src/lib/consent.ts) → người dùng được hỏi lại.
+    consent_version: str = "2026-11-08"
+    require_consent: bool = True   # gửi CV/câu hỏi tới AI và đăng ký phải kèm đồng ý
+
     # Mục 6 — tài khoản & lịch sử (SQLite)
     app_db_path: str = str(BACKEND_DIR / "data" / "app.db")
     rate_limit_per_day_user: int = 100  # hạn mức 24 giờ cho người đã đăng nhập (khách: rate_limit_per_day)

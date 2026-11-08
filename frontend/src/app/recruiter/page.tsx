@@ -7,6 +7,7 @@ import { RankingResult } from "@/components/recruiter/RankingResult";
 import { Button, Card, ErrorAlert, TextArea, focusRing, useElapsed } from "@/components/ui";
 import { rankFiles } from "@/lib/api";
 import { MAX_CANDIDATES, type RankingReport } from "@/types/ranking";
+import { ConsentGate } from "@/components/consent/ConsentGate";
 
 const ACCEPT = ".pdf,.docx,.png,.jpg,.jpeg,.webp";
 const MAX_MB = 10;
@@ -22,6 +23,7 @@ export default function RecruiterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<RankingReport | null>(null);
+  const [candidatesAgreed, setCandidatesAgreed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const elapsed = useElapsed(loading);
 
@@ -55,7 +57,7 @@ export default function RecruiterPage() {
     }
   }
 
-  const ready = jdText.trim().length > 0 && files.length > 0;
+  const ready = jdText.trim().length > 0 && files.length > 0 && candidatesAgreed;
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
@@ -76,7 +78,8 @@ export default function RecruiterPage() {
         )}
 
         {!report && (
-          <>
+          <ConsentGate>
+          <div className="space-y-6">
             <Card title="1. Mô tả công việc (JD)" icon={FileText}>
               <TextArea id="rk-jd" label="Nội dung JD" rows={8} value={jdText} onChange={(e) => setJdText(e.target.value)}
                 placeholder="Dán JD: yêu cầu bắt buộc, ưu tiên, trách nhiệm…" />
@@ -123,13 +126,24 @@ export default function RecruiterPage() {
               )}
             </Card>
 
-            <div className="flex items-start gap-2 rounded-2xl bg-white p-4 text-sm text-slate-600 ring-1 ring-slate-200">
-              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-success-600" aria-hidden />
-              <p className="leading-relaxed">
-                Họ tên, email, số điện thoại, ngày sinh, giới tính, quê quán… được <b className="text-slate-800">ẩn trước khi AI chấm</b> để
-                giảm thiên kiến. Chỉ tải CV khi ứng viên đã đồng ý cho bạn xử lý; kết quả chỉ để tham khảo, không dùng để loại
-                ứng viên tự động.
-              </p>
+            <div className="space-y-3 rounded-2xl bg-white p-4 text-sm text-slate-600 ring-1 ring-slate-200">
+              <div className="flex items-start gap-2">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-success-600" aria-hidden />
+                <p className="leading-relaxed">
+                  Họ tên, email, số điện thoại, ngày sinh, giới tính, quê quán… được <b className="text-slate-800">ẩn trước khi AI chấm</b> để
+                  giảm thiên kiến. Kết quả chỉ để tham khảo, không dùng để loại ứng viên tự động.
+                </p>
+              </div>
+              <div className="flex items-start gap-3 border-t border-slate-100 pt-3">
+                <span className="-m-3 flex h-11 w-11 shrink-0 items-center justify-center">
+                  <input id="rk-candidates-agreed" type="checkbox" checked={candidatesAgreed}
+                    onChange={(e) => setCandidatesAgreed(e.target.checked)}
+                    className={`h-5 w-5 cursor-pointer rounded accent-brand-600 ${focusRing}`} />
+                </span>
+                <label htmlFor="rk-candidates-agreed" className="cursor-pointer leading-relaxed text-slate-700">
+                  Tôi xác nhận <b>các ứng viên đã đồng ý</b> cho tôi xử lý CV của họ, kể cả gửi tới dịch vụ AI ở nước ngoài để chấm điểm.
+                </label>
+              </div>
             </div>
 
             <div className="flex flex-col items-center gap-2">
@@ -139,11 +153,14 @@ export default function RecruiterPage() {
               <p className="text-sm text-slate-600" aria-live="polite">
                 {loading
                   ? `${elapsed}s — khoảng ${Math.max(1, Math.round(files.length * 0.5))}–${Math.max(2, files.length)} phút cho ${files.length} CV`
-                  : ready ? "Mỗi lần xếp hạng tính 5 lượt dùng." : "Dán JD và thêm ít nhất 1 CV."}
+                  : ready ? "Mỗi lần xếp hạng tính 5 lượt dùng."
+                    : !candidatesAgreed && jdText.trim() && files.length ? "Xác nhận ứng viên đã đồng ý ở ô phía trên."
+                      : "Dán JD và thêm ít nhất 1 CV."}
               </p>
               <ErrorAlert message={error} />
             </div>
-          </>
+          </div>
+          </ConsentGate>
         )}
       </div>
     </main>

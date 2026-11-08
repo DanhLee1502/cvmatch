@@ -14,6 +14,7 @@ def _isolated_usage_db(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "rate_limit_enabled", False)
     monkeypatch.setattr(settings, "admin_token", "")
     monkeypatch.setattr(settings, "admin_emails", [])
+    monkeypatch.setattr(settings, "require_consent", False)  # test riêng (test_consent_password) bật lại
 
 
 @pytest.fixture(autouse=True)

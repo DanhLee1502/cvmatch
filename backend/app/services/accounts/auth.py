@@ -41,14 +41,30 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
-def register(email: str, password: str, name: str = "") -> User:
-    email = normalize_email(email)
-    if not _EMAIL.match(email) or len(email) > 254:
-        raise AuthError("Email không hợp lệ.")
+def _check_password(password: str, email: str) -> None:
     if not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
         raise AuthError(f"Mật khẩu cần từ {MIN_PASSWORD} đến {MAX_PASSWORD} ký tự.")
     if password.strip().lower() == email or password.isdigit() and len(set(password)) <= 2:
         raise AuthError("Mật khẩu quá dễ đoán, hãy chọn mật khẩu khác.")
+
+
+def change_password(user: User, current_password: str, new_password: str, keep_token: str | None) -> None:
+    """Đổi mật khẩu: kiểm tra mật khẩu hiện tại, rồi đăng xuất mọi thiết bị khác (giữ phiên đang dùng)."""
+    authenticate(user.email, current_password)  # sai → AuthError 401
+    if new_password == current_password:
+        raise AuthError("Mật khẩu mới phải khác mật khẩu hiện tại.")
+    _check_password(new_password, user.email)
+    keep = _hash_token(keep_token) if keep_token else ""
+    with db() as conn:
+        conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hash_password(new_password), user.id))
+        conn.execute("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?", (user.id, keep))
+
+
+def register(email: str, password: str, name: str = "") -> User:
+    email = normalize_email(email)
+    if not _EMAIL.match(email) or len(email) > 254:
+        raise AuthError("Email không hợp lệ.")
+    _check_password(password, email)
     pw_hash = hash_password(password)
     try:
         with db() as conn:
@@ -111,4 +127,5 @@ def delete_account(user_id: int) -> None:
     with db() as conn:
         conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM analyses WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM consents WHERE subject = ?", (f"user:{user_id}",))
         conn.execute("DELETE FROM users WHERE id = ?", (user_id,))

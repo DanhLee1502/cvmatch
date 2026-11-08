@@ -12,7 +12,7 @@ interface AuthState {
   user: User | null;
   loading: boolean; // đang kiểm tra phiên lúc mở trang
   login: (email: string, password: string) => Promise<User>;
-  register: (email: string, password: string, name: string) => Promise<User>;
+  register: (email: string, password: string, name: string, acceptTerms: boolean) => Promise<User>;
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
 }
@@ -37,8 +37,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(u);
     return u;
   }, []);
-  const register = useCallback(async (email: string, password: string, name: string) => {
-    const u = await api.register(email, password, name);
+  const register = useCallback(async (email: string, password: string, name: string, acceptTerms: boolean) => {
+    const u = await api.register(email, password, name, acceptTerms);
     setUser(u);
     return u;
   }, []);

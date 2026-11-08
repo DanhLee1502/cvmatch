@@ -10,6 +10,7 @@ import { TranslateTool } from "@/components/tools/TranslateTool";
 import { Card, focusRing } from "@/components/ui";
 import { CvInput } from "@/components/upload/CvInput";
 import { takeHandoff, type ToolId } from "@/lib/handoff";
+import { ConsentGate } from "@/components/consent/ConsentGate";
 
 const TOOLS: { id: ToolId; label: string; icon: LucideIcon }[] = [
   { id: "cover-letter", label: "Thư xin việc", icon: Mail },
@@ -48,6 +49,7 @@ export default function ToolsPage() {
         <p className="mt-1 text-slate-600">Viết thư xin việc, luyện phỏng vấn, so sánh nhiều JD và dịch CV — dựa trên chính CV của bạn.</p>
       </header>
 
+      <ConsentGate>
       <div className="space-y-6">
         <Card title="CV của bạn" icon={FileText}>
           {cvText && !editing ? (
@@ -100,6 +102,7 @@ export default function ToolsPage() {
           <div hidden={tool !== "translate"}><TranslateTool cvText={cvText} /></div>
         </div>
       </div>
+      </ConsentGate>
     </main>
   );
 }

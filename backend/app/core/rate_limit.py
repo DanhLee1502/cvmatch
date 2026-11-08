@@ -15,6 +15,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import current_user
 from app.core.config import settings
+from app.services.accounts import consent
 from app.services.usage import store
 
 
@@ -53,6 +54,11 @@ def rate_limit(feature: str, cost: int = 1):
         account = await run_in_threadpool(current_user, request)
         # Đã đăng nhập → tính theo tài khoản (hạn mức cao hơn); khách → theo IP đã băm
         user = f"user:{account.id}" if account else store.hash_ip(client_ip(request))
+        if settings.require_consent:
+            if not consent.has_valid_header(request.headers.get(consent.CONSENT_HEADER)):
+                # 428: frontend hiện lại ô đồng ý (lần đầu, hoặc điều khoản vừa đổi phiên bản)
+                raise HTTPException(428, consent.CONSENT_REQUIRED_MESSAGE)
+            await run_in_threadpool(consent.record, user, "submit_cv")
         store.current.set(store.UsageContext(user=user, feature=feature))
         await run_in_threadpool(_check_and_record, user, feature, cost, account is not None)
 

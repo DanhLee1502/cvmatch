@@ -1,6 +1,7 @@
 /** Mục 4 — gọi chatbot dạng stream (Server-Sent Events qua POST, tự đọc luồng vì EventSource chỉ hỗ trợ GET). */
 
 import { ApiError } from "@/lib/api";
+import { consentHeaders, setConsent } from "@/lib/consent";
 import type { AnalysisResult } from "@/types/analysis";
 
 // Bản build production mặc định gọi API cùng tên miền (/api/... qua Caddy); dev gọi thẳng backend :8000
@@ -31,7 +32,7 @@ export async function streamChat(body: ChatBody, onEvent: (e: ChatEvent) => void
     res = await fetch(`${API_URL}/api/chat`, {
       method: "POST",
       credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...consentHeaders() },
       body: JSON.stringify(body),
       signal,
     });
@@ -47,6 +48,7 @@ export async function streamChat(body: ChatBody, onEvent: (e: ChatEvent) => void
     } catch {
       /* body không phải JSON */
     }
+    if (res.status === 428) setConsent(false);
     throw new ApiError(message, res.status);
   }
 

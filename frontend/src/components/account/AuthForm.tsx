@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
+import { PolicyLinks } from "@/components/consent/ConsentGate";
 import { Button, ErrorAlert, focusRing } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { setConsent } from "@/lib/consent";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const MIN_PASSWORD = 8;
@@ -21,6 +23,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
+  const [accept, setAccept] = useState(false);
+  const [acceptTouched, setAcceptTouched] = useState(false);
   const [touched, setTouched] = useState({ email: false, password: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,16 +32,22 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const emailError = touched.email && !EMAIL.test(email.trim()) ? "Email chưa đúng định dạng (vd: ban@gmail.com)." : null;
   const passwordError = touched.password && isRegister && password.length < MIN_PASSWORD
     ? `Mật khẩu cần ít nhất ${MIN_PASSWORD} ký tự.` : touched.password && !password ? "Hãy nhập mật khẩu." : null;
-  const valid = EMAIL.test(email.trim()) && (isRegister ? password.length >= MIN_PASSWORD : password.length > 0);
+  const acceptError = isRegister && acceptTouched && !accept
+    ? "Bạn cần xác nhận đủ 16 tuổi và đồng ý điều khoản để tạo tài khoản." : null;
+  const valid = EMAIL.test(email.trim()) && (isRegister ? password.length >= MIN_PASSWORD && accept : password.length > 0);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setTouched({ email: true, password: true });
+    setAcceptTouched(true);
     if (!valid) return;
     setError(null);
     setLoading(true);
     try {
-      if (isRegister) await register(email.trim(), password, name.trim());
+      if (isRegister) {
+        await register(email.trim(), password, name.trim(), accept);
+        setConsent(true); // ô đồng ý khi đăng ký gồm cả việc gửi CV tới AI → không hỏi lại ở trang phân tích
+      }
       else await login(email.trim(), password);
       router.push(isRegister ? "/analyze" : "/history");
     } catch (err) {
@@ -85,6 +95,24 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         {isRegister && !passwordError && <p id={`${id}-pw-hint`} className="text-sm text-slate-500">Ít nhất {MIN_PASSWORD} ký tự.</p>}
         {passwordError && <p id={`${id}-pw-err`} className="text-sm text-danger-700">{passwordError}</p>}
       </div>
+
+      {isRegister && (
+        <div className="space-y-1">
+          <div className="flex items-start gap-3">
+            <span className="-m-3 flex h-11 w-11 shrink-0 items-center justify-center">
+              <input id={`${id}-accept`} type="checkbox" checked={accept}
+                onChange={(e) => { setAccept(e.target.checked); setAcceptTouched(true); }}
+                aria-invalid={!!acceptError} aria-describedby={acceptError ? `${id}-accept-err` : undefined}
+                className={`h-5 w-5 cursor-pointer rounded accent-brand-600 ${focusRing}`} />
+            </span>
+            <label htmlFor={`${id}-accept`} className="cursor-pointer text-sm leading-relaxed text-slate-700">
+              Tôi <b>đủ 16 tuổi trở lên</b> và đồng ý với <PolicyLinks />, gồm việc gửi nội dung CV/JD tới dịch vụ AI
+              (Groq, Google Gemini — máy chủ ở nước ngoài) để phân tích.
+            </label>
+          </div>
+          {acceptError && <p id={`${id}-accept-err`} className="text-sm text-danger-700">{acceptError}</p>}
+        </div>
+      )}
 
       <ErrorAlert message={error} />
       <Button type="submit" loading={loading} icon={isRegister ? UserPlus : LogIn} className="w-full min-h-12 text-base">

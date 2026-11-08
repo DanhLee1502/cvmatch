@@ -45,6 +45,16 @@ Trình duyệt ─HTTPS─▶ Vercel (frontend Next.js, <tên>.vercel.app)
 
 Sửa code và đẩy lên GitHub thì Render và Vercel tự deploy lại.
 
+**Đổi `PROXY_PATH_SECRET`** (khi nghi bị lộ, ví dụ đã dán vào chat hay ảnh chụp màn hình). Web gián đoạn khoảng 2–5 phút giữa bước 2 và bước 3:
+1. Tạo chuỗi mới, chỉ gồm chữ và số: `python -c "import secrets; print(secrets.token_hex(24))"`.
+2. **Render**: vào dịch vụ *cvmatch-api* → *Environment*, sửa `PROXY_PATH_SECRET` thành chuỗi mới, bấm *Save Changes* rồi chờ deploy xong (*Live*).
+3. **Vercel**: vào project → *Settings* → *Environment Variables*, sửa `BACKEND_URL` thành `https://<tên>.onrender.com/<chuỗi-mới>` (không có `/` ở cuối). Sau đó vào *Deployments*, bấm ⋯ ở bản mới nhất → **Redeploy**, vì `BACKEND_URL` chỉ được đọc lúc build.
+4. Kiểm tra: `https://<link-vercel>/health` trả `{"status":"ok"}`, còn `https://<tên>.onrender.com/<chuỗi-cũ>/api/auth/me` phải trả 403.
+
+**Email liên hệ** trên trang `/privacy` và `/terms`: trên Vercel, thêm biến `NEXT_PUBLIC_CONTACT_EMAIL` rồi Redeploy. Nếu không đặt, hai trang hướng người dùng gửi yêu cầu qua mục góp ý.
+
+**Đổi nội dung Điều khoản hoặc Chính sách quyền riêng tư**: sửa ngày cập nhật trong hai trang, rồi đổi cùng lúc `CONSENT_VERSION` ở `frontend/src/lib/consent.ts` và `consent_version` ở `backend/app/core/config.py`. Người dùng sẽ được hỏi đồng ý lại.
+
 ## Máy cá nhân + Cloudflare Tunnel (miễn phí, không cần thẻ, không cần Docker)
 
 ```

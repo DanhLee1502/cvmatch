@@ -34,6 +34,17 @@ CREATE TABLE IF NOT EXISTS analyses (
 );
 CREATE INDEX IF NOT EXISTS idx_analyses_user_time ON analyses(user_id, created_at DESC);
 
+-- Ghi nhận sự đồng ý (Luật Bảo vệ dữ liệu cá nhân): ai (tài khoản hoặc IP đã băm), đồng ý gì, phiên bản điều khoản,
+-- thời điểm đồng ý lần đầu. kind: register (khi đăng ký) | submit_cv (trước khi gửi CV/câu hỏi tới AI).
+CREATE TABLE IF NOT EXISTS consents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts REAL NOT NULL,
+    subject TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    version TEXT NOT NULL,
+    UNIQUE(subject, kind, version)
+);
+
 CREATE TABLE IF NOT EXISTS feedback (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     created_at REAL NOT NULL,

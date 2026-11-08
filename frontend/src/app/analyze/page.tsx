@@ -16,6 +16,7 @@ import { JdInput } from "@/components/upload/JdInput";
 import { analyze } from "@/lib/api";
 import type { AnalysisResult } from "@/types/analysis";
 import type { ExtractionResult } from "@/types/extraction";
+import { ConsentGate } from "@/components/consent/ConsentGate";
 
 const PROGRESS_STEPS = [
   { after: 0, text: "Đang đọc yêu cầu trong JD…" },
@@ -128,6 +129,7 @@ export default function AnalyzePage() {
         </p>
       </header>
 
+      <ConsentGate>
       <div className="grid gap-6 lg:grid-cols-2">
         <Step n={1} title="CV của bạn" done={!!cv}>
           {cv ? (
@@ -155,6 +157,7 @@ export default function AnalyzePage() {
           )}
         </Step>
       </div>
+      </ConsentGate>
 
       <div className="mt-8 flex flex-col items-center gap-2">
         <button

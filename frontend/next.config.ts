@@ -6,7 +6,43 @@ import type { NextConfig } from "next";
 // (dev gọi thẳng :8000; Docker/Caddy tự chuyển /api).
 const backendUrl = process.env.BACKEND_URL?.replace(/\/+$/, "");
 
+// Content-Security-Policy (không dùng nonce để giữ trang tĩnh / Partial Prerender — xem
+// node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md, mục "Without Nonces").
+// Trang không tải script, font hay ảnh từ tên miền ngoài (font Be Vietnam Pro được next/font tự host).
+const isDev = process.env.NODE_ENV === "development";
+const apiOrigin = (() => {
+  const url = process.env.NEXT_PUBLIC_API_URL ?? (isDev ? "http://localhost:8000" : "");
+  try {
+    return url ? new URL(url).origin : "";
+  } catch {
+    return "";
+  }
+})();
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data:",
+  "font-src 'self'",
+  `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ""}${isDev ? " ws: wss:" : ""}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: "/(.*)", headers: securityHeaders }];
+  },
   async rewrites() {
     if (!backendUrl) return [];
     return [

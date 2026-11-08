@@ -1,4 +1,4 @@
-import { Bot, Cookie, Database, FileText, Mail, ShieldCheck, Trash2, TriangleAlert, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Bot, Cookie, Database, FileText, Globe, Mail, ShieldAlert, ShieldCheck, Trash2, TriangleAlert, UserCheck, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -8,13 +8,14 @@ export const metadata: Metadata = {
 };
 
 const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
-const UPDATED = "06/11/2026";
+// Đổi ngày + CONSENT_VERSION (frontend/src/lib/consent.ts, backend config) khi sửa nội dung → người dùng được hỏi lại
+const UPDATED = "08/11/2026";
 
 const link = "rounded font-medium text-brand-700 underline underline-offset-4 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2";
 
-function Section({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: React.ReactNode }) {
+function Section({ icon: Icon, title, id, children }: { icon: LucideIcon; title: string; id?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <section id={id} className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-slate-900">
         <Icon className="h-5 w-5 shrink-0 text-brand-600" aria-hidden /> {title}
       </h2>
@@ -31,7 +32,10 @@ export default function PrivacyPage() {
         <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 sm:text-3xl">
           <ShieldCheck className="h-7 w-7 text-brand-600" aria-hidden /> Quyền riêng tư
         </h1>
-        <p className="mt-2 text-slate-600">CV chứa nhiều thông tin cá nhân. Trang này nói rõ CVMatch làm gì với dữ liệu của bạn. Cập nhật {UPDATED}.</p>
+        <p className="mt-2 text-slate-600">
+          CV chứa nhiều thông tin cá nhân. Trang này nói rõ CVMatch làm gì với dữ liệu của bạn, theo Luật Bảo vệ dữ liệu cá nhân và
+          các văn bản hướng dẫn. Xem thêm <Link href="/terms" className={link}>Điều khoản sử dụng</Link>. Cập nhật {UPDATED}.
+        </p>
       </header>
 
       <div className="space-y-6">
@@ -46,6 +50,15 @@ export default function PrivacyPage() {
             </p>
           </div>
         </div>
+
+        <Section icon={BadgeCheck} title="Sự đồng ý của bạn" id="dong-y">
+          <ul>
+            <li>CVMatch chỉ gửi CV, JD hay câu hỏi của bạn tới AI <b>sau khi bạn tick ô đồng ý</b> (khi đăng ký, hoặc phía trên khu vực nhập CV / trong trợ lý chat).</li>
+            <li>Máy chủ ghi lại <b>thời điểm bạn đồng ý lần đầu</b> với từng phiên bản chính sách, kèm mã tài khoản hoặc IP đã băm. Bản ghi của tài khoản bị xoá khi bạn xoá tài khoản; bản ghi của khách tự xoá sau 12 tháng.</li>
+            <li><b>Rút lại đồng ý</b> bất cứ lúc nào: bỏ tick ở trang <Link href="/account" className={link}>Tài khoản</Link> hoặc ở ô đồng ý trên trang phân tích. Sau đó CVMatch không gửi dữ liệu của bạn tới AI nữa. Việc rút lại không ảnh hưởng tới các lần xử lý trước đó.</li>
+            <li>Khi chính sách thay đổi, bạn sẽ được hỏi đồng ý lại.</li>
+          </ul>
+        </Section>
 
         <Section icon={FileText} title="CV và JD bạn gửi">
           <ul>
@@ -63,6 +76,17 @@ export default function PrivacyPage() {
             <li><b>Google Gemini:</b> đọc CV dạng ảnh/bản scan, và thay Groq khi Groq quá tải hoặc hết lượt.</li>
           </ul>
           <p>CVMatch không bán dữ liệu và không gửi dữ liệu cho bên quảng cáo nào.</p>
+        </Section>
+
+        <Section icon={Globe} title="Nơi lưu trữ và chuyển dữ liệu ra nước ngoài">
+          <p>CVMatch dùng các dịch vụ có máy chủ <b>ngoài Việt Nam</b>. Khi bạn đồng ý sử dụng, dữ liệu được chuyển tới:</p>
+          <ul>
+            <li><b>Vercel</b>: hiển thị trang web và chuyển tiếp yêu cầu tới máy chủ xử lý.</li>
+            <li><b>Render</b> (Singapore): máy chủ xử lý CV, JD và câu hỏi.</li>
+            <li><b>Turso</b>: cơ sở dữ liệu lưu tài khoản, lịch sử phân tích (khi bạn đăng nhập) và nhật ký sử dụng.</li>
+            <li><b>Groq</b> (Mỹ), <b>Google</b>: dịch vụ AI phân tích nội dung (xem mục bên dưới).</li>
+          </ul>
+          <p>Dữ liệu luôn được truyền qua kết nối mã hoá HTTPS.</p>
         </Section>
 
         <Section icon={Database} title="Tài khoản và nhật ký sử dụng">
@@ -88,11 +112,27 @@ export default function PrivacyPage() {
           </ul>
         </Section>
 
-        <Section icon={Mail} title="Liên hệ">
+        <Section icon={UserCheck} title="Quyền của bạn và độ tuổi">
+          <ul>
+            <li><b>Xem và sao chép</b> dữ liệu đã lưu: trang <Link href="/history" className={link}>Lịch sử</Link> hiển thị đầy đủ CV, JD và kết quả từng lần phân tích.</li>
+            <li><b>Xoá</b>: tự xoá từng mục, toàn bộ lịch sử hoặc cả tài khoản (mục bên trên).</li>
+            <li><b>Rút lại đồng ý</b>, <b>phản đối</b> hoặc <b>hạn chế</b> việc xử lý; <b>yêu cầu cung cấp thông tin</b> về cách dữ liệu được xử lý; <b>khiếu nại</b>: gửi yêu cầu qua mục Liên hệ. CVMatch phản hồi trong thời hạn pháp luật quy định.</li>
+            <li>CVMatch dành cho người <b>đủ 16 tuổi trở lên</b>. Nếu phát hiện dữ liệu của người dưới 16 tuổi, chúng tôi sẽ xoá khi được thông báo.</li>
+          </ul>
+        </Section>
+
+        <Section icon={ShieldAlert} title="Bảo vệ dữ liệu và sự cố">
+          <ul>
+            <li>Mật khẩu băm scrypt, cookie phiên chỉ gửi qua HTTPS, IP chỉ lưu dạng băm, giới hạn lượt dùng, tạm khoá khi đăng nhập sai nhiều lần.</li>
+            <li>Nếu xảy ra sự cố lộ lọt dữ liệu có thể gây hại cho bạn, CVMatch sẽ <b>thông báo cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân trong vòng 72 giờ</b> kể từ khi phát hiện, theo quy định, và báo cho người dùng bị ảnh hưởng.</li>
+          </ul>
+        </Section>
+
+        <Section icon={Mail} title="Liên hệ" id="lien-he">
           {CONTACT_EMAIL ? (
-            <p>Thắc mắc hoặc yêu cầu về dữ liệu: <a href={`mailto:${CONTACT_EMAIL}`} className={link}>{CONTACT_EMAIL}</a>.</p>
+            <p>Thắc mắc, yêu cầu về dữ liệu hoặc khiếu nại: <a href={`mailto:${CONTACT_EMAIL}`} className={link}>{CONTACT_EMAIL}</a>. Vui lòng ghi rõ email tài khoản và yêu cầu của bạn.</p>
           ) : (
-            <p>Thắc mắc hoặc yêu cầu về dữ liệu: liên hệ người quản trị trang web này.</p>
+            <p>Thắc mắc, yêu cầu về dữ liệu hoặc khiếu nại: gửi qua mục góp ý &ldquo;Kết quả có hữu ích không?&rdquo; trên trang kết quả, hoặc liên hệ người quản trị trang web này.</p>
           )}
         </Section>
       </div>

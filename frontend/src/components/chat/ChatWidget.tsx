@@ -3,7 +3,9 @@
 import { BookOpen, FileSearch, LoaderCircle, MessageCircle, RotateCcw, SendHorizontal, Sparkles, Square, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { ConsentCheckbox } from "@/components/consent/ConsentGate";
 import { focusRing } from "@/components/ui";
+import { useConsent } from "@/lib/consent";
 import { streamChat, type ChatTurn } from "@/lib/chat";
 import { useChat } from "@/lib/chat-context";
 import { ChatMarkdown } from "./ChatMarkdown";
@@ -64,9 +66,11 @@ export function ChatWidget() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [messages]);
 
+  const agreed = useConsent();
+
   const send = useCallback(async (text: string) => {
     const question = text.trim();
-    if (!question || busy) return;
+    if (!question || busy || !agreed) return;
     const history: ChatTurn[] = messages.filter((m) => !m.error && m.content).map((m) => ({ role: m.role, content: m.content }));
     const userMsg: Msg = { id: nextId++, role: "user", content: question };
     const botId = nextId++;
@@ -98,14 +102,14 @@ export function ChatWidget() {
       setBusy(false);
       abortRef.current = null;
     }
-  }, [busy, messages, withContext, attachment]);
+  }, [busy, messages, withContext, attachment, agreed]);
 
   // Câu hỏi gửi sẵn từ nơi khác (vd nút "Hỏi trợ lý" trên trang kết quả)
   useEffect(() => {
-    if (!open || !pending || busy) return;
+    if (!open || !pending || busy || !agreed) return; // câu hỏi gửi sẵn chờ người dùng đồng ý
     const q = takePending();
     if (q) void send(q);
-  }, [open, pending, busy, takePending, send]);
+  }, [open, pending, busy, agreed, takePending, send]);
 
   function retry(botId: number) {
     const idx = messages.findIndex((m) => m.id === botId);
@@ -178,8 +182,8 @@ export function ChatWidget() {
                 </p>
                 <div className="flex flex-col gap-2">
                   {suggestions.map((q) => (
-                    <button key={q} type="button" onClick={() => send(q)}
-                      className={`min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-700 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 ${focusRing}`}>
+                    <button key={q} type="button" onClick={() => send(q)} disabled={!agreed}
+                      className={`min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-700 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-700 ${focusRing}`}>
                       {q}
                     </button>
                   ))}
@@ -221,20 +225,26 @@ export function ChatWidget() {
           </div>
 
           <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className="border-t border-slate-200 p-3">
+            {!agreed && (
+              <div className="mb-3 rounded-xl bg-brand-50 p-3 ring-1 ring-brand-200">
+                <p className="mb-1.5 text-sm font-semibold text-slate-900">Đồng ý trước khi hỏi trợ lý</p>
+                <ConsentCheckbox />
+              </div>
+            )}
             <div className="flex items-end gap-2">
               <label htmlFor={`${titleId}-input`} className="sr-only">Câu hỏi cho trợ lý</label>
-              <textarea ref={inputRef} id={`${titleId}-input`} rows={1} value={input} maxLength={2000}
+              <textarea ref={inputRef} id={`${titleId}-input`} rows={1} value={input} maxLength={2000} disabled={!agreed}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(input); } }}
                 placeholder="Nhập câu hỏi… (Enter để gửi)"
-                className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2.5 text-base leading-snug field-sizing-content focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-sm" />
+                className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2.5 text-base leading-snug field-sizing-content focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:cursor-not-allowed disabled:bg-slate-50 sm:text-sm" />
               {busy ? (
                 <button type="button" onClick={() => abortRef.current?.abort()} aria-label="Dừng trả lời"
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-white hover:bg-slate-900 ${focusRing}`}>
                   <Square className="h-4 w-4" aria-hidden />
                 </button>
               ) : (
-                <button type="submit" disabled={!input.trim()} aria-label="Gửi câu hỏi"
+                <button type="submit" disabled={!input.trim() || !agreed} aria-label="Gửi câu hỏi"
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 text-white disabled:from-slate-300 disabled:to-slate-300 ${focusRing}`}>
                   <SendHorizontal className="h-5 w-5" aria-hidden />
                 </button>
