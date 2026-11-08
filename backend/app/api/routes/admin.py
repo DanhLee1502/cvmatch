@@ -35,25 +35,25 @@ def require_admin(authorization: str | None = Header(None), user: User | None = 
 
 
 @router.get("/me")
-async def admin_me(user: User | None = Depends(current_user)) -> dict:
+def admin_me(user: User | None = Depends(current_user)) -> dict:
     """Cho frontend biết có hiện mục Quản trị hay không (không lộ danh sách admin)."""
     return {"is_admin": is_admin_user(user)}
 
 
 @router.get("/usage", dependencies=[Depends(require_admin)])
-async def usage(days: int = Query(7, ge=1, le=90)) -> dict:
+def usage(days: int = Query(7, ge=1, le=90)) -> dict:
     """Số lượt gọi AI, token vào/ra theo ngày × nhà cung cấp × model; số yêu cầu theo chức năng."""
     return store.summary(days)
 
 
 @router.get("/overview", dependencies=[Depends(require_admin)])
-async def overview(days: int = Query(7, ge=1, le=90)) -> dict:
+def overview(days: int = Query(7, ge=1, le=90)) -> dict:
     """Người dùng, lượt phân tích đã lưu, phản hồi (đếm + 50 phản hồi gần nhất)."""
     return feedback.overview(days)
 
 
 @router.get("/client-ip", dependencies=[Depends(require_admin)])
-async def admin_client_ip(request: Request) -> dict:
+def admin_client_ip(request: Request) -> dict:
     """Kiểm tra sau khi triển khai: backend nhận ra IP của chính quản trị viên đúng chưa (giới hạn lượt dựa vào đây)."""
     from app.core.rate_limit import client_ip
 

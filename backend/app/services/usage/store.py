@@ -10,11 +10,12 @@ import hashlib
 import logging
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextvars import ContextVar
 from dataclasses import dataclass
 
 from app.core.config import settings
-from app.db.connection import connection_key, open_db
+from app.db.connection import connection_key, open_db, use_turso
 
 log = logging.getLogger(__name__)
 
@@ -109,9 +110,20 @@ def used_since(user: str, since: float) -> tuple[int, float | None]:
     return int(row[0]), row[1]
 
 
+_log_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="usage-log")
+
+
 def record_llm_call(provider: str, model: str, input_tokens: int | None, output_tokens: int | None) -> None:
-    """Ghi một lần gọi AI. Không bao giờ làm hỏng lời gọi chính nếu ghi log lỗi."""
+    """Ghi một lần gọi AI. Không bao giờ làm hỏng hay làm chậm lời gọi chính: với CSDL qua mạng (Turso), việc ghi
+    chạy ở luồng nền (lời gọi AI nằm trong vòng lặp sự kiện, không được chờ mạng)."""
     ctx = current.get() or UsageContext(user="local", feature="local")
+    if use_turso():
+        _log_executor.submit(_write_llm_call, ctx, provider, model, input_tokens, output_tokens)
+    else:
+        _write_llm_call(ctx, provider, model, input_tokens, output_tokens)
+
+
+def _write_llm_call(ctx: UsageContext, provider: str, model: str, input_tokens, output_tokens) -> None:
     try:
         with _lock:
             db = _db()

@@ -49,7 +49,7 @@ def _fail_key(request: Request) -> str:
 
 
 @router.post("/register", response_model=UserOut, status_code=201)
-async def register(body: RegisterRequest, request: Request, response: Response) -> UserOut:
+def register(body: RegisterRequest, request: Request, response: Response) -> UserOut:
     try:
         user = auth.register(body.email, body.password, body.name)
     except AuthError as e:
@@ -59,7 +59,7 @@ async def register(body: RegisterRequest, request: Request, response: Response) 
 
 
 @router.post("/login", response_model=UserOut)
-async def login(body: LoginRequest, request: Request, response: Response) -> UserOut:
+def login(body: LoginRequest, request: Request, response: Response) -> UserOut:
     key = _fail_key(request)
     failures, oldest = store.used_since(key, time.time() - LOGIN_WINDOW_S)
     if failures >= settings.login_max_failures:
@@ -76,7 +76,7 @@ async def login(body: LoginRequest, request: Request, response: Response) -> Use
 
 
 @router.post("/logout", status_code=204)
-async def logout(request: Request, response: Response) -> Response:
+def logout(request: Request, response: Response) -> Response:
     auth.delete_session(request.cookies.get(SESSION_COOKIE))
     clear_session_cookie(response)
     response.status_code = 204
@@ -84,13 +84,13 @@ async def logout(request: Request, response: Response) -> Response:
 
 
 @router.get("/me", response_model=UserOut | None)
-async def me(user: User | None = Depends(current_user)) -> UserOut | None:
+def me(user: User | None = Depends(current_user)) -> UserOut | None:
     """Người dùng hiện tại, hoặc null nếu chưa đăng nhập (không trả lỗi để frontend kiểm tra dễ)."""
     return _out(user) if user else None
 
 
 @router.delete("/me", status_code=204)
-async def delete_me(response: Response, user: User = Depends(require_user)) -> Response:
+def delete_me(response: Response, user: User = Depends(require_user)) -> Response:
     """Xoá tài khoản cùng toàn bộ lịch sử phân tích."""
     auth.delete_account(user.id)
     clear_session_cookie(response)

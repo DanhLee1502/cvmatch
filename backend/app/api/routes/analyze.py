@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import current_user
 from app.pipeline.analyze_pipeline import run_analysis
@@ -21,5 +22,5 @@ async def analyze(req: AnalyzeRequest, user: User | None = Depends(current_user)
     """Phân tích độ phù hợp CV ↔ JD (mục 2). Đã đăng nhập → tự lưu vào lịch sử (mục 6)."""
     result = await run_analysis(req.cv_text, req.jd_text)
     if user is not None:
-        result.history_id = history.save(user.id, req.cv_text, req.jd_text, result)
+        result.history_id = await run_in_threadpool(history.save, user.id, req.cv_text, req.jd_text, result)
     return result

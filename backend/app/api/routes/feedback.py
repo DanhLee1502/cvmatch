@@ -24,7 +24,7 @@ class FeedbackIn(BaseModel):
 
 
 @router.post("", status_code=201)
-async def send_feedback(body: FeedbackIn, request: Request, user: User | None = Depends(current_user)) -> dict:
+def send_feedback(body: FeedbackIn, request: Request, user: User | None = Depends(current_user)) -> dict:
     # Chống spam nhẹ: tối đa N phản hồi / giờ / người gửi (không dùng hạn mức AI)
     key = f"feedback:user:{user.id}" if user else "feedback:" + store.hash_ip(client_ip(request))
     used, _ = store.used_since(key, time.time() - 3600)

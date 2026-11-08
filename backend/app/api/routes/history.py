@@ -34,14 +34,14 @@ class HistoryDetail(BaseModel):
 
 
 @router.get("", response_model=HistoryList)
-async def list_history(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0),
+def list_history(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0),
                        user: User = Depends(require_user)) -> HistoryList:
     items, total = history.list_for_user(user.id, limit, offset)
     return HistoryList(items=[HistoryItem(**i) for i in items], total=total)
 
 
 @router.get("/{analysis_id}", response_model=HistoryDetail)
-async def get_history(analysis_id: int, user: User = Depends(require_user)) -> HistoryDetail:
+def get_history(analysis_id: int, user: User = Depends(require_user)) -> HistoryDetail:
     item = history.get(user.id, analysis_id)
     if item is None:
         raise HTTPException(404, "Không tìm thấy lần phân tích này.")
@@ -49,13 +49,13 @@ async def get_history(analysis_id: int, user: User = Depends(require_user)) -> H
 
 
 @router.delete("/{analysis_id}", status_code=204)
-async def delete_history(analysis_id: int, user: User = Depends(require_user)) -> Response:
+def delete_history(analysis_id: int, user: User = Depends(require_user)) -> Response:
     if not history.delete(user.id, analysis_id):
         raise HTTPException(404, "Không tìm thấy lần phân tích này.")
     return Response(status_code=204)
 
 
 @router.delete("", status_code=204)
-async def delete_all_history(user: User = Depends(require_user)) -> Response:
+def delete_all_history(user: User = Depends(require_user)) -> Response:
     history.delete_all(user.id)
     return Response(status_code=204)

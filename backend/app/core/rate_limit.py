@@ -11,6 +11,7 @@ import math
 import time
 
 from fastapi import HTTPException, Request
+from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import current_user
 from app.core.config import settings
@@ -47,31 +48,37 @@ def _retry_after(oldest: float | None, window: float, now: float) -> int:
 
 def rate_limit(feature: str, cost: int = 1):
     async def dependency(request: Request) -> None:
-        account = current_user(request)
+        # Truy vấn CSDL (có thể qua mạng — Turso) chạy ở luồng phụ để không chặn vòng lặp sự kiện.
+        # Ngữ cảnh lượt dùng (contextvar) phải đặt ở đây, trong luồng của request, để tầng gọi AI đọc được.
+        account = await run_in_threadpool(current_user, request)
         # Đã đăng nhập → tính theo tài khoản (hạn mức cao hơn); khách → theo IP đã băm
         user = f"user:{account.id}" if account else store.hash_ip(client_ip(request))
-        per_day = settings.rate_limit_per_day_user if account else settings.rate_limit_per_day
         store.current.set(store.UsageContext(user=user, feature=feature))
-        if not settings.rate_limit_enabled:
-            store.record_request(user, feature, cost)
-            return
-        now = time.time()
-        used_min, oldest_min = store.used_since(user, now - 60)
-        if used_min + cost > settings.rate_limit_per_minute:
-            wait = _retry_after(oldest_min, 60, now)
-            raise HTTPException(429, f"Bạn thao tác hơi nhanh. Vui lòng thử lại sau {wait} giây.",
-                                headers={"Retry-After": str(wait)})
-        used_day, oldest_day = store.used_since(user, now - 86400)
-        if used_day + cost > per_day:
-            wait = _retry_after(oldest_day, 86400, now)
-            hours = max(1, round(wait / 3600))
-            hint = "" if account else " Đăng nhập để có hạn mức cao hơn."
-            raise HTTPException(
-                429,
-                f"Bạn đã dùng hết {per_day} lượt phân tích trong 24 giờ. "
-                f"Vui lòng quay lại sau khoảng {hours} giờ.{hint}",
-                headers={"Retry-After": str(wait)},
-            )
-        store.record_request(user, feature, cost)
+        await run_in_threadpool(_check_and_record, user, feature, cost, account is not None)
 
     return dependency
+
+
+def _check_and_record(user: str, feature: str, cost: int, logged_in: bool) -> None:
+    per_day = settings.rate_limit_per_day_user if logged_in else settings.rate_limit_per_day
+    if not settings.rate_limit_enabled:
+        store.record_request(user, feature, cost)
+        return
+    now = time.time()
+    used_min, oldest_min = store.used_since(user, now - 60)
+    if used_min + cost > settings.rate_limit_per_minute:
+        wait = _retry_after(oldest_min, 60, now)
+        raise HTTPException(429, f"Bạn thao tác hơi nhanh. Vui lòng thử lại sau {wait} giây.",
+                            headers={"Retry-After": str(wait)})
+    used_day, oldest_day = store.used_since(user, now - 86400)
+    if used_day + cost > per_day:
+        wait = _retry_after(oldest_day, 86400, now)
+        hours = max(1, round(wait / 3600))
+        hint = "" if logged_in else " Đăng nhập để có hạn mức cao hơn."
+        raise HTTPException(
+            429,
+            f"Bạn đã dùng hết {per_day} lượt phân tích trong 24 giờ. "
+            f"Vui lòng quay lại sau khoảng {hours} giờ.{hint}",
+            headers={"Retry-After": str(wait)},
+        )
+    store.record_request(user, feature, cost)

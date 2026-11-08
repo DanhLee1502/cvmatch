@@ -13,6 +13,7 @@ from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
+from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import current_user
 from app.schemas.chat import ChatRequest
@@ -36,7 +37,7 @@ async def chat(req: ChatRequest, user: User | None = Depends(current_user)) -> S
     if req.analysis_id is not None:
         if user is None:
             raise HTTPException(401, "Đăng nhập để hỏi về một lần phân tích đã lưu.")
-        item = history.get(user.id, req.analysis_id)
+        item = await run_in_threadpool(history.get, user.id, req.analysis_id)
         if item is None:
             raise HTTPException(404, "Không tìm thấy lần phân tích này.")
         cv_text, jd_text, analysis = item["cv_text"], item["jd_text"], item["result"]
