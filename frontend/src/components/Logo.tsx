@@ -1,9 +1,12 @@
 /** Logo CVMatch (phương án 4 — chữ C ôm dấu tích V), tông xanh da trời sáng.
- *  Bản gốc: design-system/cvmatch/brand/cvmatch-mark.svg; favicon: app/icon.svg. Không dùng hook → dùng được ở mọi component. */
+ *  Bản gốc: design-system/cvmatch/brand/cvmatch-mark.svg; favicon: app/icon.svg. Chỉ dùng useId (chạy được cả ở Server Component). */
 
-const GRADIENT_ID = "cvm-logo-gradient"; // giống nhau ở mọi chỗ: các bản định nghĩa trùng nhau nên không xung đột
+import { useId } from "react";
 
 export function LogoMark({ size = 32, className = "" }: { size?: number; className?: string }) {
+  // Mã gradient riêng cho từng logo: nếu dùng chung một id, trình duyệt lấy bản đầu tiên trong trang —
+  // bản đó có thể nằm trong vùng bị ẩn (display:none, vd thanh menu chung ở trang chủ) → mọi logo mất nền.
+  const GRADIENT_ID = `cvm-logo-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`; // bỏ ký tự đặc biệt để url(#…) luôn hợp lệ
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className={`shrink-0 ${className}`} aria-hidden focusable="false">
       <defs>
