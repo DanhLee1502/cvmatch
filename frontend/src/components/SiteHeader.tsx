@@ -69,7 +69,7 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
   return (
     <header className={hero ? "relative z-40" : `${fallback ? "site-header-fallback " : ""}sticky top-0 z-40 border-b border-brand-100 bg-white/80 backdrop-blur-md`}>
       <div className={`mx-auto flex max-w-6xl items-center gap-3 px-4 ${hero ? "h-20" : "h-16"}`}>
-        <Link href="/" aria-label="CVMatch — Trang chủ" className={`rounded-lg ${ring}`} onClick={() => setOpen(false)}>
+        <Link href="/" aria-label="CVMatch — Trang chủ" className={`press group rounded-lg ${ring}`} onClick={() => setOpen(false)}>
           <Logo size={hero ? 36 : 34} light={hero} textClass={hero ? "text-xl" : "text-lg"} />
         </Link>
 

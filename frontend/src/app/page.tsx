@@ -41,16 +41,16 @@ export default function Home() {
         <SiteHeader pathname="/" variant="hero" />
 
         <div className="relative mx-auto max-w-6xl px-4 pt-12 text-center sm:pt-16">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/15 px-4 py-1.5 text-sm font-semibold backdrop-blur">
+          <p className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/15 px-4 py-1.5 text-sm font-semibold backdrop-blur">
             <ShieldCheck className="h-4 w-4" aria-hidden /> Miễn phí · Dành cho sinh viên &amp; fresher
           </p>
-          <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-black leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
+          <h1 className="animate-fade-up mx-auto mt-6 max-w-4xl text-4xl [animation-delay:70ms] font-black leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
             Nộp CV tự tin hơn, vì bạn biết mình khớp tới đâu
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-brand-50 sm:text-xl">
+          <p className="animate-fade-up mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-brand-50 [animation-delay:140ms] sm:text-xl">
             CVMatch so CV với tin tuyển dụng, chấm điểm theo 6 tiêu chí và gợi ý sửa trung thực trong khoảng 30 giây.
           </p>
-          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="animate-fade-up mt-9 flex flex-col items-center justify-center gap-3 [animation-delay:210ms] sm:flex-row">
             <Link href="/analyze"
               className={`press group inline-flex min-h-14 items-center gap-2 rounded-full bg-white px-8 text-base font-bold text-brand-800 shadow-xl shadow-brand-950/20 hover:-translate-y-1 hover:bg-brand-50 hover:shadow-2xl ${heroRing}`}>
               <Upload className="h-5 w-5 transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-translate-y-0.5" aria-hidden /> Tải CV lên &amp; phân tích
@@ -60,7 +60,7 @@ export default function Home() {
               Công cụ ứng tuyển <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
             </Link>
           </div>
-          <p className="mt-6 text-sm text-brand-50">
+          <p className="animate-fade-up mt-6 text-sm text-brand-50 [animation-delay:270ms]">
             Bạn là nhà tuyển dụng?{" "}
             <Link href="/recruiter" className={`rounded font-semibold text-white underline underline-offset-4 hover:text-brand-100 ${heroRing}`}>
               Xếp hạng nhiều CV
@@ -69,11 +69,11 @@ export default function Home() {
         </div>
 
         {/* Thẻ kết quả mẫu (minh hoạ, ẩn trên màn hình nhỏ) */}
-        <div aria-hidden className="absolute left-[3%] top-[54%] hidden -rotate-[4deg] items-center gap-3 rounded-2xl bg-white px-4 py-3.5 text-slate-900 shadow-2xl shadow-brand-950/30 lg:flex xl:left-[5%]">
+        <div aria-hidden className="animate-pop-in absolute [animation-delay:320ms] left-[3%] top-[54%] hidden -rotate-[4deg] items-center gap-3 rounded-2xl bg-white px-4 py-3.5 text-slate-900 shadow-2xl shadow-brand-950/30 lg:flex xl:left-[5%]">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-success-100 text-success-700"><Check className="h-5 w-5" /></span>
           <span className="text-left"><b className="block">Đáp ứng 6/7 kỹ năng</b><span className="text-sm text-slate-600">Python · SQL · Excel…</span></span>
         </div>
-        <div aria-hidden className="absolute right-[3%] top-[44%] hidden rotate-3 items-center gap-3 rounded-2xl bg-white px-4 py-3.5 text-slate-900 shadow-2xl shadow-brand-950/30 lg:flex xl:right-[5%]">
+        <div aria-hidden className="animate-pop-in absolute [animation-delay:400ms] right-[3%] top-[44%] hidden rotate-3 items-center gap-3 rounded-2xl bg-white px-4 py-3.5 text-slate-900 shadow-2xl shadow-brand-950/30 lg:flex xl:right-[5%]">
           <MiniRing />
           <span className="text-left"><b className="block">Khá phù hợp</b><span className="text-sm text-slate-600">Data Analyst Intern</span></span>
         </div>
@@ -82,7 +82,7 @@ export default function Home() {
       {/* ---------- 3 bước (thẻ chồng lên phần đầu) ---------- */}
       <section aria-labelledby="steps-title" className="relative mx-auto -mt-20 max-w-6xl px-4 sm:-mt-24">
         <h2 id="steps-title" className="sr-only">Cách dùng CVMatch</h2>
-        <ol className="relative grid gap-8 rounded-[28px] bg-white p-7 shadow-2xl shadow-brand-700/15 sm:p-10 md:grid-cols-3 md:gap-6">
+        <ol className="animate-fade-up relative grid gap-8 rounded-[28px] bg-white [animation-delay:300ms] p-7 shadow-2xl shadow-brand-700/15 sm:p-10 md:grid-cols-3 md:gap-6">
           <span aria-hidden className="absolute left-[17%] right-[17%] top-[4.25rem] hidden border-t-2 border-dashed border-brand-300 md:block" />
           {STEPS.map((s, i) => (
             <li key={s.title} className="relative flex gap-4 md:flex-col md:items-center md:text-center">

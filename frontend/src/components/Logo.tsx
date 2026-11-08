@@ -27,8 +27,8 @@ export function LogoMark({ size = 32, className = "" }: { size?: number; classNa
 export function Logo({ size = 32, textClass = "text-lg", light = false }: { size?: number; textClass?: string; light?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <LogoMark size={size} className={light ? "rounded-[10px] ring-2 ring-white/40" : ""} />
-      <span className={`font-extrabold tracking-tight ${textClass}`}>
+      <LogoMark size={size} className={`transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-rotate-6 group-hover:scale-110 group-active:scale-90 ${light ? "rounded-[10px] ring-2 ring-white/40" : ""}`} />
+      <span className={`font-extrabold tracking-tight transition-transform duration-300 ease-[var(--ease-out-soft)] group-hover:translate-x-0.5 ${textClass}`}>
         {light
           ? <span className="text-white">CVMatch</span>
           : <><span className="text-brand-700">CV</span><span className="text-brand-950">Match</span></>}
