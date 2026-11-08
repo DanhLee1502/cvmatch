@@ -1,18 +1,10 @@
 import {
-  ArrowRight, BriefcaseBusiness, Check, Gauge, ListChecks, MessagesSquare, ShieldCheck, Upload, Wand2, type LucideIcon,
+  ArrowRight, Check, ShieldCheck, Upload,
 } from "lucide-react";
 import Link from "next/link";
 
+import { FeatureScroller } from "@/components/home/FeatureScroller";
 import { SiteHeader } from "@/components/SiteHeader";
-
-const FEATURES: { icon: LucideIcon; title: string; desc: string; href: string; cta: string }[] = [
-  { icon: Gauge, title: "Chấm điểm phù hợp", desc: "Điểm tổng và 6 tiêu chí, kèm bằng chứng trích từ chính CV của bạn — biết rõ vì sao được điểm đó.", href: "/analyze", cta: "Phân tích CV" },
-  { icon: ListChecks, title: "Chỉ ra kỹ năng còn thiếu", desc: "Đối chiếu từng yêu cầu trong JD với những gì CV đang thể hiện: Đáp ứng, Một phần hay Còn thiếu.", href: "/analyze", cta: "Xem chỗ thiếu" },
-  { icon: Wand2, title: "Gợi ý sửa trung thực", desc: "Viết lại gạch đầu dòng cho rõ ràng; chỗ cần số liệu để trống cho bạn tự điền — không bịa thành tích.", href: "/analyze", cta: "Nhận gợi ý" },
-  { icon: MessagesSquare, title: "Thư xin việc & phỏng vấn", desc: "Viết thư xin việc, luyện câu hỏi phỏng vấn theo JD, so sánh nhiều JD và dịch CV sang tiếng Anh.", href: "/tools", cta: "Mở công cụ" },
-  { icon: ShieldCheck, title: "Kiểm tra bố cục ATS", desc: "Phát hiện CV nhiều cột, bảng, ảnh hay lỗi font khiến hệ thống lọc CV tự động đọc sai.", href: "/analyze", cta: "Kiểm tra CV" },
-  { icon: BriefcaseBusiness, title: "Cho nhà tuyển dụng", desc: "Xếp hạng tới 30 CV cho một JD, ẩn thông tin cá nhân trước khi chấm để giảm thiên kiến.", href: "/recruiter", cta: "Xếp hạng CV" },
-];
 
 const STEPS = [
   { title: "Tải CV & dán JD", desc: "PDF, DOCX, ảnh chụp hoặc dán chữ; JD dán nội dung hay link đều được." },
@@ -20,7 +12,6 @@ const STEPS = [
   { title: "Sửa CV & nộp", desc: "Gợi ý viết lại, thư xin việc, câu hỏi phỏng vấn — chỉ dùng thông tin thật." },
 ];
 
-const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2";
 /* Trên nền màu đậm: vòng focus trắng */
 const heroRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-700";
 
@@ -107,34 +98,11 @@ export default function Home() {
         </ol>
       </section>
 
-      {/* ---------- Chức năng ---------- */}
-      <section aria-labelledby="features-title" className="mx-auto max-w-6xl px-4 py-20 sm:py-24">
-        <div className="mx-auto mb-12 max-w-2xl text-center">
-          <p className="text-sm font-bold uppercase tracking-widest text-brand-700">Chức năng</p>
-          <h2 id="features-title" className="mt-2 text-3xl font-extrabold tracking-tight text-brand-950 sm:text-4xl">Mọi thứ bạn cần để nộp một CV tốt</h2>
-          <p className="mt-4 text-lg text-slate-600">Chấm điểm minh bạch, gợi ý trung thực, kèm công cụ cho từng bước ứng tuyển.</p>
-        </div>
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ icon: Icon, title, desc, href, cta }) => (
-            <li key={title}>
-              <Link href={href}
-                className={`group flex h-full min-h-72 flex-col rounded-[28px] border border-brand-100 bg-white p-7 shadow-lg shadow-brand-900/5 transition hover:-translate-y-1 hover:border-brand-300 hover:shadow-xl hover:shadow-brand-700/10 motion-reduce:hover:translate-y-0 sm:p-8 ${focusRing}`}>
-                <span className="grid h-16 w-16 place-items-center rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-brand-100 transition group-hover:bg-brand-700 group-hover:text-white">
-                  <Icon className="h-8 w-8" aria-hidden />
-                </span>
-                <h3 className="mt-6 text-xl font-bold text-slate-900">{title}</h3>
-                <p className="mt-2.5 flex-1 text-base leading-relaxed text-slate-600">{desc}</p>
-                <span className="mt-6 inline-flex items-center gap-1.5 font-semibold text-brand-700">
-                  {cta} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0" aria-hidden />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* ---------- Chức năng: cuộn từng mục ---------- */}
+      <div className="mt-20 sm:mt-24"><FeatureScroller /></div>
 
       {/* ---------- Kêu gọi cuối trang ---------- */}
-      <section className="mx-auto max-w-6xl px-4 pb-20 sm:pb-24">
+      <section className="mx-auto max-w-6xl px-4 py-20 sm:py-24">
         <div className="bg-sky-hero flex flex-col items-center gap-5 overflow-hidden rounded-[28px] px-6 py-14 text-center text-white shadow-2xl shadow-brand-700/20 sm:px-12">
           <h2 className="max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Sẵn sàng xem CV của bạn khớp bao nhiêu?</h2>
           <p className="max-w-xl text-lg text-brand-50">Không cần đăng ký. CV của khách không được lưu lại.</p>
