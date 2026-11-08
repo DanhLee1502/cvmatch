@@ -21,12 +21,14 @@ export function LogoMark({ size = 32, className = "" }: { size?: number; classNa
 }
 
 /** Logo kèm chữ: "CV" xanh đậm + "Match" navy. */
-export function Logo({ size = 32, textClass = "text-lg" }: { size?: number; textClass?: string }) {
+export function Logo({ size = 32, textClass = "text-lg", light = false }: { size?: number; textClass?: string; light?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <LogoMark size={size} />
+      <LogoMark size={size} className={light ? "rounded-[10px] ring-2 ring-white/40" : ""} />
       <span className={`font-extrabold tracking-tight ${textClass}`}>
-        <span className="text-brand-700">CV</span><span className="text-brand-950">Match</span>
+        {light
+          ? <span className="text-white">CVMatch</span>
+          : <><span className="text-brand-700">CV</span><span className="text-brand-950">Match</span></>}
       </span>
     </span>
   );

@@ -20,7 +20,9 @@ const NAV: { href: string; label: string; icon: LucideIcon; auth?: boolean }[] =
 ];
 
 /** Thanh điều hướng chung. `pathname` = null khi chưa biết (bản dự phòng trong Suspense) → không tô mục nào. */
-export function SiteHeader({ pathname }: { pathname: string | null }) {
+/** variant "hero": thanh menu trong suốt, chữ trắng, đặt bên trong phần đầu trang chủ (không dính khi cuộn). */
+export function SiteHeader({ pathname, variant = "default" }: { pathname: string | null; variant?: "default" | "hero" }) {
+  const hero = variant === "hero";
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -57,29 +59,35 @@ export function SiteHeader({ pathname }: { pathname: string | null }) {
     `inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium transition ${focusRing} ${
       active(href) ? "bg-brand-100 text-brand-800" : "text-slate-600 hover:bg-brand-50 hover:text-brand-900"
     }`;
+  /* Trên nền màu: chữ trắng, focus ring trắng */
+  const heroRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-700";
+  const deskLink = (href: string) => hero
+    ? `inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold text-white transition hover:bg-white/15 ${heroRing}`
+    : linkCls(href);
+  const ring = hero ? heroRing : focusRing;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-brand-100 bg-white/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
-        <Link href="/" aria-label="CVMatch — Trang chủ" className={`rounded-lg ${focusRing}`} onClick={() => setOpen(false)}>
-          <Logo size={34} />
+    <header className={hero ? "relative z-40" : "site-header sticky top-0 z-40 border-b border-brand-100 bg-white/80 backdrop-blur-md"}>
+      <div className={`mx-auto flex max-w-6xl items-center gap-3 px-4 ${hero ? "h-20" : "h-16"}`}>
+        <Link href="/" aria-label="CVMatch — Trang chủ" className={`rounded-lg ${ring}`} onClick={() => setOpen(false)}>
+          <Logo size={hero ? 36 : 34} light={hero} textClass={hero ? "text-xl" : "text-lg"} />
         </Link>
 
-        <nav aria-label="Điều hướng chính" className="ml-4 hidden items-center gap-1 md:flex">
+        <nav aria-label="Điều hướng chính" className={`hidden items-center gap-1 md:flex ${hero ? "ml-auto" : "ml-4"}`}>
           {items.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href} className={linkCls(href)} aria-current={active(href) ? "page" : undefined}>
-              <Icon className="h-4 w-4" aria-hidden /> {label}
+            <Link key={href} href={href} className={deskLink(href)} aria-current={active(href) ? "page" : undefined}>
+              {!hero && <Icon className="h-4 w-4" aria-hidden />} {label}
             </Link>
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className={`flex items-center gap-2 ${hero ? "ml-auto md:ml-3" : "ml-auto"}`}>
           {loading ? (
-            <span className="h-9 w-24 animate-pulse rounded-xl bg-slate-100" aria-hidden />
+            <span className={`h-9 w-24 animate-pulse rounded-xl ${hero ? "bg-white/20" : "bg-slate-100"}`} aria-hidden />
           ) : user ? (
             <div className="relative" ref={menuRef}>
               <button type="button" onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-medium text-slate-700 hover:bg-slate-100 ${focusRing}`}>
+                className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-medium ${hero ? "text-white hover:bg-white/15" : "text-slate-700 hover:bg-slate-100"} ${ring}`}>
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-700" aria-hidden>
                   {(user.name || user.email).charAt(0).toUpperCase()}
                 </span>
@@ -111,24 +119,24 @@ export function SiteHeader({ pathname }: { pathname: string | null }) {
             </div>
           ) : (
             <>
-              <Link href="/login" className={`hidden min-h-11 items-center rounded-xl px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 sm:inline-flex ${focusRing}`}>
+              <Link href="/login" className={`hidden min-h-11 items-center rounded-full px-3.5 text-sm sm:inline-flex ${hero ? "font-semibold text-white hover:bg-white/15" : "font-medium text-slate-700 hover:bg-slate-100"} ${ring}`}>
                 Đăng nhập
               </Link>
               <Link href="/register"
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-cta px-4 text-sm font-semibold text-brand-950 shadow-sm hover:brightness-110 ${focusRing}`}>
+                className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold shadow-sm ${hero ? "rounded-full bg-white px-5 font-bold text-brand-800 hover:bg-brand-50" : "rounded-xl bg-cta px-4 text-brand-950 hover:brightness-110"} ${ring}`}>
                 <LogIn className="h-4 w-4 sm:hidden" aria-hidden /> Đăng ký
               </Link>
             </>
           )}
           <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Đóng menu" : "Mở menu"} aria-expanded={open}
-            className={`flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 md:hidden ${focusRing}`}>
+            className={`flex h-11 w-11 items-center justify-center rounded-xl md:hidden ${hero ? "text-white hover:bg-white/15" : "text-slate-700 hover:bg-slate-100"} ${ring}`}>
             {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
           </button>
         </div>
       </div>
 
       {open && (
-        <nav aria-label="Điều hướng chính (di động)" className="border-t border-slate-200 bg-white px-4 py-2 md:hidden">
+        <nav aria-label="Điều hướng chính (di động)" className={hero ? "absolute inset-x-4 top-full z-50 rounded-2xl bg-white p-2 shadow-xl md:hidden" : "border-t border-slate-200 bg-white px-4 py-2 md:hidden"}>
           {items.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} onClick={() => setOpen(false)} className={`${linkCls(href)} w-full`}
               aria-current={active(href) ? "page" : undefined}>

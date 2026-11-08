@@ -83,6 +83,21 @@ body {
     linear-gradient(180deg, var(--color-brand-50), var(--color-brand-100));
 }
 
+/* Đầu trang chủ (Mẫu 5): xanh trời đậm vừa, ánh sáng xanh tươi ở rìa — chữ trắng đặt trên nền brand-700 (5.9:1) */
+@utility bg-sky-hero {
+  background-color: var(--color-brand-700);
+  background-image:
+    radial-gradient(45% 60% at 0% 45%, var(--color-brand-400) 0, transparent 70%),
+    radial-gradient(40% 55% at 100% 30%, var(--color-brand-500) 0, transparent 70%),
+    radial-gradient(55% 45% at 50% 110%, var(--color-accent-400) 0, transparent 70%),
+    linear-gradient(180deg, var(--color-brand-600), var(--color-brand-700) 45%);
+}
+
+/* Trang chủ tự vẽ thanh menu trong suốt trên nền màu → ẩn thanh menu chung */
+body:has(main[data-home]) .site-header {
+  display: none;
+}
+
 /* Ánh xanh nhẹ phía trên các trang con */
 @utility bg-page-glow {
   background-image: radial-gradient(70% 420px at 50% -120px, var(--color-brand-200), transparent 70%);
