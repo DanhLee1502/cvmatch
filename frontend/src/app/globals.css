@@ -163,8 +163,9 @@ body {
     linear-gradient(170deg, var(--color-brand-600) 0%, var(--color-brand-800) 50%, var(--color-brand-900) 100%);
 }
 
-/* Trang chủ tự vẽ thanh menu trong suốt trên nền màu → ẩn thanh menu chung */
-body:has(main[data-home]) .site-header {
+/* Bản tạm của thanh menu chung (lúc trang đang tải) không được nháy lên ở trang chủ.
+   Thanh menu thật tự ẩn theo đường dẫn — xem SiteHeaderWithPath. */
+body:has(main[data-home]) .site-header-fallback {
   display: none;
 }
 

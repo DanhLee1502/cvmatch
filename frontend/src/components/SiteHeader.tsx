@@ -21,7 +21,7 @@ const NAV: { href: string; label: string; icon: LucideIcon; auth?: boolean }[] =
 
 /** Thanh điều hướng chung. `pathname` = null khi chưa biết (bản dự phòng trong Suspense) → không tô mục nào. */
 /** variant "hero": thanh menu trong suốt, chữ trắng, đặt bên trong phần đầu trang chủ (không dính khi cuộn). */
-export function SiteHeader({ pathname, variant = "default" }: { pathname: string | null; variant?: "default" | "hero" }) {
+export function SiteHeader({ pathname, variant = "default", fallback = false }: { pathname: string | null; variant?: "default" | "hero"; fallback?: boolean }) {
   const hero = variant === "hero";
   const { user, loading, logout } = useAuth();
   const router = useRouter();
@@ -67,7 +67,7 @@ export function SiteHeader({ pathname, variant = "default" }: { pathname: string
   const ring = hero ? heroRing : focusRing;
 
   return (
-    <header className={hero ? "relative z-40" : "site-header sticky top-0 z-40 border-b border-brand-100 bg-white/80 backdrop-blur-md"}>
+    <header className={hero ? "relative z-40" : `${fallback ? "site-header-fallback " : ""}sticky top-0 z-40 border-b border-brand-100 bg-white/80 backdrop-blur-md`}>
       <div className={`mx-auto flex max-w-6xl items-center gap-3 px-4 ${hero ? "h-20" : "h-16"}`}>
         <Link href="/" aria-label="CVMatch — Trang chủ" className={`rounded-lg ${ring}`} onClick={() => setOpen(false)}>
           <Logo size={hero ? 36 : 34} light={hero} textClass={hero ? "text-xl" : "text-lg"} />
@@ -161,5 +161,8 @@ export function SiteHeader({ pathname, variant = "default" }: { pathname: string
 export function SiteHeaderWithPath() {
   const pathname = usePathname();
   const hydrated = useHydrated();
+  // Trang chủ tự vẽ thanh menu trong suốt. Phải dựa vào đường dẫn, không dựa vào CSS tìm trang chủ trong DOM:
+  // Next giữ trang đã rời ở dạng ẩn (Activity) nên phần tử của trang chủ vẫn còn sau khi chuyển trang.
+  if (pathname === "/") return null;
   return <SiteHeader pathname={hydrated ? pathname : null} />;
 }

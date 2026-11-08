@@ -27,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AuthProvider>
           <ChatProvider>
             {/* usePathname cần Suspense ở route động khi bật Cache Components; bản dự phòng không tô mục đang mở */}
-            <Suspense fallback={<SiteHeader pathname={null} />}>
+            <Suspense fallback={<SiteHeader pathname={null} fallback />}>
               <SiteHeaderWithPath />
             </Suspense>
             {children}
