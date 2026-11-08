@@ -35,8 +35,8 @@ export function RequirementList({ requirements }: { requirements: RequirementRes
             type="button"
             aria-pressed={filter === f.value}
             onClick={() => setFilter(f.value)}
-            className={`min-h-9 rounded-full px-3.5 text-sm font-medium ring-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 ${
-              filter === f.value ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-slate-700 ring-slate-200 hover:bg-brand-50 hover:text-brand-700"
+            className={`min-h-9 rounded-full px-3.5 text-sm font-medium ring-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 ${
+              filter === f.value ? "bg-brand-700 text-white ring-brand-600" : "bg-white text-slate-700 ring-slate-200 hover:bg-brand-50 hover:text-brand-700"
             }`}
           >
             {f.label}

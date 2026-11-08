@@ -63,7 +63,7 @@ export default function RecruiterPage() {
     <main className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
       <header className="mb-8">
         <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold text-slate-900 sm:text-3xl">
-          <BriefcaseBusiness className="h-7 w-7 text-brand-600" aria-hidden />
+          <BriefcaseBusiness className="h-7 w-7 text-brand-700" aria-hidden />
           Xếp hạng <span className="text-gradient">ứng viên</span>
         </h1>
         <p className="mt-1 text-slate-600">Dành cho nhà tuyển dụng: chấm và xếp hạng tối đa {MAX_CANDIDATES} CV cho một vị trí.</p>
@@ -96,10 +96,10 @@ export default function RecruiterPage() {
                 onDragLeave={() => setDragging(false)}
                 onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }}
                 className={`flex h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 text-center transition ${focusRing} ${
-                  dragging ? "border-brand-500 bg-brand-50" : "border-slate-300 hover:border-brand-300 hover:bg-brand-50/40"
+                  dragging ? "border-brand-600 bg-brand-50" : "border-slate-300 hover:border-brand-300 hover:bg-brand-50/40"
                 }`}
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-accent-600 text-white">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cta text-brand-950">
                   <FilesIcon className="h-5 w-5" aria-hidden />
                 </span>
                 <p className="font-medium text-slate-800">Kéo thả nhiều CV vào đây hoặc bấm để chọn</p>

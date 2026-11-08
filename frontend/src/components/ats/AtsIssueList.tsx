@@ -35,7 +35,7 @@ export function AtsIssueList({ issues }: { issues: AtsIssue[] }) {
                 <p className="min-w-0 flex-1 text-sm text-slate-800">{issue.message}</p>
               </div>
               <p className="mt-2 flex items-start gap-1.5 text-sm text-slate-600">
-                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
                 <span><span className="font-medium text-slate-700">Cách sửa: </span>{issue.tip}</span>
               </p>
             </li>

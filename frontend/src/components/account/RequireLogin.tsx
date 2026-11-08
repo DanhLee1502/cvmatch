@@ -20,7 +20,7 @@ export function RequireLogin({ children, what }: { children: React.ReactNode; wh
         </span>
         <p className="font-semibold text-slate-900">Đăng nhập để xem {what}</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Link href="/login" className={`inline-flex min-h-11 items-center rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 px-5 text-sm font-semibold text-white ${focusRing}`}>Đăng nhập</Link>
+          <Link href="/login" className={`inline-flex min-h-11 items-center rounded-xl bg-cta px-5 text-sm font-semibold text-brand-950 ${focusRing}`}>Đăng nhập</Link>
           <Link href="/register" className={`inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50 ${focusRing}`}>Đăng ký</Link>
         </div>
       </div>

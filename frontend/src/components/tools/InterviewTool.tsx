@@ -66,7 +66,7 @@ export function InterviewTool({ cvText, jdText, onJdChange }: { cvText: string; 
             {items.map((q, i) => (
               <li key={i}>
                 <details className="group rounded-xl border border-slate-200 bg-white open:border-brand-200 open:shadow-sm">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-start gap-3 rounded-xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-start gap-3 rounded-xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 [&::-webkit-details-marker]:hidden">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-700">{i + 1}</span>
                     <span className="min-w-0 flex-1">
                       <span className={`mb-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${CATEGORY_STYLE[q.category]}`}>
@@ -78,7 +78,7 @@ export function InterviewTool({ cvText, jdText, onJdChange }: { cvText: string; 
                   </summary>
                   <div className="space-y-3 px-4 pb-4 pl-14 text-sm leading-relaxed">
                     <p className="flex items-start gap-2 text-slate-700">
-                      <Target className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+                      <Target className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
                       <span><span className="font-medium text-slate-900">Vì sao hỏi: </span>{q.why_asked}</span>
                     </p>
                     <p className="flex items-start gap-2 text-slate-700">

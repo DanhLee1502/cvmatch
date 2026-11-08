@@ -66,8 +66,8 @@ export function RankingResult({ report }: { report: RankingReport }) {
           return (
             <li key={`${c.rank}-${c.label}`}>
               <details className={`group rounded-xl border ${top ? "border-brand-200 bg-brand-50/40" : "border-slate-200 bg-white"} open:shadow-sm`}>
-                <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-3 rounded-xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 [&::-webkit-details-marker]:hidden">
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${top ? "bg-gradient-to-br from-brand-600 to-accent-600 text-white" : "bg-slate-100 text-slate-700"}`}>
+                <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-3 rounded-xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 [&::-webkit-details-marker]:hidden">
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${top ? "bg-cta text-brand-950" : "bg-slate-100 text-slate-700"}`}>
                     {top ? <Trophy className="h-4 w-4" aria-label="Hạng 1" /> : c.rank}
                   </span>
                   <span className="min-w-0 flex-1">

@@ -20,7 +20,7 @@ export default function HistoryPage() {
     <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12">
       <header className="mb-8">
         <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 sm:text-3xl">
-          <History className="h-7 w-7 text-brand-600" aria-hidden /> Lịch sử <span className="text-gradient">phân tích</span>
+          <History className="h-7 w-7 text-brand-700" aria-hidden /> Lịch sử <span className="text-gradient">phân tích</span>
         </h1>
         <p className="mt-1 text-slate-600">Mỗi lần phân tích khi đã đăng nhập được lưu tự động. Bạn có thể xoá bất cứ lúc nào.</p>
       </header>
@@ -78,7 +78,7 @@ function HistoryList() {
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"><ScanSearch className="h-6 w-6" aria-hidden /></span>
         <p className="font-semibold text-slate-900">Chưa có lần phân tích nào</p>
         <p className="max-w-sm text-sm text-slate-600">Phân tích CV với một JD — kết quả sẽ tự lưu ở đây để bạn xem lại.</p>
-        <Link href="/analyze" className={`mt-1 inline-flex min-h-11 items-center rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 px-5 text-sm font-semibold text-white ${focusRing}`}>
+        <Link href="/analyze" className={`mt-1 inline-flex min-h-11 items-center rounded-xl bg-cta px-5 text-sm font-semibold text-brand-950 ${focusRing}`}>
           Phân tích CV ngay
         </Link>
       </div>

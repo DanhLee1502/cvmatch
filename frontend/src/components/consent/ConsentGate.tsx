@@ -7,7 +7,7 @@ import { useId } from "react";
 import { setConsent, useConsent } from "@/lib/consent";
 
 const link =
-  "rounded font-medium text-brand-700 underline underline-offset-4 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500";
+  "rounded font-medium text-brand-700 underline underline-offset-4 hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600";
 
 /** Liên kết mở tab mới để không mất CV/JD đang nhập. */
 export function PolicyLinks() {
@@ -28,7 +28,7 @@ export function ConsentCheckbox({ className = "" }: { className?: string }) {
       {/* Vùng bấm 44×44px bao quanh ô tick 20px */}
       <span className="-m-3 flex h-11 w-11 shrink-0 items-center justify-center">
         <input id={id} type="checkbox" checked={agreed} onChange={(e) => setConsent(e.target.checked)}
-          className="h-5 w-5 cursor-pointer rounded accent-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2" />
+          className="h-5 w-5 cursor-pointer rounded accent-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2" />
       </span>
       <label htmlFor={id} className="cursor-pointer text-sm leading-relaxed text-slate-700">
         Tôi đồng ý với <PolicyLinks />, gồm việc gửi nội dung CV/JD và câu hỏi tới dịch vụ AI <b>Groq</b>,{" "}
@@ -47,7 +47,7 @@ export function ConsentGate({ children }: { children: React.ReactNode }) {
       <div className={`rounded-2xl border p-4 transition-colors sm:p-5 ${
         agreed ? "border-success-200 bg-success-50/60" : "border-brand-200 bg-brand-50/60"}`}>
         <div className="flex items-start gap-3">
-          <ShieldCheck className={`mt-0.5 h-5 w-5 shrink-0 ${agreed ? "text-success-600" : "text-brand-600"}`} aria-hidden />
+          <ShieldCheck className={`mt-0.5 h-5 w-5 shrink-0 ${agreed ? "text-success-600" : "text-brand-700"}`} aria-hidden />
           <div className="min-w-0 flex-1 space-y-2">
             <p className="text-sm font-semibold text-slate-900">
               {agreed ? "Bạn đã đồng ý xử lý dữ liệu" : "Cần bạn đồng ý trước khi gửi CV"}

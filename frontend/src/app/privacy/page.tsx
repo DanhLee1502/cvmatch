@@ -12,13 +12,13 @@ export const metadata: Metadata = {
 // Đổi ngày + CONSENT_VERSION (frontend/src/lib/consent.ts, backend config) khi sửa nội dung → người dùng được hỏi lại
 const UPDATED = "08/11/2026";
 
-const link = "rounded font-medium text-brand-700 underline underline-offset-4 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2";
+const link = "rounded font-medium text-brand-700 underline underline-offset-4 hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2";
 
 function Section({ icon: Icon, title, id, children }: { icon: LucideIcon; title: string; id?: string; children: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-slate-900">
-        <Icon className="h-5 w-5 shrink-0 text-brand-600" aria-hidden /> {title}
+        <Icon className="h-5 w-5 shrink-0 text-brand-700" aria-hidden /> {title}
       </h2>
       <div className="space-y-3 leading-relaxed text-slate-700 [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1.5">{children}</div>
     </section>
@@ -31,7 +31,7 @@ export default function PrivacyPage() {
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
       <header className="mb-8">
         <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 sm:text-3xl">
-          <ShieldCheck className="h-7 w-7 text-brand-600" aria-hidden /> Quyền riêng tư
+          <ShieldCheck className="h-7 w-7 text-brand-700" aria-hidden /> Quyền riêng tư
         </h1>
         <p className="mt-2 text-slate-600">
           CV chứa nhiều thông tin cá nhân. Trang này nói rõ CVMatch làm gì với dữ liệu của bạn, theo Luật Bảo vệ dữ liệu cá nhân và

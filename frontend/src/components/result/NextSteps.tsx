@@ -26,14 +26,14 @@ export function NextSteps({ cvText, jdText }: { cvText: string; jdText: string }
               onClick={() => saveHandoff({ cvText, jdText, tool })}
               className={`group flex min-h-16 items-center gap-3 rounded-xl border border-slate-200 p-3 transition hover:border-brand-200 hover:bg-brand-50/50 ${focusRing}`}
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 transition group-hover:bg-gradient-to-br group-hover:from-brand-600 group-hover:to-accent-600 group-hover:text-white">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 transition group-hover:bg-cta group-hover:text-brand-950">
                 <Icon className="h-5 w-5" aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-slate-900">{title}</span>
                 <span className="block text-sm text-slate-600">{desc}</span>
               </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-600" aria-hidden />
+              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-800" aria-hidden />
             </Link>
           </li>
         ))}

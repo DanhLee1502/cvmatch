@@ -1,10 +1,11 @@
 "use client";
 
-import { BriefcaseBusiness, History, Info, LogIn, LogOut, Menu, ScanSearch, ShieldCheck, Sparkles, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, History, Info, LogIn, LogOut, Menu, ScanSearch, ShieldCheck, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { Logo } from "@/components/Logo";
 import { focusRing } from "@/components/ui";
 import { adminMe } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -54,17 +55,14 @@ export function SiteHeader({ pathname }: { pathname: string | null }) {
 
   const linkCls = (href: string) =>
     `inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium transition ${focusRing} ${
-      active(href) ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+      active(href) ? "bg-brand-100 text-brand-800" : "text-slate-600 hover:bg-brand-50 hover:text-brand-900"
     }`;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-brand-100 bg-white/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
-        <Link href="/" className={`flex items-center gap-2 rounded-lg font-bold ${focusRing}`} onClick={() => setOpen(false)}>
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-600 to-accent-600 text-white">
-            <Sparkles className="h-4 w-4" aria-hidden />
-          </span>
-          <span className="text-gradient text-lg">CVMatch</span>
+        <Link href="/" aria-label="CVMatch — Trang chủ" className={`rounded-lg ${focusRing}`} onClick={() => setOpen(false)}>
+          <Logo size={34} />
         </Link>
 
         <nav aria-label="Điều hướng chính" className="ml-4 hidden items-center gap-1 md:flex">
@@ -117,7 +115,7 @@ export function SiteHeader({ pathname }: { pathname: string | null }) {
                 Đăng nhập
               </Link>
               <Link href="/register"
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 px-4 text-sm font-semibold text-white shadow-sm hover:brightness-110 ${focusRing}`}>
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-cta px-4 text-sm font-semibold text-brand-950 shadow-sm hover:brightness-110 ${focusRing}`}>
                 <LogIn className="h-4 w-4 sm:hidden" aria-hidden /> Đăng ký
               </Link>
             </>

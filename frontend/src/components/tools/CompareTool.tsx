@@ -78,7 +78,7 @@ export function CompareTool({ cvText, initialJd }: { cvText: string; initialJd: 
               return (
                 <li key={j.index} className={`rounded-xl border p-4 ${rank === 0 ? "border-brand-200 bg-brand-50/40" : "border-slate-200"}`}>
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${rank === 0 ? "bg-gradient-to-br from-brand-600 to-accent-600 text-white" : "bg-slate-100 text-slate-700"}`}>
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold ${rank === 0 ? "bg-cta text-brand-950" : "bg-slate-100 text-slate-700"}`}>
                       {rank === 0 ? <Trophy className="h-4 w-4" aria-label="Phù hợp nhất" /> : rank + 1}
                     </span>
                     <div className="min-w-0 flex-1">

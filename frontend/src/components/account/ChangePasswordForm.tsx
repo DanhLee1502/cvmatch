@@ -46,7 +46,7 @@ export function ChangePasswordForm() {
 
   const input = (bad: boolean) =>
     `min-h-11 w-full rounded-xl border bg-white px-3 text-base text-slate-900 focus:outline-none focus:ring-2 sm:text-sm ${
-      bad ? "border-danger-600 focus:ring-danger-200" : "border-slate-300 focus:border-brand-500 focus:ring-brand-200"
+      bad ? "border-danger-600 focus:ring-danger-200" : "border-slate-300 focus:border-brand-600 focus:ring-brand-200"
     }`;
   const type = show ? "text" : "password";
 

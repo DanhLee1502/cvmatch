@@ -42,7 +42,7 @@ function Step({ n, title, done, children }: { n: number; title: string; done: bo
       <h2 className="mb-4 flex items-center gap-3 text-lg font-semibold text-slate-900">
         <span
           className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
-            done ? "bg-success-600 text-white" : "bg-gradient-to-br from-brand-600 to-accent-600 text-white"
+            done ? "bg-success-600 text-brand-950" : "bg-cta text-brand-950"
           }`}
         >
           {done ? <Check className="h-4 w-4" aria-label="Đã xong" /> : n}
@@ -92,7 +92,7 @@ export default function AnalyzePage() {
           <button
             type="button"
             onClick={() => setResult(null)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             Sửa CV / JD
@@ -121,10 +121,10 @@ export default function AnalyzePage() {
         </h1>
         <p className="mt-1 text-slate-600">Tải CV và nhập JD, kiểm tra lại nội dung rồi bắt đầu phân tích.</p>
         <p className="mt-3 flex items-start gap-2 text-sm text-slate-500">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
           <span>
             CV được gửi tới dịch vụ AI (Groq, Google Gemini) để phân tích. Nên xoá số điện thoại, địa chỉ nhà trước khi tải lên.{" "}
-            <Link href="/privacy" className="rounded font-medium text-brand-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">Quyền riêng tư</Link>
+            <Link href="/privacy" className="rounded font-medium text-brand-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">Quyền riêng tư</Link>
           </span>
         </p>
       </header>
@@ -164,7 +164,7 @@ export default function AnalyzePage() {
           type="button"
           disabled={!ready || analyzing}
           onClick={runAnalysis}
-          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 px-8 text-base font-semibold text-white shadow-md transition hover:shadow-lg hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-300 disabled:shadow-none"
+          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-cta px-8 text-base font-semibold text-brand-950 shadow-md transition hover:shadow-lg hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none"
         >
           {analyzing ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" aria-hidden />}
           {analyzing ? "Đang phân tích…" : "Phân tích độ phù hợp"}

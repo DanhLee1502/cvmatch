@@ -67,10 +67,10 @@ export default function ToolsPage() {
             <div className="space-y-3">
               <label htmlFor="tools-cv" className="block text-sm font-medium text-slate-700">Nội dung CV</label>
               <textarea id="tools-cv" rows={12} value={cvText} onChange={(e) => setCvText(e.target.value)}
-                className="w-full resize-y rounded-xl border border-slate-300 p-3 font-mono text-sm leading-relaxed focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200" />
+                className="w-full resize-y rounded-xl border border-slate-300 p-3 font-mono text-sm leading-relaxed focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200" />
               <div className="flex flex-wrap gap-3">
                 <button type="button" onClick={() => setEditing(false)}
-                  className={`min-h-11 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 ${focusRing}`}>Xong</button>
+                  className={`min-h-11 rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 ${focusRing}`}>Xong</button>
                 <button type="button" onClick={() => { setCvText(""); setCvSource(null); setEditing(false); }}
                   className={`min-h-11 rounded-xl px-4 text-sm font-medium text-slate-600 hover:bg-danger-50 hover:text-danger-700 ${focusRing}`}>Chọn CV khác</button>
               </div>
@@ -85,7 +85,7 @@ export default function ToolsPage() {
             <button key={id} type="button" role="tab" aria-selected={tool === id} onClick={() => setTool(id)}
               className={`flex min-h-14 items-center justify-center gap-2 rounded-2xl border px-3 text-sm font-semibold transition ${focusRing} ${
                 tool === id
-                  ? "border-transparent bg-gradient-to-r from-brand-600 to-accent-600 text-white shadow-md"
+                  ? "border-transparent bg-cta text-brand-950 shadow-md"
                   : "border-slate-200 bg-white text-slate-700 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
               }`}>
               <Icon className="h-5 w-5 shrink-0" aria-hidden />

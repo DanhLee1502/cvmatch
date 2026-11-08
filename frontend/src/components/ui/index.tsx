@@ -6,7 +6,7 @@ import { CircleAlert, ClipboardCheck, Copy, LoaderCircle, TriangleAlert, type Lu
 import { useEffect, useState } from "react";
 
 export const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2";
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary";
@@ -18,7 +18,7 @@ export function Button({ variant = "primary", loading, icon: Icon, className = "
   const base = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition disabled:cursor-not-allowed ${focusRing}`;
   const styles =
     variant === "primary"
-      ? "bg-gradient-to-r from-brand-600 to-accent-600 text-white shadow-md hover:shadow-lg hover:brightness-110 disabled:from-slate-300 disabled:to-slate-300 disabled:shadow-none"
+      ? "bg-cta text-brand-950 shadow-md hover:shadow-lg hover:brightness-110 disabled:bg-none disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none"
       : "border border-slate-300 bg-white text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-50";
   return (
     <button type="button" disabled={disabled || loading} className={`${base} ${styles} ${className}`} {...rest}>
@@ -37,7 +37,7 @@ export function Card({ title, icon: Icon, children, className = "", actions }: {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           {title && (
             <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-              {Icon && <Icon className="h-5 w-5 text-brand-600" aria-hidden />}
+              {Icon && <Icon className="h-5 w-5 text-brand-700" aria-hidden />}
               {title}
             </h2>
           )}
@@ -104,7 +104,7 @@ export function TextArea({ label, hint, id, className = "", ...rest }: React.Tex
       {hint && <p className="text-xs text-slate-500">{hint}</p>}
       <textarea
         id={id}
-        className={`w-full resize-y rounded-xl border border-slate-300 bg-white p-3 text-base leading-relaxed text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-sm ${className}`}
+        className={`w-full resize-y rounded-xl border border-slate-300 bg-white p-3 text-base leading-relaxed text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-sm ${className}`}
         {...rest}
       />
     </div>

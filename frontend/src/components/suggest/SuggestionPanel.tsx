@@ -8,7 +8,7 @@ import type { AnalysisResult, Suggestion } from "@/types/analysis";
 import { SuggestionCard } from "./SuggestionCard";
 
 const ORDER = { high: 0, medium: 1, low: 2 } as const;
-const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2";
+const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2";
 
 /** Mục 3 — Gợi ý chỉnh sửa CV (gọi AI khi người dùng bấm, để tiết kiệm lượt gọi). */
 export function SuggestionPanel({ cvText, analysis }: { cvText: string; analysis: AnalysisResult }) {
@@ -44,7 +44,7 @@ export function SuggestionPanel({ cvText, analysis }: { cvText: string; analysis
     <section aria-labelledby="suggest-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-accent-600 text-white shadow-sm">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cta text-brand-950 shadow-sm">
             <Sparkles className="h-5 w-5" aria-hidden />
           </span>
           <div>
@@ -74,7 +74,7 @@ export function SuggestionPanel({ cvText, analysis }: { cvText: string; analysis
             type="button"
             onClick={run}
             disabled={loading}
-            className={`inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 px-6 font-semibold text-white shadow-md transition hover:shadow-lg hover:brightness-110 disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-300 disabled:shadow-none ${focusRing}`}
+            className={`inline-flex min-h-12 items-center gap-2 rounded-xl bg-cta px-6 font-semibold text-brand-950 shadow-md transition hover:shadow-lg hover:brightness-110 disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none ${focusRing}`}
           >
             {loading ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" aria-hidden />}
             {loading ? "Đang soạn gợi ý…" : "Tạo gợi ý chỉnh sửa"}

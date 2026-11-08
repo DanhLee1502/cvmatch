@@ -1,0 +1,92 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CVMatch — Mẫu 1 · Tối giản bầu trời</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Be Vietnam Pro',system-ui,sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{cursor:pointer;text-decoration:none;color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.ic{flex-shrink:0;display:inline-block;vertical-align:middle}
+.hdr{position:sticky;top:0;z-index:5}
+.hrow{display:flex;align-items:center;gap:28px;height:72px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+.mark{display:grid;place-items:center;width:36px;height:36px;border-radius:10px}
+.navs{display:flex;gap:4px;margin-left:12px}
+.nav{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;font-weight:600;font-size:15px}
+.auth{margin-left:auto;display:flex;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-weight:700;border-radius:14px;min-height:44px;padding:0 18px;font-size:15px}
+.btn.lg{min-height:54px;padding:0 26px;font-size:16px}
+.layout{display:grid;grid-template-columns:repeat(6,1fr);gap:24px;padding-top:56px;padding-bottom:72px}
+.t-hero{grid-column:span 3;align-self:center}
+.t-preview{grid-column:span 3}
+.t-feat{grid-column:span 2}
+.badge{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px}
+h1{font-size:54px;line-height:1.1;letter-spacing:-1.5px;font-weight:800;margin:22px 0 18px}
+.lead{font-size:19px;max-width:560px}
+.ctas{display:flex;gap:12px;margin-top:30px;flex-wrap:wrap}
+.note{margin-top:16px;font-size:14px}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.job{font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+.score{display:flex;align-items:center;gap:20px;position:relative}
+.snum{position:absolute;left:0;width:132px;text-align:center;line-height:1}
+.snum b{font-size:40px;font-weight:800;display:block}.snum span{font-size:14px}
+.verdict{display:inline-block;font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px;margin-bottom:6px}
+.sv p{font-size:15px}
+.crit{list-style:none;margin-top:22px;display:grid;gap:12px}
+.crow{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:6px}
+.bar{height:10px;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px}
+.fic{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;margin-bottom:16px}
+h3{font-size:18px;font-weight:700;margin-bottom:6px}
+.t-feat p{font-size:15px}
+.label{position:fixed;right:20px;bottom:20px;font:700 14px system-ui;padding:10px 16px;border-radius:12px;background:#0f172a;color:#fff;z-index:9}
+
+body{background:#fff;color:#0f172a}
+.hdr{background:rgba(255,255,255,.9);border-bottom:1px solid #e2e8f0}
+.mark{background:#0369a1;color:#fff}.word{color:#0c4a6e}
+.nav{color:#475569}.nav.on{background:#e0f2fe;color:#075985}
+.btn.primary{background:#0369a1;color:#fff}.btn.ghost{border:1.5px solid #cbd5e1;color:#0f172a;background:#fff}
+main{background:linear-gradient(#f0f9ff 0,#f0f9ff 640px,#fff 640px)}
+.badge{background:#fff;color:#075985;border:1px solid #bae6fd}
+.hl{color:#0369a1}.lead,.note{color:#475569}
+.tile.t-preview,.tile.t-feat{background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:28px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.eyebrow{color:#0369a1}.job{background:#f1f5f9;color:#334155}
+.track{stroke:#e0f2fe}.val{stroke:#0284c7}.snum b{color:#0c4a6e}.snum span,.sv p{color:#475569}
+.verdict{background:#e0f2fe;color:#075985}.bar{background:#f1f5f9}.bar i{background:#0284c7}.crow b{color:#0c4a6e}
+.chip.ok{background:#dcfce7;color:#166534}.chip.miss{background:#fee2e2;color:#991b1b}
+.fic{background:#e0f2fe;color:#0369a1}.t-feat p{color:#475569}
+</style></head><body>
+
+<header class="hdr"><div class="wrap hrow">
+  <a class="logo"><span class="mark"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg></span><span class="word">CVMatch</span></a>
+  <nav class="navs"><a class="nav on">Phân tích CV</a><a class="nav">Công cụ</a><a class="nav">Nhà tuyển dụng</a><a class="nav">Giới thiệu</a></nav>
+  <div class="auth"><a class="btn ghost sm">Đăng nhập</a><a class="btn primary sm">Đăng ký</a></div>
+</div></header>
+<main><div class="wrap layout">
+<section class="tile t-hero">
+  <span class="badge"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg> Miễn phí · Không bịa số liệu · Dành cho sinh viên &amp; fresher</span>
+  <h1>CV của bạn đã đủ khớp với <span class="hl">công việc mơ ước?</span></h1>
+  <p class="lead">Tải CV, dán JD — CVMatch chấm điểm mức độ phù hợp, chỉ ra điểm còn thiếu và gợi ý cách sửa cụ thể, trung thực.</p>
+  <div class="ctas"><a class="btn primary lg"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg> Phân tích CV ngay</a><a class="btn ghost lg">Công cụ ứng tuyển <svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+  <p class="note">Không cần đăng ký · Kết quả trong khoảng 30 giây</p>
+</section>
+<section class="tile t-preview">
+  <div class="ph"><span class="eyebrow">Kết quả mẫu</span><span class="job">Data Analyst Intern</span></div>
+  <div class="score">
+    <svg width="132" height="132" viewBox="0 0 132 132" class="ring" aria-hidden="true">
+      <circle cx="66" cy="66" r="52" class="track" stroke-width="12" fill="none"/>
+      <circle cx="66" cy="66" r="52" class="val" stroke-width="12" fill="none" stroke-linecap="round"
+        stroke-dasharray="254.8 326.7" transform="rotate(-90 66 66)"/>
+    </svg>
+    <div class="snum"><b>78</b><span>/100</span></div>
+    <div class="sv"><span class="verdict">Khá phù hợp</span><p>Đáp ứng 6/7 kỹ năng bắt buộc. Thiếu kinh nghiệm Power BI.</p></div>
+  </div>
+  <ul class="crit"><li><div class="crow"><span>Kỹ năng bắt buộc</span><b>86</b></div><div class="bar"><i style="width:86%"></i></div></li><li><div class="crow"><span>Kinh nghiệm</span><b>70</b></div><div class="bar"><i style="width:70%"></i></div></li><li><div class="crow"><span>Từ khoá (ATS)</span><b>64</b></div><div class="bar"><i style="width:64%"></i></div></li><li><div class="crow"><span>Trình bày</span><b>80</b></div><div class="bar"><i style="width:80%"></i></div></li></ul>
+  <div class="chips"><span class="chip ok"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Python</span><span class="chip ok"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> SQL</span>
+    <span class="chip ok"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Excel</span><span class="chip miss"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg> Power BI</span></div>
+</section><section class="tile t-feat f1"><span class="fic"><svg class="ic " width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><h3>Chấm điểm phù hợp</h3><p>Điểm tổng và 6 tiêu chí, kèm câu trích từ chính CV làm bằng chứng.</p></section><section class="tile t-feat f2"><span class="fic"><svg class="ic " width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span><h3>Chỉ ra kỹ năng còn thiếu</h3><p>Đối chiếu từng yêu cầu của JD với những gì CV đang thể hiện.</p></section><section class="tile t-feat f3"><span class="fic"><svg class="ic " width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg></span><h3>Gợi ý sửa trung thực</h3><p>Viết lại gạch đầu dòng; chỗ cần số liệu để trống cho bạn điền.</p></section><section class="tile t-feat f4"><span class="fic"><svg class="ic " width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg></span><h3>Thư xin việc & phỏng vấn</h3><p>Viết thư, luyện câu hỏi phỏng vấn, so sánh nhiều JD, dịch CV.</p></section><section class="tile t-feat f5"><span class="fic"><svg class="ic " width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg></span><h3>Kiểm tra bố cục ATS</h3><p>Phát hiện CV nhiều cột, bảng, ảnh khiến hệ thống lọc đọc sai.</p></section><section class="tile t-feat f6"><span class="fic"><svg class="ic " width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><h3>Cho nhà tuyển dụng</h3><p>Xếp hạng tới 30 CV cho một JD, ẩn thông tin cá nhân khi chấm.</p></section></div></main>
+<div class="label">Mẫu 1 · Tối giản bầu trời</div>
+</body></html>

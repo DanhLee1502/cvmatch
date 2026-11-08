@@ -32,7 +32,7 @@ export function ExtractPreview({ result, text, onTextChange, onReset }: Props) {
         <button
           type="button"
           onClick={onReset}
-          className="ml-auto min-h-9 rounded-lg px-2 font-medium text-slate-600 transition hover:bg-danger-50 hover:text-danger-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          className="ml-auto min-h-9 rounded-lg px-2 font-medium text-slate-600 transition hover:bg-danger-50 hover:text-danger-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
         >
           Chọn lại
         </button>
@@ -57,14 +57,14 @@ export function ExtractPreview({ result, text, onTextChange, onReset }: Props) {
           value={text}
           onChange={(e) => onTextChange(e.target.value)}
           rows={14}
-          className="w-full resize-y rounded-xl border border-slate-300 p-3 font-mono text-sm leading-relaxed focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+          className="w-full resize-y rounded-xl border border-slate-300 p-3 font-mono text-sm leading-relaxed focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200"
         />
       </label>
       {edited && (
         <button
           type="button"
           onClick={() => onTextChange(result.text)}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
         >
           <RotateCcw className="h-4 w-4" aria-hidden />
           Khôi phục bản gốc

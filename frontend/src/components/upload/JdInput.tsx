@@ -54,7 +54,7 @@ export function JdInput({ onExtracted }: Props) {
           rows={10}
           aria-label="Nội dung JD"
           placeholder="Dán nội dung mô tả công việc (JD): yêu cầu, trách nhiệm, quyền lợi…"
-          className="w-full resize-y rounded-xl border border-slate-300 p-3 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-sm"
+          className="w-full resize-y rounded-xl border border-slate-300 p-3 text-base focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-sm"
         />
       ) : (
         <div className="space-y-1">
@@ -65,7 +65,7 @@ export function JdInput({ onExtracted }: Props) {
             onKeyDown={(e) => e.key === "Enter" && canSubmit && !loading && submit()}
             aria-label="Link tin tuyển dụng"
             placeholder="https://www.topcv.vn/viec-lam/…"
-            className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-sm"
+            className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-base focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-sm"
           />
           <p className="text-sm text-slate-500">
             Hỗ trợ đa số trang tuyển dụng công khai. LinkedIn và các trang cần đăng nhập: hãy dán text.

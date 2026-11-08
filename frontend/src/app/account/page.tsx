@@ -17,7 +17,7 @@ export default function AccountPage() {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:py-12">
       <h1 className="mb-8 flex items-center gap-2 text-2xl font-bold text-slate-900 sm:text-3xl">
-        <UserRound className="h-7 w-7 text-brand-600" aria-hidden /> Tài khoản
+        <UserRound className="h-7 w-7 text-brand-700" aria-hidden /> Tài khoản
       </h1>
       <RequireLogin what="tài khoản"><Account /></RequireLogin>
     </main>

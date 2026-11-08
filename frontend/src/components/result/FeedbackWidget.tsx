@@ -58,7 +58,7 @@ export function FeedbackWidget({ page, analysisId }: { page: string; analysisId?
           <label htmlFor={`${id}-c`} className="block text-sm text-slate-700">Chỗ nào chưa đúng? <span className="text-slate-500">(không bắt buộc, đừng ghi thông tin cá nhân)</span></label>
           <textarea id={`${id}-c`} rows={3} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)}
             placeholder="Vd: CV có Docker nhưng bị chấm là còn thiếu…"
-            className="w-full resize-y rounded-xl border border-slate-300 p-3 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-sm" />
+            className="w-full resize-y rounded-xl border border-slate-300 p-3 text-base focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-sm" />
           <Button loading={busy} onClick={() => send("not_helpful", comment)}>Gửi góp ý</Button>
         </div>
       )}

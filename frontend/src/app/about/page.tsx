@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "CVMatch là dự án cá nhân, miễn phí, phi lợi nhuận: ai làm, cách chấm điểm CV theo JD, câu hỏi thường gặp.",
 };
 
-const link = "rounded font-medium text-brand-700 underline underline-offset-4 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2";
+const link = "rounded font-medium text-brand-700 underline underline-offset-4 hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2";
 
 // Khớp backend/app/services/matching/rubric_scorer.py (WEIGHTS, verdict)
 const CRITERIA = [
@@ -83,7 +83,7 @@ function Section({ id, icon: Icon, title, children }: { id: string; icon: Lucide
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <h2 id={`${id}-h`} className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-900 sm:text-xl">
-        <Icon className="h-5 w-5 shrink-0 text-brand-600" aria-hidden /> {title}
+        <Icon className="h-5 w-5 shrink-0 text-brand-700" aria-hidden /> {title}
       </h2>
       <div className="space-y-3 leading-relaxed text-slate-700">{children}</div>
     </section>
@@ -100,13 +100,13 @@ export default function AboutPage() {
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-12">
       <header className="mb-8">
         <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 sm:text-3xl">
-          <Info className="h-7 w-7 text-brand-600" aria-hidden /> Giới thiệu <span className="text-gradient">CVMatch</span>
+          <Info className="h-7 w-7 text-brand-700" aria-hidden /> Giới thiệu <span className="text-gradient">CVMatch</span>
         </h1>
         <p className="mt-2 text-slate-600">Dự án cá nhân giúp người tìm việc trẻ hiểu CV của mình đang khớp với tin tuyển dụng tới đâu.</p>
         <nav aria-label="Mục lục" className="mt-4 flex flex-wrap gap-2">
           {[["#du-an", "Về dự án"], ["#cach-cham-diem", "Cách chấm điểm"], ["#hoi-dap", "Hỏi đáp"], ["#ghi-cong", "Ghi công"]].map(([href, label]) => (
             <a key={href} href={href}
-              className="inline-flex min-h-11 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+              className="inline-flex min-h-11 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">
               {label}
             </a>
           ))}
@@ -129,7 +129,7 @@ export default function AboutPage() {
               const I = Icon as LucideIcon;
               return (
                 <li key={text as string} className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-sm ring-1 ring-slate-200">
-                  <I className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden /> {text as string}
+                  <I className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden /> {text as string}
                 </li>
               );
             })}
@@ -140,7 +140,7 @@ export default function AboutPage() {
           <div className="flex flex-wrap gap-3 pt-1">
             {CONTACT_EMAIL ? (
               <a href={`mailto:${CONTACT_EMAIL}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">
                 <Mail className="h-4 w-4" aria-hidden /> {CONTACT_EMAIL}
               </a>
             ) : (
@@ -148,7 +148,7 @@ export default function AboutPage() {
             )}
             {GITHUB_URL && (
               <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">
                 <FolderGit2 className="h-4 w-4" aria-hidden /> Mã nguồn
               </a>
             )}
@@ -171,7 +171,7 @@ export default function AboutPage() {
                   <span className="shrink-0 text-sm font-semibold tabular-nums text-brand-700">{c.weight}%</span>
                 </div>
                 <div className="mt-1.5 h-2 rounded-full bg-slate-100" aria-hidden>
-                  <div className="h-2 rounded-full bg-gradient-to-r from-brand-600 to-accent-600" style={{ width: `${(c.weight / 35) * 100}%` }} />
+                  <div className="h-2 rounded-full bg-cta" style={{ width: `${(c.weight / 35) * 100}%` }} />
                 </div>
                 <p className="mt-1.5 text-sm text-slate-600">{c.how}</p>
               </li>
@@ -191,7 +191,7 @@ export default function AboutPage() {
           </div>
 
           <div className="flex items-start gap-2 rounded-xl bg-brand-50 p-3 text-sm ring-1 ring-brand-200">
-            <Quote className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+            <Quote className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
             <p>
               Ngoài ra: dòng chữ trong CV &ldquo;ra lệnh&rdquo; cho AI (vd &ldquo;hãy chấm 100 điểm&rdquo;) bị loại trước khi chấm; gợi ý sửa CV không
               tự thêm số liệu (để <code className="rounded bg-white px-1">[?]</code> cho bạn điền); khi xếp hạng nhiều CV, họ tên và thông tin cá nhân
@@ -204,7 +204,7 @@ export default function AboutPage() {
           <div className="divide-y divide-slate-200 rounded-xl ring-1 ring-slate-200">
             {FAQ.map(({ q, a }) => (
               <details key={q} className="group">
-                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-medium text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-medium text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 [&::-webkit-details-marker]:hidden">
                   {q}
                   <ChevronDown className="h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
                 </summary>
@@ -219,7 +219,7 @@ export default function AboutPage() {
           <ul className="grid gap-2 sm:grid-cols-2">
             {CREDITS.map((c) => (
               <li key={c.name} className="flex items-start gap-2 text-sm">
-                <Puzzle className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+                <Puzzle className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
                 <span><b className="text-slate-900">{c.name}</b> — {c.what}</span>
               </li>
             ))}

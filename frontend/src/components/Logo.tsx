@@ -1,0 +1,33 @@
+/** Logo CVMatch (phương án 4 — chữ C ôm dấu tích V), tông xanh da trời sáng.
+ *  Bản gốc: design-system/cvmatch/brand/cvmatch-mark.svg; favicon: app/icon.svg. Không dùng hook → dùng được ở mọi component. */
+
+const GRADIENT_ID = "cvm-logo-gradient"; // giống nhau ở mọi chỗ: các bản định nghĩa trùng nhau nên không xung đột
+
+export function LogoMark({ size = 32, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" className={`shrink-0 ${className}`} aria-hidden focusable="false">
+      <defs>
+        <linearGradient id={GRADIENT_ID} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#7dd3fc" />
+          <stop offset=".55" stopColor="#38bdf8" />
+          <stop offset="1" stopColor="#0ea5e9" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="16" fill={`url(#${GRADIENT_ID})`} />
+      <path d="M33 17.5A15 15 0 1 0 33 46.5" fill="none" stroke="#fff" strokeWidth="6.5" strokeLinecap="round" />
+      <path d="M28 31.5l7.5 8.5L50 21" fill="none" stroke="#082f49" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Logo kèm chữ: "CV" xanh đậm + "Match" navy. */
+export function Logo({ size = 32, textClass = "text-lg" }: { size?: number; textClass?: string }) {
+  return (
+    <span className="flex items-center gap-2.5">
+      <LogoMark size={size} />
+      <span className={`font-extrabold tracking-tight ${textClass}`}>
+        <span className="text-brand-700">CV</span><span className="text-brand-950">Match</span>
+      </span>
+    </span>
+  );
+}

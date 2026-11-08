@@ -6,8 +6,11 @@
 
 ## Định hướng
 - Sản phẩm: công cụ (tool) đánh giá CV theo JD cho người tìm việc trẻ Việt Nam (sinh viên, fresher, junior).
-- Phong cách: **hiện đại, trẻ trung, thân thiện** — nền sáng, thẻ bo góc lớn, chip dạng viên thuốc, điểm nhấn
-  gradient tím → hồng cho tiêu đề/CTA chính; nội dung vẫn là trung tâm (không trang trí rườm rà).
+- Phong cách (từ 08/11/2026): **Mẫu 5 — lưới màu + 3 bước**, tông **xanh da trời nhạt, sáng**. Phần đầu trang chủ
+  nền lưới màu (`bg-sky-mesh`) kèm thẻ kết quả nổi, thẻ "3 bước" chồng lên; thẻ bo góc lớn (`rounded-3xl`), bóng đổ
+  ánh xanh nhẹ; các trang con có ánh xanh phía trên (`bg-page-glow` trên body).
+- Logo: phương án 4 — chữ C trắng ôm dấu tích V màu navy trên ô gradient xanh trời sáng (`components/Logo.tsx`,
+  `app/icon.svg`, file gốc ở `design-system/cvmatch/brand/`).
 - Giọng văn: tiếng Việt, xưng "bạn", ngắn gọn, khích lệ nhưng trung thực (không hứa hẹn, không bịa số liệu).
 
 ## Màu (token — không dùng mã màu trực tiếp trong component)
@@ -15,15 +18,16 @@ Khai báo trong `frontend/src/app/globals.css` (`@theme`), dùng qua class Tailw
 
 | Vai trò | Token | Dùng cho |
 |---|---|---|
-| Thương hiệu | `brand-50 … brand-700` (tím indigo) | CTA, link, chip chọn, focus ring |
-| Điểm nhấn | `accent-500/600` (hồng fuchsia) | Điểm cuối gradient, nhấn nhá nhỏ |
-| Thành công | `success-50/100/600/700/800` | Đáp ứng, đã sửa, câu gợi ý |
-| Cảnh báo | `warning-50/100/200/300/700/800/900` | Một phần, cần điền số liệu, ATS mức trung bình |
-| Nguy hiểm | `danger-50/100/200/600/700` | Còn thiếu, ATS mức cao, lỗi |
-| Trung tính | `slate-*` của Tailwind | Chữ, viền, nền phụ |
+| Thương hiệu | `brand-50 … brand-400` (#f0f9ff → #38bdf8) | Nền, mảng màu, chip chọn, viền nhạt |
+| Thương hiệu đậm | `brand-600` #0284c7 · `brand-700` #0369a1 · `brand-800/900/950` | 600: viền focus, icon (≥ 3:1); 700: chữ, link (5.9:1); 950 #082f49: chữ trên nút sáng |
+| Điểm nhấn | `accent-300 … 700` (xanh ngọc) | Điểm cuối gradient |
+| Nút chính | `bg-cta` + `text-brand-950` | Gradient #38bdf8 → #0ea5e9 → #22d3ee, **chữ navy** (≥ 5:1). Không dùng chữ trắng trên xanh sáng |
+| Thành công / Cảnh báo / Nguy hiểm | `success-*` `warning-*` `danger-*` | Đáp ứng / Một phần / Còn thiếu (giữ nguyên) |
+| Trung tính | `slate-*` | Chữ phụ, viền |
 
-- Không truyền đạt ý nghĩa chỉ bằng màu: luôn kèm icon + chữ (vd chip "Còn thiếu").
-- Độ tương phản chữ ≥ 4.5:1 (chữ thường), ≥ 3:1 (chữ lớn, icon).
+- Chữ tiêu đề gradient (`.text-gradient`): brand-700 → accent-700 để vẫn đạt tương phản.
+- Không truyền đạt ý nghĩa chỉ bằng màu: luôn kèm icon + chữ.
+- Độ tương phản chữ ≥ 4.5:1 (chữ thường), ≥ 3:1 (chữ lớn, icon, viền focus).
 
 ## Chữ
 - Font: Be Vietnam Pro (đã nạp qua `next/font`), cỡ chữ nội dung 16px (`text-base`), line-height ≥ 1.5.
@@ -31,7 +35,7 @@ Khai báo trong `frontend/src/app/globals.css` (`@theme`), dùng qua class Tailw
 - Tiêu đề trang: `text-2xl sm:text-3xl font-bold`; tiêu đề thẻ: `text-lg font-semibold`.
 
 ## Hình khối & khoảng cách
-- Thẻ: `rounded-2xl border border-slate-200 bg-white shadow-sm`, padding `p-5 sm:p-6`.
+- Thẻ: `rounded-2xl` (trang chủ `rounded-3xl`) `border border-slate-200 bg-white shadow-sm`; viền ánh xanh `border-brand-100` ở trang chủ, padding `p-5 sm:p-6`.
 - Chip/badge: `rounded-full px-2.5 py-0.5 text-xs font-medium ring-1`.
 - Khoảng cách theo bội số 4px; giữa các thẻ `gap-6`.
 
@@ -42,7 +46,7 @@ Khai báo trong `frontend/src/app/globals.css` (`@theme`), dùng qua class Tailw
 
 ## Tương tác
 - Vùng bấm tối thiểu 44×44px trên mobile (`min-h-11`), cách nhau ≥ 8px.
-- Mọi phần tử bấm được có `focus-visible` ring (`focus-visible:ring-2 ring-brand-500 ring-offset-2`).
+- Mọi phần tử bấm được có `focus-visible` ring (`focus-visible:ring-2 ring-brand-600 ring-offset-2`).
 - Phản hồi ngay: trạng thái loading (spinner + chữ + thời gian đã chờ), disabled khi đang xử lý.
 - Chuyển động 150–200ms (`transition`), không animate width/height; tôn trọng `prefers-reduced-motion`.
 

@@ -1,8 +1,9 @@
 "use client";
 
-import { BookOpen, FileSearch, LoaderCircle, MessageCircle, RotateCcw, SendHorizontal, Sparkles, Square, X } from "lucide-react";
+import { BookOpen, FileSearch, LoaderCircle, MessageCircle, RotateCcw, SendHorizontal, Square, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { LogoMark } from "@/components/Logo";
 import { ConsentCheckbox } from "@/components/consent/ConsentGate";
 import { focusRing } from "@/components/ui";
 import { useConsent } from "@/lib/consent";
@@ -125,7 +126,7 @@ export function ChatWidget() {
     <>
       {!open && (
         <button ref={launcherRef} type="button" onClick={() => setOpen(true)} aria-label="Mở trợ lý CVMatch" aria-haspopup="dialog"
-          className={`fixed bottom-4 right-4 z-50 flex h-14 items-center gap-2 rounded-full bg-gradient-to-r from-brand-600 to-accent-600 pl-4 pr-5 font-semibold text-white shadow-lg transition hover:shadow-xl hover:brightness-110 sm:bottom-6 sm:right-6 ${focusRing}`}>
+          className={`fixed bottom-4 right-4 z-50 flex h-14 items-center gap-2 rounded-full bg-cta pl-4 pr-5 font-semibold text-brand-950 shadow-lg transition hover:shadow-xl hover:brightness-110 sm:bottom-6 sm:right-6 ${focusRing}`}>
           <MessageCircle className="h-6 w-6" aria-hidden />
           <span className="hidden sm:inline">Hỏi trợ lý</span>
         </button>
@@ -135,9 +136,7 @@ export function ChatWidget() {
         <div role="dialog" aria-labelledby={titleId}
           className="fixed inset-0 z-50 flex flex-col bg-white sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(680px,calc(100vh-6rem))] sm:w-[420px] sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-2xl">
           <header className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-accent-600 text-white">
-              <Sparkles className="h-5 w-5" aria-hidden />
-            </span>
+            <LogoMark size={36} />
             <div className="min-w-0 flex-1">
               <h2 id={titleId} className="font-semibold text-slate-900">Trợ lý CVMatch</h2>
               <p className="truncate text-xs text-slate-500">Hỏi về CV, JD, phỏng vấn, việc làm</p>
@@ -193,7 +192,7 @@ export function ChatWidget() {
 
             {messages.map((m) => m.role === "user" ? (
               <div key={m.id} className="flex justify-end">
-                <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-gradient-to-r from-brand-600 to-accent-600 px-3.5 py-2 text-sm text-white">{m.content}</p>
+                <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-cta px-3.5 py-2 text-sm text-brand-950">{m.content}</p>
               </div>
             ) : (
               <div key={m.id} className="max-w-[95%] space-y-2">
@@ -237,7 +236,7 @@ export function ChatWidget() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(input); } }}
                 placeholder="Nhập câu hỏi… (Enter để gửi)"
-                className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2.5 text-base leading-snug field-sizing-content focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:cursor-not-allowed disabled:bg-slate-50 sm:text-sm" />
+                className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2.5 text-base leading-snug field-sizing-content focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:cursor-not-allowed disabled:bg-slate-50 sm:text-sm" />
               {busy ? (
                 <button type="button" onClick={() => abortRef.current?.abort()} aria-label="Dừng trả lời"
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-white hover:bg-slate-900 ${focusRing}`}>
@@ -245,7 +244,7 @@ export function ChatWidget() {
                 </button>
               ) : (
                 <button type="submit" disabled={!input.trim() || !agreed} aria-label="Gửi câu hỏi"
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-brand-600 to-accent-600 text-white disabled:from-slate-300 disabled:to-slate-300 ${focusRing}`}>
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cta text-brand-950 disabled:bg-none disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}>
                   <SendHorizontal className="h-5 w-5" aria-hidden />
                 </button>
               )}

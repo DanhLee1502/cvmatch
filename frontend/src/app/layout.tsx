@@ -12,7 +12,7 @@ import "./globals.css";
 const font = Be_Vietnam_Pro({
   variable: "--font-be-vietnam",
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className={`${font.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">
+      <body className="bg-page-glow flex min-h-full flex-col">
         <AuthProvider>
           <ChatProvider>
             {/* usePathname cần Suspense ở route động khi bật Cache Components; bản dự phòng không tô mục đang mở */}

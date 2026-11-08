@@ -40,7 +40,7 @@ export function CoverLetterTool({ cvText, jdText, onJdChange }: { cvText: string
               <label htmlFor="cl-company" className="block text-sm font-medium text-slate-700">Tên công ty (không bắt buộc)</label>
               <input id="cl-company" value={company} onChange={(e) => setCompany(e.target.value)} maxLength={200}
                 placeholder="Vd: FPT Software"
-                className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-base focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-sm" />
+                className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-base focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-sm" />
             </div>
             <div className="space-y-1">
               <span className="block text-sm font-medium text-slate-700">Ngôn ngữ</span>

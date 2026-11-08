@@ -32,7 +32,7 @@ function splitAfter(after: string): { text: string; slot: number | null }[] {
   return parts;
 }
 
-const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2";
+const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2";
 
 export function SuggestionCard({ s }: { s: Suggestion }) {
   const id = useId();
@@ -129,7 +129,7 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
                     value={values[i]}
                     onChange={(e) => setValues((v) => v.map((x, j) => (j === i ? e.target.value : x)))}
                     placeholder="Vd: 30%, 5 người, 2 tháng…"
-                    className="min-h-11 rounded-lg border border-warning-300 bg-white px-3 text-base text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
+                    className="min-h-11 rounded-lg border border-warning-300 bg-white px-3 text-base text-slate-900 outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-200"
                   />
                 </div>
               ))}
