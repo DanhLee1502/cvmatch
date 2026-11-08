@@ -20,8 +20,8 @@ export function RequireLogin({ children, what }: { children: React.ReactNode; wh
         </span>
         <p className="font-semibold text-slate-900">Đăng nhập để xem {what}</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Link href="/login" className={`inline-flex min-h-11 items-center rounded-xl bg-cta px-5 text-sm font-semibold text-brand-950 ${focusRing}`}>Đăng nhập</Link>
-          <Link href="/register" className={`inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50 ${focusRing}`}>Đăng ký</Link>
+          <Link href="/login" className={`press group relative inline-flex min-h-11 items-center overflow-hidden rounded-full bg-cta px-6 text-sm font-semibold text-brand-950 shadow-md shadow-brand-500/25 hover:-translate-y-0.5 hover:shadow-lg hover:brightness-105 ${focusRing}`}><span aria-hidden className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/50 opacity-0 transition-[left,opacity] duration-700 ease-[var(--ease-out-soft)] group-hover:left-[120%] group-hover:opacity-100" /><span className="relative">Đăng nhập</span></Link>
+          <Link href="/register" className={`press inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-6 text-sm font-semibold text-slate-700 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800 ${focusRing}`}>Đăng ký</Link>
         </div>
       </div>
     );

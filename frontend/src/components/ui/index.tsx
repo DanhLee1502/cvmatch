@@ -21,12 +21,16 @@ export function Button({ variant = "primary", loading, icon: Icon, className = "
   const base = `press inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold disabled:cursor-not-allowed ${focusRing}`;
   const styles =
     variant === "primary"
-      ? "bg-cta text-brand-950 shadow-md shadow-brand-500/25 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand-500/30 hover:brightness-105 disabled:translate-y-0 disabled:bg-none disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none"
-      : "border border-slate-300 bg-white text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-50";
+      ? "group relative overflow-hidden bg-cta text-brand-950 shadow-md shadow-brand-500/25 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand-500/30 hover:brightness-105 disabled:translate-y-0 disabled:bg-none disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none"
+      : "border border-slate-300 bg-white text-slate-700 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 disabled:translate-y-0 disabled:opacity-50";
   return (
     <button type="button" disabled={disabled || loading} className={`${base} ${styles} ${className}`} {...rest}>
-      {loading ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : Icon && <Icon className="h-4 w-4" aria-hidden />}
-      {children}
+      {/* Vệt sáng lướt qua khi di chuột (nút chính) */}
+      {variant === "primary" && (
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/50 opacity-0 transition-[left,opacity] duration-700 ease-[var(--ease-out-soft)] group-enabled:group-hover:left-[120%] group-enabled:group-hover:opacity-100" />
+      )}
+      {loading ? <LoaderCircle className="relative h-4 w-4 animate-spin" aria-hidden /> : Icon && <Icon className="relative h-4 w-4 transition-transform duration-300 ease-[var(--ease-spring)] group-enabled:group-hover:scale-110" aria-hidden />}
+      <span className="relative">{children}</span>
     </button>
   );
 }

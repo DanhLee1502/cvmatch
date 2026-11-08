@@ -87,7 +87,7 @@ export function SiteHeader({ pathname, variant = "default" }: { pathname: string
           ) : user ? (
             <div className="relative" ref={menuRef}>
               <button type="button" onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-medium ${hero ? "text-white hover:bg-white/15" : "text-slate-700 hover:bg-slate-100"} ${ring}`}>
+                className={`press inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-medium ${hero ? "text-white hover:bg-white/15" : "text-slate-700 hover:bg-slate-100"} ${ring}`}>
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-700" aria-hidden>
                   {(user.name || user.email).charAt(0).toUpperCase()}
                 </span>
@@ -119,18 +119,20 @@ export function SiteHeader({ pathname, variant = "default" }: { pathname: string
             </div>
           ) : (
             <>
-              <Link href="/login" className={`hidden min-h-11 items-center rounded-full px-3.5 text-sm sm:inline-flex ${hero ? "font-semibold text-white hover:bg-white/15" : "font-medium text-slate-700 hover:bg-slate-100"} ${ring}`}>
+              <Link href="/login" className={`press group hidden min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm sm:inline-flex ${hero ? "font-semibold text-white hover:bg-white/15" : "font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-800"} ${ring}`}>
+                <LogIn className="h-4 w-4 -translate-x-1 opacity-0 transition-all duration-300 ease-[var(--ease-out-soft)] group-hover:translate-x-0 group-hover:opacity-100" aria-hidden />
                 Đăng nhập
               </Link>
               <Link href="/register"
-                className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold shadow-sm ${hero ? "rounded-full bg-white px-5 font-bold text-brand-800 hover:bg-brand-50" : "rounded-xl bg-cta px-4 text-brand-950 hover:brightness-110"} ${ring}`}>
-                <LogIn className="h-4 w-4 sm:hidden" aria-hidden /> Đăng ký
+                className={`press group relative inline-flex min-h-11 items-center gap-1.5 overflow-hidden text-sm font-semibold shadow-sm hover:-translate-y-0.5 ${hero ? "rounded-full bg-white px-5 font-bold text-brand-800 hover:shadow-lg hover:shadow-brand-950/25" : "rounded-full bg-cta px-5 text-brand-950 shadow-brand-500/25 hover:shadow-lg hover:shadow-brand-500/35 hover:brightness-105"} ${ring}`}>
+                <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/50 opacity-0 transition-[left,opacity] duration-700 ease-[var(--ease-out-soft)] group-hover:left-[120%] group-hover:opacity-100" />
+                <LogIn className="relative h-4 w-4 sm:hidden" aria-hidden /> <span className="relative">Đăng ký</span>
               </Link>
             </>
           )}
           <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Đóng menu" : "Mở menu"} aria-expanded={open}
-            className={`flex h-11 w-11 items-center justify-center rounded-xl md:hidden ${hero ? "text-white hover:bg-white/15" : "text-slate-700 hover:bg-slate-100"} ${ring}`}>
-            {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
+            className={`press flex h-11 w-11 items-center justify-center rounded-xl md:hidden ${hero ? "text-white hover:bg-white/15" : "text-slate-700 hover:bg-slate-100"} ${ring}`}>
+            {open ? <X className="animate-launcher-in h-5 w-5" aria-hidden /> : <Menu className="animate-launcher-in h-5 w-5" aria-hidden />}
           </button>
         </div>
       </div>
