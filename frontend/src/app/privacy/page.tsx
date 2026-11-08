@@ -2,12 +2,13 @@ import { BadgeCheck, Bot, Cookie, Database, FileText, Globe, Mail, ShieldAlert, 
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CONTACT_EMAIL, ownerLabel } from "@/lib/site";
+
 export const metadata: Metadata = {
   title: "Quyền riêng tư — CVMatch",
   description: "CVMatch thu thập gì, gửi CV tới đâu, lưu bao lâu và cách bạn xoá dữ liệu của mình.",
 };
 
-const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
 // Đổi ngày + CONSENT_VERSION (frontend/src/lib/consent.ts, backend config) khi sửa nội dung → người dùng được hỏi lại
 const UPDATED = "08/11/2026";
 
@@ -129,6 +130,10 @@ export default function PrivacyPage() {
         </Section>
 
         <Section icon={Mail} title="Liên hệ" id="lien-he">
+          <p>
+            <b>Bên chịu trách nhiệm xử lý dữ liệu:</b> {ownerLabel() || "người làm dự án (một sinh viên)"} — CVMatch là dự án cá nhân,
+            phi lợi nhuận. <Link href="/about" className={link}>Giới thiệu dự án</Link>.
+          </p>
           {CONTACT_EMAIL ? (
             <p>Thắc mắc, yêu cầu về dữ liệu hoặc khiếu nại: <a href={`mailto:${CONTACT_EMAIL}`} className={link}>{CONTACT_EMAIL}</a>. Vui lòng ghi rõ email tài khoản và yêu cầu của bạn.</p>
           ) : (

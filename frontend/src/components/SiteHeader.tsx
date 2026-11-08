@@ -1,6 +1,6 @@
 "use client";
 
-import { BriefcaseBusiness, History, LogIn, LogOut, Menu, ScanSearch, ShieldCheck, Sparkles, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, History, Info, LogIn, LogOut, Menu, ScanSearch, ShieldCheck, Sparkles, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +14,7 @@ const NAV: { href: string; label: string; icon: LucideIcon; auth?: boolean }[] =
   { href: "/analyze", label: "Phân tích CV", icon: ScanSearch },
   { href: "/tools", label: "Công cụ", icon: Wrench },
   { href: "/recruiter", label: "Nhà tuyển dụng", icon: BriefcaseBusiness },
+  { href: "/about", label: "Giới thiệu", icon: Info },
   { href: "/history", label: "Lịch sử", icon: History, auth: true },
 ];
 

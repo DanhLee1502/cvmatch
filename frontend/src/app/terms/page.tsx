@@ -2,12 +2,13 @@ import { Ban, Bot, FileText, Gauge, Mail, RefreshCw, Scale, ShieldCheck, UserChe
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CONTACT_EMAIL } from "@/lib/site";
+
 export const metadata: Metadata = {
   title: "Điều khoản sử dụng — CVMatch",
   description: "Điều kiện sử dụng CVMatch: độ tuổi, nội dung bạn gửi, giới hạn của kết quả AI và trách nhiệm của các bên.",
 };
 
-const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
 // Đổi ngày + CONSENT_VERSION (frontend/src/lib/consent.ts, backend config) khi sửa nội dung → người dùng được hỏi lại
 const UPDATED = "08/11/2026";
 
