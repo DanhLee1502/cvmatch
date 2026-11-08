@@ -52,12 +52,12 @@ export default function Home() {
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link href="/analyze"
-              className={`inline-flex min-h-14 items-center gap-2 rounded-full bg-white px-8 text-base font-bold text-brand-800 shadow-xl shadow-brand-950/20 transition hover:bg-brand-50 ${heroRing}`}>
-              <Upload className="h-5 w-5" aria-hidden /> Tải CV lên &amp; phân tích
+              className={`press group inline-flex min-h-14 items-center gap-2 rounded-full bg-white px-8 text-base font-bold text-brand-800 shadow-xl shadow-brand-950/20 hover:-translate-y-1 hover:bg-brand-50 hover:shadow-2xl ${heroRing}`}>
+              <Upload className="h-5 w-5 transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-translate-y-0.5" aria-hidden /> Tải CV lên &amp; phân tích
             </Link>
             <Link href="/tools"
-              className={`inline-flex min-h-14 items-center gap-2 rounded-full border-2 border-white/70 px-8 text-base font-bold text-white transition hover:bg-white/15 ${heroRing}`}>
-              Công cụ ứng tuyển <ArrowRight className="h-5 w-5" aria-hidden />
+              className={`press group inline-flex min-h-14 items-center gap-2 rounded-full border-2 border-white/70 px-8 text-base font-bold text-white hover:-translate-y-1 hover:border-white hover:bg-white/15 ${heroRing}`}>
+              Công cụ ứng tuyển <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
             </Link>
           </div>
           <p className="mt-6 text-sm text-brand-50">
@@ -107,8 +107,8 @@ export default function Home() {
           <h2 className="max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Sẵn sàng xem CV của bạn khớp bao nhiêu?</h2>
           <p className="max-w-xl text-lg text-brand-50">Không cần đăng ký. CV của khách không được lưu lại.</p>
           <Link href="/analyze"
-            className={`inline-flex min-h-14 items-center gap-2 rounded-full bg-white px-8 text-base font-bold text-brand-800 shadow-xl shadow-brand-950/20 transition hover:bg-brand-50 ${heroRing}`}>
-            Phân tích CV ngay <ArrowRight className="h-5 w-5" aria-hidden />
+            className={`press group inline-flex min-h-14 items-center gap-2 rounded-full bg-white px-8 text-base font-bold text-brand-800 shadow-xl shadow-brand-950/20 hover:-translate-y-1 hover:bg-brand-50 hover:shadow-2xl ${heroRing}`}>
+            Phân tích CV ngay <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
           </Link>
         </div>
       </section>

@@ -34,7 +34,7 @@ export function ResultView({ result }: { result: AnalysisResult }) {
   const missingCount = result.requirements.filter((r) => r.status === "missing").length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 [&>*]:animate-fade-up [&>*:nth-child(2)]:[animation-delay:90ms] [&>*:nth-child(3)]:[animation-delay:180ms] [&>*:nth-child(4)]:[animation-delay:270ms]">
       {/* 2.1 — Điểm tổng */}
       <section className="relative overflow-hidden rounded-3xl border border-brand-100 bg-white shadow-xl shadow-brand-900/10">
         <span className="bg-cta absolute inset-x-0 top-0 h-1.5" aria-hidden />

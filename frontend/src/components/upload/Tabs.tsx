@@ -18,7 +18,7 @@ export function Tabs<T extends string>({ value, options, onChange }: TabsProps<T
           type="button"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-9 rounded-lg px-3 font-medium transition ${focusRing} ${
+          className={`press min-h-9 rounded-lg px-3 font-medium ${focusRing} ${
             value === o.value ? "bg-white text-brand-700 shadow-sm" : "text-slate-600 hover:text-slate-900"
           }`}
         >

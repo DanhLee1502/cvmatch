@@ -18,10 +18,10 @@ type ButtonProps =React.ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 export function Button({ variant = "primary", loading, icon: Icon, className = "", children, disabled, ...rest }: ButtonProps) {
-  const base = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition disabled:cursor-not-allowed ${focusRing}`;
+  const base = `press inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold disabled:cursor-not-allowed ${focusRing}`;
   const styles =
     variant === "primary"
-      ? "bg-cta text-brand-950 shadow-md hover:shadow-lg hover:brightness-110 disabled:bg-none disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none"
+      ? "bg-cta text-brand-950 shadow-md shadow-brand-500/25 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand-500/30 hover:brightness-105 disabled:translate-y-0 disabled:bg-none disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none"
       : "border border-slate-300 bg-white text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-50";
   return (
     <button type="button" disabled={disabled || loading} className={`${base} ${styles} ${className}`} {...rest}>
@@ -131,7 +131,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-9 rounded-lg px-3 text-sm font-medium transition ${focusRing} ${
+          className={`press min-h-9 rounded-lg px-3 text-sm font-medium ${focusRing} ${
             value === o.value ? "bg-white text-brand-700 shadow-sm" : "text-slate-600 hover:text-slate-900"
           }`}
         >

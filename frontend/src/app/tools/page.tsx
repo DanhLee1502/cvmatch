@@ -82,12 +82,12 @@ export default function ToolsPage() {
         <nav role="tablist" aria-label="Chọn công cụ" className={`${cardSurface} grid grid-cols-2 gap-1.5 p-1.5 sm:grid-cols-4`}>
           {TOOLS.map(({ id, label, icon: Icon }) => (
             <button key={id} type="button" role="tab" aria-selected={tool === id} onClick={() => setTool(id)}
-              className={`flex min-h-13 items-center justify-center gap-2 rounded-2xl px-3 text-sm font-semibold transition ${focusRing} ${
+              className={`press group flex min-h-13 items-center justify-center gap-2 rounded-2xl px-3 text-sm font-semibold ${focusRing} ${
                 tool === id
                   ? "bg-cta text-brand-950 shadow-md shadow-brand-400/30"
                   : "text-slate-700 hover:bg-brand-50 hover:text-brand-800"
               }`}>
-              <Icon className="h-5 w-5 shrink-0" aria-hidden />
+              <Icon className={`h-5 w-5 shrink-0 transition-transform duration-300 ease-[var(--ease-spring)] ${tool === id ? "scale-110" : "group-hover:scale-110"}`} aria-hidden />
               {label}
             </button>
           ))}
@@ -95,10 +95,10 @@ export default function ToolsPage() {
 
         <div role="tabpanel">
           {/* Giữ trạng thái từng công cụ khi chuyển tab: ẩn thay vì huỷ */}
-          <div hidden={tool !== "cover-letter"}><CoverLetterTool cvText={cvText} jdText={jdText} onJdChange={setJdText} /></div>
-          <div hidden={tool !== "interview"}><InterviewTool cvText={cvText} jdText={jdText} onJdChange={setJdText} /></div>
-          <div hidden={tool !== "compare"}><CompareTool key={compareKey} cvText={cvText} initialJd={jdText} /></div>
-          <div hidden={tool !== "translate"}><TranslateTool cvText={cvText} /></div>
+          <div hidden={tool !== "cover-letter"} className="animate-fade-up"><CoverLetterTool cvText={cvText} jdText={jdText} onJdChange={setJdText} /></div>
+          <div hidden={tool !== "interview"} className="animate-fade-up"><InterviewTool cvText={cvText} jdText={jdText} onJdChange={setJdText} /></div>
+          <div hidden={tool !== "compare"} className="animate-fade-up"><CompareTool key={compareKey} cvText={cvText} initialJd={jdText} /></div>
+          <div hidden={tool !== "translate"} className="animate-fade-up"><TranslateTool cvText={cvText} /></div>
         </div>
       </div>
       </ConsentGate>

@@ -177,6 +177,14 @@ export function FeatureScroller() {
     return () => io.disconnect();
   }, []);
 
+  function jump(i: number) {
+    const el = refs.current[i];
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const top = el.getBoundingClientRect().top + window.scrollY + el.offsetHeight / 2 - window.innerHeight / 2;
+    window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+  }
+
   return (
     <section aria-labelledby="features-title" className="bg-sky-band relative overflow-x-clip text-white">
       <div className="mx-auto max-w-6xl px-4 pt-20 sm:pt-24 lg:max-w-[92rem] lg:px-10 2xl:max-w-[110rem]">
@@ -189,9 +197,9 @@ export function FeatureScroller() {
 
       <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-20 pt-10 sm:pb-28 lg:max-w-[92rem] lg:grid-cols-[1.1fr_1fr] lg:gap-20 lg:px-10 2xl:max-w-[110rem] 2xl:grid-cols-2">
         {/* Màn hình minh hoạ dính (desktop) */}
-        <div className="hidden lg:block" aria-hidden>
+        <div className="hidden lg:block">
           <div className="sticky top-[calc(50vh-21rem)] 2xl:top-[calc(50vh-24rem)]">
-            <div className="relative h-[38rem] 2xl:h-[44rem]">
+            <div className="relative h-[38rem] 2xl:h-[44rem]" aria-hidden>
               {FEATURES.map((f, i) => (
                 <div key={f.title}
                   className={`absolute inset-x-0 top-1/2 [zoom:1.3] 2xl:[zoom:1.45] transition duration-500 ease-out ${
@@ -202,9 +210,14 @@ export function FeatureScroller() {
               ))}
             </div>
             {/* Chấm tiến độ */}
-            <div className="mt-6 flex items-center gap-2">
+            <div className="mt-4 flex items-center gap-1">
               {FEATURES.map((f, i) => (
-                <span key={f.title} className={`h-2.5 rounded-full transition-all duration-300 ${i === active ? "w-10 bg-white" : "w-2.5 bg-white/40"}`} />
+                <button key={f.title} type="button" onClick={() => jump(i)} aria-label={`Xem chức năng ${i + 1}: ${f.title}`}
+                  aria-current={i === active ? "step" : undefined}
+                  className={`group grid h-11 place-items-center rounded-full ${ring}`}>
+                  <span className={`block h-2.5 rounded-full transition-all duration-500 ease-[var(--ease-out-soft)] ${
+                    i === active ? "w-10 bg-white" : "w-2.5 bg-white/40 group-hover:w-5 group-hover:bg-white/70"}`} />
+                </button>
               ))}
               <span className="ml-3 text-base font-semibold text-brand-100">{String(active + 1).padStart(2, "0")} / {String(FEATURES.length).padStart(2, "0")}</span>
             </div>
@@ -221,7 +234,7 @@ export function FeatureScroller() {
                 <div className={`w-full rounded-[28px] border p-6 transition duration-500 sm:p-8 lg:rounded-[36px] lg:p-12 ${
                   on ? "border-white/40 bg-white/15 shadow-2xl shadow-brand-950/30 backdrop-blur" : "border-white/10 bg-white/5 lg:opacity-75"}`}>
                   <div className="flex items-center gap-4 lg:gap-6">
-                    <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl transition lg:h-20 lg:w-20 lg:rounded-3xl ${on ? "bg-white text-brand-700" : "bg-white/15 text-white"}`}>
+                    <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl transition duration-500 ease-[var(--ease-spring)] lg:h-20 lg:w-20 lg:rounded-3xl ${on ? "lg:scale-110 lg:-rotate-6" : ""} ${on ? "bg-white text-brand-700" : "bg-white/15 text-white"}`}>
                       <f.icon className="h-7 w-7 lg:h-10 lg:w-10" aria-hidden />
                     </span>
                     <span className="text-5xl font-black text-white/25 lg:text-8xl" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
@@ -234,8 +247,8 @@ export function FeatureScroller() {
                     ))}
                   </ul>
                   <Link href={f.href}
-                    className={`mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 font-bold text-brand-800 shadow-lg transition hover:bg-brand-50 lg:mt-9 lg:min-h-16 lg:px-9 lg:text-xl ${ring}`}>
-                    {f.cta} <ArrowRight className="h-4 w-4 lg:h-6 lg:w-6" aria-hidden />
+                    className={`press group mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 font-bold text-brand-800 shadow-lg hover:-translate-y-0.5 hover:bg-brand-50 hover:shadow-xl lg:mt-9 lg:min-h-16 lg:px-9 lg:text-xl ${ring}`}>
+                    {f.cta} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 lg:h-6 lg:w-6" aria-hidden />
                   </Link>
                   {/* Minh hoạ ngay dưới mỗi chức năng trên màn hình nhỏ */}
                   <div className="mt-6 lg:hidden" aria-hidden><f.preview /></div>

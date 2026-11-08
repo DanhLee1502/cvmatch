@@ -218,9 +218,9 @@ export default function AnalyzePage() {
           type="button"
           disabled={!ready || analyzing}
           onClick={runAnalysis}
-          className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-cta px-7 text-base font-bold text-brand-950 shadow-lg shadow-brand-400/30 transition hover:shadow-xl hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none"
+          className="press group inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-cta px-7 text-base font-bold text-brand-950 shadow-lg shadow-brand-400/30 hover:-translate-y-0.5 hover:shadow-xl hover:brightness-105 disabled:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none"
         >
-          {analyzing ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" aria-hidden />}
+          {analyzing ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5 transition-transform duration-500 ease-[var(--ease-spring)] group-enabled:group-hover:rotate-12 group-enabled:group-hover:scale-125" aria-hidden />}
           {analyzing ? "Đang phân tích…" : "Phân tích ngay"}
         </button>
       </div>

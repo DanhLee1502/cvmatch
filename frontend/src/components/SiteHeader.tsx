@@ -56,13 +56,13 @@ export function SiteHeader({ pathname, variant = "default" }: { pathname: string
   }
 
   const linkCls = (href: string) =>
-    `inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium transition ${focusRing} ${
+    `press inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium ${focusRing} ${
       active(href) ? "bg-brand-100 text-brand-800" : "text-slate-600 hover:bg-brand-50 hover:text-brand-900"
     }`;
   /* Trên nền màu: chữ trắng, focus ring trắng */
   const heroRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-700";
   const deskLink = (href: string) => hero
-    ? `inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold text-white transition hover:bg-white/15 ${heroRing}`
+    ? `press inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold text-white hover:bg-white/15 ${heroRing}`
     : linkCls(href);
   const ring = hero ? heroRing : focusRing;
 
@@ -136,7 +136,7 @@ export function SiteHeader({ pathname, variant = "default" }: { pathname: string
       </div>
 
       {open && (
-        <nav aria-label="Điều hướng chính (di động)" className={hero ? "absolute inset-x-4 top-full z-50 rounded-2xl bg-white p-2 shadow-xl md:hidden" : "border-t border-slate-200 bg-white px-4 py-2 md:hidden"}>
+        <nav aria-label="Điều hướng chính (di động)" className={hero ? "animate-pop-in origin-top absolute inset-x-4 top-full z-50 rounded-2xl bg-white p-2 shadow-xl md:hidden" : "border-t border-slate-200 bg-white px-4 py-2 md:hidden"}>
           {items.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} onClick={() => setOpen(false)} className={`${linkCls(href)} w-full`}
               aria-current={active(href) ? "page" : undefined}>

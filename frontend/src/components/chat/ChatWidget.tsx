@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, FileSearch, LoaderCircle, MessageCircle, RotateCcw, SendHorizontal, Square, X } from "lucide-react";
+import { BookOpen, FileSearch, MessageCircle, RotateCcw, SendHorizontal, Square, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { LogoMark } from "@/components/Logo";
@@ -48,9 +48,15 @@ export function ChatWidget() {
   const titleId = useId();
   const withContext = !!attachment && !detached;
 
+  const [closing, setClosing] = useState(false);
   const close = useCallback(() => {
-    setOpen(false);
-    requestAnimationFrame(() => launcherRef.current?.focus());
+    setClosing(true);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(() => {
+      setClosing(false);
+      setOpen(false);
+      requestAnimationFrame(() => launcherRef.current?.focus());
+    }, reduce ? 0 : 170);
   }, [setOpen]);
 
   // Mở → đưa con trỏ vào ô nhập; Esc → đóng
@@ -64,7 +70,7 @@ export function ChatWidget() {
 
   // Tự cuộn xuống tin mới nhất
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
   const agreed = useConsent();
@@ -126,16 +132,18 @@ export function ChatWidget() {
     <>
       {!open && (
         <button ref={launcherRef} type="button" onClick={() => setOpen(true)} aria-label="Mở trợ lý CVMatch" aria-haspopup="dialog"
-          className={`fixed bottom-4 right-4 z-50 flex h-14 items-center gap-2 rounded-full bg-cta pl-4 pr-5 font-semibold text-brand-950 shadow-lg transition hover:shadow-xl hover:brightness-110 sm:bottom-6 sm:right-6 ${focusRing}`}>
-          <MessageCircle className="h-6 w-6" aria-hidden />
-          <span className="hidden sm:inline">Hỏi trợ lý</span>
+          className={`press group animate-launcher-in fixed bottom-4 right-4 z-50 flex h-14 items-center gap-2 rounded-full bg-cta pl-4 pr-5 font-semibold text-brand-950 shadow-lg shadow-brand-500/30 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-500/40 hover:brightness-105 sm:bottom-6 sm:right-6 ${focusRing}`}>
+          <span aria-hidden className="animate-ping-soft pointer-events-none absolute inset-0 rounded-full bg-brand-400" />
+          <MessageCircle className="relative h-6 w-6 transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-12 group-hover:scale-110" aria-hidden />
+          <span className="relative hidden sm:inline">Hỏi trợ lý</span>
         </button>
       )}
 
       {open && (
         <div role="dialog" aria-labelledby={titleId}
-          className="fixed inset-0 z-50 flex flex-col bg-white sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(680px,calc(100vh-6rem))] sm:w-[420px] sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-2xl">
-          <header className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
+          className={`fixed inset-0 z-50 flex origin-bottom-right flex-col bg-white sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(680px,calc(100vh-6rem))] sm:w-[420px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-brand-100 sm:shadow-2xl sm:shadow-brand-900/20 ${
+            closing ? "animate-pop-out" : "animate-pop-in"}`}>
+          <header className="flex items-center gap-3 border-b border-brand-100 bg-gradient-to-r from-brand-50 to-white px-4 py-3">
             <LogoMark size={36} />
             <div className="min-w-0 flex-1">
               <h2 id={titleId} className="font-semibold text-slate-900">Trợ lý CVMatch</h2>
@@ -143,13 +151,13 @@ export function ChatWidget() {
             </div>
             {messages.length > 0 && (
               <button type="button" onClick={() => { abortRef.current?.abort(); setMessages([]); }} aria-label="Cuộc trò chuyện mới"
-                className={`flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-800 ${focusRing}`}>
-                <RotateCcw className="h-5 w-5" aria-hidden />
+                className={`press group flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-white hover:text-slate-800 ${focusRing}`}>
+                <RotateCcw className="h-5 w-5 transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:-rotate-180" aria-hidden />
               </button>
             )}
             <button type="button" onClick={close} aria-label="Đóng trợ lý"
-              className={`flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-800 ${focusRing}`}>
-              <X className="h-5 w-5" aria-hidden />
+              className={`press group flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-white hover:text-slate-800 ${focusRing}`}>
+              <X className="h-5 w-5 transition-transform duration-300 ease-[var(--ease-out-soft)] group-hover:rotate-90" aria-hidden />
             </button>
           </header>
 
@@ -175,14 +183,14 @@ export function ChatWidget() {
           <div ref={listRef} role="log" aria-live="polite" aria-busy={busy} className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
             {messages.length === 0 && (
               <div className="space-y-3">
-                <p className="text-sm leading-relaxed text-slate-700">
+                <p className="animate-msg-in rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2.5 text-sm leading-relaxed text-slate-700 [animation-delay:120ms]">
                   Xin chào! Mình có thể giúp bạn hiểu kết quả chấm điểm, sửa CV, đọc JD hay chuẩn bị phỏng vấn.
                   {withContext ? " Mình đang xem kết quả phân tích của bạn." : " Phân tích CV trước để mình trả lời sát với hồ sơ của bạn hơn."}
                 </p>
                 <div className="flex flex-col gap-2">
-                  {suggestions.map((q) => (
-                    <button key={q} type="button" onClick={() => send(q)} disabled={!agreed}
-                      className={`min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-700 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-700 ${focusRing}`}>
+                  {suggestions.map((q, i) => (
+                    <button key={q} type="button" onClick={() => send(q)} disabled={!agreed} style={{ animationDelay: `${200 + i * 70}ms` }}
+                      className={`press animate-msg-in min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-700 hover:translate-x-1 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-700 ${focusRing}`}>
                       {q}
                     </button>
                   ))}
@@ -191,22 +199,29 @@ export function ChatWidget() {
             )}
 
             {messages.map((m) => m.role === "user" ? (
-              <div key={m.id} className="flex justify-end">
-                <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-cta px-3.5 py-2 text-sm text-brand-950">{m.content}</p>
+              <div key={m.id} className="animate-msg-in flex origin-bottom-right justify-end">
+                <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-cta px-3.5 py-2 text-sm text-brand-950 shadow-sm shadow-brand-500/20">{m.content}</p>
               </div>
             ) : (
-              <div key={m.id} className="max-w-[95%] space-y-2">
+              <div key={m.id} className="animate-msg-in max-w-[95%] origin-bottom-left space-y-2 [animation-delay:80ms]">
                 {(m.content || !m.error) && (
                   <div className="rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2.5 text-sm leading-relaxed text-slate-800">
-                    {m.content ? <ChatMarkdown text={m.content} /> : (
-                      <span className="inline-flex items-center gap-2 text-slate-500">
-                        <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> Đang soạn câu trả lời…
+                    {m.content ? (
+                      <>
+                        <ChatMarkdown text={m.content} />
+                        {m.streaming && <span aria-hidden className="animate-caret ml-0.5 inline-block h-4 w-[3px] translate-y-0.5 rounded-full bg-brand-600" />}
+                      </>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 py-1" role="status" aria-label="Đang soạn câu trả lời">
+                        {[0, 1, 2].map((d) => (
+                          <span key={d} aria-hidden className="animate-typing h-2 w-2 rounded-full bg-brand-500" style={{ animationDelay: `${d * 160}ms` }} />
+                        ))}
                       </span>
                     )}
                   </div>
                 )}
                 {m.error && (
-                  <div role="alert" className="rounded-xl bg-danger-50 px-3 py-2 text-sm text-danger-700 ring-1 ring-danger-200">
+                  <div role="alert" className="animate-msg-in rounded-xl bg-danger-50 px-3 py-2 text-sm text-danger-700 ring-1 ring-danger-200">
                     {m.error}{" "}
                     {!busy && <button type="button" onClick={() => retry(m.id)} className={`rounded font-semibold underline ${focusRing}`}>Thử lại</button>}
                   </div>
@@ -236,16 +251,16 @@ export function ChatWidget() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(input); } }}
                 placeholder="Nhập câu hỏi… (Enter để gửi)"
-                className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2.5 text-base leading-snug field-sizing-content focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:cursor-not-allowed disabled:bg-slate-50 sm:text-sm" />
+                className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2.5 transition-[border-color,box-shadow] duration-200 text-base leading-snug field-sizing-content focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:cursor-not-allowed disabled:bg-slate-50 sm:text-sm" />
               {busy ? (
                 <button type="button" onClick={() => abortRef.current?.abort()} aria-label="Dừng trả lời"
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-white hover:bg-slate-900 ${focusRing}`}>
+                  className={`press animate-launcher-in flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-white hover:bg-slate-900 ${focusRing}`}>
                   <Square className="h-4 w-4" aria-hidden />
                 </button>
               ) : (
                 <button type="submit" disabled={!input.trim() || !agreed} aria-label="Gửi câu hỏi"
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cta text-brand-950 disabled:bg-none disabled:bg-slate-300 disabled:text-slate-600 ${focusRing}`}>
-                  <SendHorizontal className="h-5 w-5" aria-hidden />
+                  className={`press group flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cta text-brand-950 shadow-md shadow-brand-500/30 hover:brightness-105 disabled:bg-none disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none ${focusRing}`}>
+                  <SendHorizontal className="h-5 w-5 transition-transform duration-300 ease-[var(--ease-spring)] group-enabled:group-hover:translate-x-0.5 group-enabled:group-hover:-rotate-12" aria-hidden />
                 </button>
               )}
             </div>
