@@ -161,8 +161,10 @@ def test_brevo_request_format(monkeypatch):
     monkeypatch.setattr(httpx, "post", fake_post)
     monkeypatch.setattr(settings, "brevo_api_key", "khoa-thu")
     monkeypatch.setattr(settings, "email_from", "gui@example.com")
+    monkeypatch.setattr(settings, "public_app_url", "https://site/")
     mailer.send_password_reset(EMAIL, "https://site/reset-password#token=abc")
     url, headers, body = calls[0]
+    assert 'src="https://site/apple-icon.png"' in body["htmlContent"] and 'alt="CVMatch"' in body["htmlContent"]
     assert url == mailer.BREVO_URL and headers["api-key"] == "khoa-thu"
     assert body["to"] == [{"email": EMAIL}] and body["sender"]["email"] == "gui@example.com"
     assert "#token=abc" in body["htmlContent"] and "#token=abc" in body["textContent"]
