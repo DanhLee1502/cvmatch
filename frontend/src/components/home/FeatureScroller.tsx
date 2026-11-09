@@ -10,29 +10,32 @@ import { useEffect, useRef, useState } from "react";
 import { useHydrated } from "@/lib/hydration";
 
 /** Phần chức năng trang chủ: cuộn tới chức năng nào thì màn hình minh hoạ (dính bên trái) đổi theo.
- *  Trên điện thoại không dính: mỗi chức năng trượt vào khi cuộn tới, kèm minh hoạ ngay bên dưới. */
+ *  Trên điện thoại không dính: mỗi chức năng trượt vào khi cuộn tới (cả xuống lẫn lên), kèm minh hoạ ngay bên dưới. */
 
 type Feature = { icon: LucideIcon; title: string; desc: string; points: string[]; href: string; cta: string; preview: () => React.ReactNode };
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-800";
 
-/** Báo khi phần tử cuộn vào màn hình (một lần). Chỉ ẩn sau khi JS đã chạy, tránh nội dung biến mất nếu JS lỗi. */
-function useReveal<T extends Element>() {
+type Place = "in" | "above" | "below";
+
+/** Vị trí phần tử so với màn hình, cập nhật liên tục nên hiệu ứng chạy lại mỗi lần cuộn tới, theo cả hai chiều.
+ *  Chỉ ẩn sau khi JS đã chạy, tránh nội dung biến mất nếu JS lỗi. */
+function usePlace<T extends Element>(rootMargin = "-8% 0px -12% 0px") {
   const ref = useRef<T>(null);
   const hydrated = useHydrated();
-  const [shown, setShown] = useState(false);
+  const [place, setPlace] = useState<Place>("below");
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { setShown(true); io.disconnect(); }
-    }, { rootMargin: "0px 0px -12% 0px" });
+      setPlace(entry.isIntersecting ? "in" : entry.boundingClientRect.top < 0 ? "above" : "below");
+    }, { rootMargin });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [rootMargin]);
 
-  return { ref, hidden: hydrated && !shown };
+  return { ref, place: hydrated ? place : "in" as Place };
 }
 
 /* ---------- Màn hình minh hoạ (dữ liệu mẫu, chỉ để trang trí) ---------- */
@@ -186,10 +189,10 @@ const FEATURES: Feature[] = [
 
 /** Thẻ một chức năng: trên điện thoại trượt lên khi cuộn tới, trên máy tính sáng lên khi đang xem. */
 function FeatureCard({ on, children }: { on: boolean; children: React.ReactNode }) {
-  const { ref, hidden } = useReveal<HTMLDivElement>();
+  const { ref, place } = usePlace<HTMLDivElement>();
+  const offscreen = { in: "", above: "max-lg:-translate-y-14 max-lg:scale-95 max-lg:opacity-0", below: "max-lg:translate-y-14 max-lg:scale-95 max-lg:opacity-0" };
   return (
-    <div ref={ref} className={`w-full rounded-[28px] border p-6 transition duration-700 ease-[var(--ease-out-soft)] sm:p-8 lg:rounded-[36px] lg:p-12 ${
-      hidden ? "max-lg:translate-y-14 max-lg:scale-95 max-lg:opacity-0" : ""} ${
+    <div ref={ref} className={`w-full rounded-[28px] border p-6 transition duration-700 ease-[var(--ease-out-soft)] sm:p-8 lg:rounded-[36px] lg:p-12 ${offscreen[place]} ${
       on ? "border-white/40 bg-white/15 shadow-2xl shadow-brand-950/30 backdrop-blur" : "border-white/10 bg-white/5 lg:opacity-75"}`}>
       {children}
     </div>
@@ -198,10 +201,11 @@ function FeatureCard({ on, children }: { on: boolean; children: React.ReactNode 
 
 /** Minh hoạ nằm trong thẻ (màn hình nhỏ): chạy hiệu ứng khi chính nó cuộn tới. */
 function InlinePreview({ preview: Preview }: { preview: Feature["preview"] }) {
-  const { ref, hidden } = useReveal<HTMLDivElement>();
+  const { ref, place } = usePlace<HTMLDivElement>();
+  const offscreen = { in: "", above: "-translate-y-10 scale-95 opacity-0", below: "translate-y-10 scale-95 opacity-0" };
   return (
-    <div ref={ref} data-show={!hidden} aria-hidden
-      className={`preview-stagger mt-6 transition duration-700 ease-[var(--ease-out-soft)] lg:hidden ${hidden ? "translate-y-10 scale-95 opacity-0" : ""}`}>
+    <div ref={ref} data-show={place === "in"} aria-hidden
+      className={`preview-stagger mt-6 transition duration-700 ease-[var(--ease-out-soft)] lg:hidden ${offscreen[place]}`}>
       <Preview />
     </div>
   );
@@ -210,6 +214,8 @@ function InlinePreview({ preview: Preview }: { preview: Feature["preview"] }) {
 export function FeatureScroller() {
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLLIElement | null)[]>([]);
+  // Minh hoạ dính chỉ chạy hiệu ứng khi đã thấy được khá rõ trên màn hình
+  const { ref: stage, place } = usePlace<HTMLDivElement>("-10% 0px -35% 0px");
 
   useEffect(() => {
     // Chức năng nằm ở giữa màn hình là chức năng đang xem
@@ -242,12 +248,13 @@ export function FeatureScroller() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-20 pt-10 sm:pb-28 lg:max-w-[92rem] lg:grid-cols-[1.1fr_1fr] lg:gap-20 lg:px-10 2xl:max-w-[110rem] 2xl:grid-cols-2">
         {/* Màn hình minh hoạ dính (desktop) */}
         <div className="hidden lg:block">
-          <div className="sticky top-[calc(50vh-21rem)] 2xl:top-[calc(50vh-24rem)]">
+          <div ref={stage} className="sticky top-[calc(50vh-21rem)] 2xl:top-[calc(50vh-24rem)]">
             <div className="relative h-[38rem] 2xl:h-[44rem]" aria-hidden>
               {FEATURES.map((f, i) => (
-                <div key={f.title} data-show={i === active}
+                <div key={f.title} data-show={place === "in" && i === active}
                   className={`preview-stagger absolute inset-x-0 top-1/2 [zoom:1.3] 2xl:[zoom:1.45] transition duration-500 ease-out ${
-                    i === active ? "-translate-y-1/2 scale-100 opacity-100" : i < active ? "-translate-y-[60%] scale-95 opacity-0" : "-translate-y-[40%] scale-95 opacity-0"
+                    place === "in" && i === active ? "-translate-y-1/2 scale-100 opacity-100"
+                      : i < active || (i === active && place === "above") ? "-translate-y-[60%] scale-95 opacity-0" : "-translate-y-[40%] scale-95 opacity-0"
                   }`}>
                   <f.preview />
                 </div>
