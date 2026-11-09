@@ -1,11 +1,9 @@
 /** Mục 4 — gọi chatbot dạng stream (Server-Sent Events qua POST, tự đọc luồng vì EventSource chỉ hỗ trợ GET). */
 
 import { ApiError } from "@/lib/api";
+import { API_URL, ensureAwake, isGatewayError, markAlive, markSuspect } from "@/lib/backend";
 import { consentHeaders, setConsent } from "@/lib/consent";
 import type { AnalysisResult } from "@/types/analysis";
-
-// Bản build production mặc định gọi API cùng tên miền (/api/... qua Caddy); dev gọi thẳng backend :8000
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? (process.env.NODE_ENV === "production" ? "" : "http://localhost:8000");
 
 export interface ChatTurn {
   role: "user" | "assistant";
@@ -29,6 +27,7 @@ export type ChatEvent =
 export async function streamChat(body: ChatBody, onEvent: (e: ChatEvent) => void, signal?: AbortSignal): Promise<void> {
   let res: Response;
   try {
+    await ensureAwake(signal);
     res = await fetch(`${API_URL}/api/chat`, {
       method: "POST",
       credentials: "include",
@@ -38,8 +37,14 @@ export async function streamChat(body: ChatBody, onEvent: (e: ChatEvent) => void
     });
   } catch (e) {
     if ((e as Error).name === "AbortError") return;
-    throw new ApiError("Không kết nối được máy chủ. Hãy kiểm tra backend đã chạy chưa.", 0);
+    markSuspect();
+    throw new ApiError("Không kết nối được máy chủ. Hãy thử lại sau ít phút.", 0);
   }
+  if (await isGatewayError(res)) {
+    markSuspect();
+    throw new ApiError("Máy chủ vừa khởi động lại nên chưa trả lời được. Bạn gửi lại câu hỏi giúp nhé.", res.status);
+  }
+  markAlive();
   if (!res.ok || !res.body) {
     let message = `Lỗi ${res.status}`;
     try {

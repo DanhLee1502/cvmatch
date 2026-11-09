@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { Suspense } from "react";
 
+import { BackendWakeNotice } from "@/components/BackendWakeNotice";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader, SiteHeaderWithPath } from "@/components/SiteHeader";
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
             <SiteFooter />
             <ChatWidget />
+            <BackendWakeNotice />
           </ChatProvider>
         </AuthProvider>
       </body>

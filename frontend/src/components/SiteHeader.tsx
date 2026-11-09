@@ -23,7 +23,7 @@ const NAV: { href: string; label: string; icon: LucideIcon; auth?: boolean }[] =
 /** variant "hero": thanh menu trong suốt, chữ trắng, đặt bên trong phần đầu trang chủ (không dính khi cuộn). */
 export function SiteHeader({ pathname, variant = "default", fallback = false }: { pathname: string | null; variant?: "default" | "hero"; fallback?: boolean }) {
   const hero = variant === "hero";
-  const { user, loading, logout } = useAuth();
+  const { user, loading, slow, logout } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -82,7 +82,7 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
         </nav>
 
         <div className={`flex items-center gap-2 ${hero ? "ml-auto md:ml-3" : "ml-auto"}`}>
-          {loading ? (
+          {loading && !slow ? (
             <span className={`h-9 w-24 animate-pulse rounded-xl ${hero ? "bg-white/20" : "bg-slate-100"}`} aria-hidden />
           ) : user ? (
             <div className="relative" ref={menuRef}>
@@ -145,7 +145,7 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
               <Icon className="h-4 w-4" aria-hidden /> {label}
             </Link>
           ))}
-          {!user && !loading && (
+          {!user && (!loading || slow) && (
             <Link href="/login" onClick={() => setOpen(false)} className={`${linkCls("/login")} w-full`}>
               <LogIn className="h-4 w-4" aria-hidden /> Đăng nhập
             </Link>

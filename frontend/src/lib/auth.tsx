@@ -2,7 +2,7 @@
 
 /** Mục 6 — trạng thái đăng nhập dùng chung cho cả web (cookie phiên httpOnly do backend quản lý). */
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import * as api from "@/lib/api";
 import { useHydrated } from "@/lib/hydration";
@@ -11,6 +11,7 @@ import type { User } from "@/types/account";
 interface AuthState {
   user: User | null;
   loading: boolean; // đang kiểm tra phiên lúc mở trang
+  slow: boolean; // kiểm tra phiên lâu bất thường (máy chủ đang khởi động): thanh menu hiện nút đăng nhập, không chờ tiếp
   login: (email: string, password: string) => Promise<User>;
   register: (email: string, password: string, name: string, acceptTerms: boolean) => Promise<User>;
   logout: () => Promise<void>;
@@ -18,41 +19,50 @@ interface AuthState {
 }
 
 const AuthContext = createContext<AuthState | null>(null);
+const SLOW_MS = 2_500;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [slow, setSlow] = useState(false);
+  // Đã đăng nhập / đăng xuất trong lúc chờ: kết quả kiểm tra phiên (gửi từ trước đó) đã lỗi thời, không được ghi đè
+  const changed = useRef(false);
 
   useEffect(() => {
     let alive = true;
+    const slowTimer = setTimeout(() => setSlow(true), SLOW_MS);
     api.getMe()
-      .then((u) => { if (alive) setUser(u); })
+      .then((u) => { if (alive && !changed.current) setUser(u); })
       .catch(() => { /* backend chưa chạy → coi như khách */ })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
+      .finally(() => { clearTimeout(slowTimer); if (alive) setLoading(false); });
+    return () => { alive = false; clearTimeout(slowTimer); };
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     const u = await api.login(email, password);
+    changed.current = true;
     setUser(u);
     return u;
   }, []);
   const register = useCallback(async (email: string, password: string, name: string, acceptTerms: boolean) => {
     const u = await api.register(email, password, name, acceptTerms);
+    changed.current = true;
     setUser(u);
     return u;
   }, []);
   const logout = useCallback(async () => {
     await api.logout();
+    changed.current = true;
     setUser(null);
   }, []);
   const deleteAccount = useCallback(async () => {
     await api.deleteAccount();
+    changed.current = true;
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, register, logout, deleteAccount }),
-    [user, loading, login, register, logout, deleteAccount]);
+  const value = useMemo(() => ({ user, loading, slow, login, register, logout, deleteAccount }),
+    [user, loading, slow, login, register, logout, deleteAccount]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
@@ -62,5 +72,5 @@ export function useAuth(): AuthState {
   if (!ctx) throw new Error("useAuth phải nằm trong <AuthProvider>");
   // Component nằm trong Suspense có thể hydrate SAU khi phiên đăng nhập đã tải xong → nếu hiện ngay trạng thái
   // mới sẽ lệch với HTML của server (hydration mismatch). Giữ "đang tải" cho tới khi chính component đã hydrate.
-  return hydrated ? ctx : { ...ctx, user: null, loading: true };
+  return hydrated ? ctx : { ...ctx, user: null, loading: true, slow: false };
 }

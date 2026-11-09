@@ -3,10 +3,8 @@ import type { CoverLetter, InterviewQuestion, JobComparison, Language, Tone, Tra
 import type { AdminOverview, AdminUsage, HistoryDetail, HistoryItem, User } from "@/types/account";
 import type { RankingReport } from "@/types/ranking";
 import type { ExtractionResult } from "@/types/extraction";
+import { API_URL, ensureAwake, isGatewayError, markAlive, markSuspect } from "@/lib/backend";
 import { consentHeaders, setConsent } from "@/lib/consent";
-
-// Bản build production mặc định gọi API cùng tên miền (/api/... qua Caddy); dev gọi thẳng backend :8000
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? (process.env.NODE_ENV === "production" ? "" : "http://localhost:8000");
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
@@ -14,16 +12,26 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
+  const canRetry = (init.method ?? "GET").toUpperCase() === "GET" && !retried; // chỉ gửi lại request chỉ đọc
   let res: Response;
   try {
+    await ensureAwake(init.signal);
     // credentials: gửi kèm cookie phiên đăng nhập (mục 6) — backend cho phép CORS có credentials
     // Header đồng ý xử lý dữ liệu: máy chủ yêu cầu với các chức năng gửi CV/câu hỏi tới AI
     const headers = { ...consentHeaders(), ...(init.headers as Record<string, string> | undefined) };
     res = await fetch(`${API_URL}${path}`, { credentials: "include", ...init, headers });
   } catch {
-    throw new ApiError("Không kết nối được máy chủ. Hãy kiểm tra backend đã chạy chưa.", 0);
+    markSuspect();
+    if (canRetry) return request<T>(path, init, true);
+    throw new ApiError("Không kết nối được máy chủ. Hãy thử lại sau ít phút.", 0);
   }
+  if (await isGatewayError(res)) {
+    markSuspect();
+    if (canRetry) return request<T>(path, init, true);
+    throw new ApiError("Máy chủ vừa khởi động lại nên chưa xử lý được yêu cầu. Bạn bấm thử lại giúp nhé.", res.status);
+  }
+  markAlive();
   if (!res.ok) {
     let message = `Lỗi ${res.status}`;
     try {
