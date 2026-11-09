@@ -94,6 +94,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         </div>
         {isRegister && !passwordError && <p id={`${id}-pw-hint`} className="text-sm text-slate-500">Ít nhất {MIN_PASSWORD} ký tự.</p>}
         {passwordError && <p id={`${id}-pw-err`} className="text-sm text-danger-700">{passwordError}</p>}
+        {!isRegister && (
+          <p className="text-right text-sm">
+            <Link href="/forgot-password" className={`inline-flex min-h-11 items-center rounded font-semibold text-brand-700 hover:underline ${focusRing}`}>
+              Quên mật khẩu?
+            </Link>
+          </p>
+        )}
       </div>
 
       {isRegister && (

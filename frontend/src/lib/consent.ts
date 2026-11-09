@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 /** Phiên bản Điều khoản + Chính sách quyền riêng tư. Đổi khi sửa nội dung hai trang (cùng CONSENT_VERSION
  *  trong backend/app/core/config.py) → mọi người được hỏi đồng ý lại. */
-export const CONSENT_VERSION = "2026-11-08";
+export const CONSENT_VERSION = "2026-11-09";
 export const CONSENT_HEADER = "X-CVMatch-Consent";
 
 const KEY = "cvmatch-consent";

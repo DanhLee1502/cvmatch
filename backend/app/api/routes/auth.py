@@ -1,20 +1,24 @@
 """Mục 6 — tài khoản: đăng ký, đăng nhập, đăng xuất, thông tin, xoá tài khoản (mount tại /api/auth)."""
 
+import logging
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from app.core.auth import SESSION_COOKIE, clear_session_cookie, current_user, require_user, set_session_cookie
 from app.core.config import settings
 from app.core.rate_limit import client_ip
-from app.services.accounts import auth, consent
+from app.services.accounts import auth, consent, mailer
 from app.services.accounts.auth import AuthError, User
 from app.services.usage import store
 
 router = APIRouter()
 
 LOGIN_WINDOW_S = 15 * 60
+RESET_WINDOW_S = 60 * 60
+
+log = logging.getLogger("cvmatch.auth")
 
 
 class RegisterRequest(BaseModel):
@@ -27,6 +31,15 @@ class RegisterRequest(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     current_password: str = Field(..., max_length=auth.MAX_PASSWORD)
+    new_password: str = Field(..., max_length=auth.MAX_PASSWORD)
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(..., max_length=254)
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(..., max_length=300)
     new_password: str = Field(..., max_length=auth.MAX_PASSWORD)
 
 
@@ -116,6 +129,51 @@ def change_password(body: ChangePasswordRequest, request: Request, response: Res
             store.record_request(key, "login_fail", 1)
             raise HTTPException(400, "Mật khẩu hiện tại không đúng.") from e
         raise HTTPException(e.status_code, e.message) from e
+    response.status_code = 204
+    return response
+
+
+def _send_reset_email(email: str) -> None:
+    """Chạy sau khi đã trả lời, nên thời gian phản hồi không để lộ email nào đã đăng ký. Lỗi chỉ ghi log."""
+    try:
+        key = "pwreset-mail:" + store.hash_ip(auth.normalize_email(email))
+        sent, _ = store.used_since(key, time.time() - RESET_WINDOW_S)
+        if sent >= settings.password_reset_per_hour_email:
+            return
+        store.record_request(key, "password_reset_mail", 1)
+        created = auth.create_password_reset(email)
+        if created is None:
+            return
+        user, token = created
+        mailer.send_password_reset(user.email, f"{settings.public_app_url.rstrip('/')}/reset-password#token={token}")
+    except Exception:
+        log.exception("Không gửi được email đặt lại mật khẩu")
+
+
+@router.post("/forgot-password", status_code=202)
+def forgot_password(body: ForgotPasswordRequest, request: Request, background: BackgroundTasks) -> dict[str, bool]:
+    """Luôn trả cùng một kết quả dù email có đăng ký hay không."""
+    if not mailer.available():
+        raise HTTPException(503, "Chức năng quên mật khẩu tạm thời chưa hoạt động. Vui lòng liên hệ quản trị viên.")
+    key = "pwreset-ip:" + store.hash_ip(client_ip(request))
+    used, oldest = store.used_since(key, time.time() - RESET_WINDOW_S)
+    if used >= settings.password_reset_per_hour_ip:
+        wait = max(60, int((oldest or time.time()) + RESET_WINDOW_S - time.time()))
+        raise HTTPException(429, f"Bạn đã yêu cầu quá nhiều lần. Vui lòng thử lại sau {max(1, wait // 60)} phút.",
+                            headers={"Retry-After": str(wait)})
+    store.record_request(key, "password_reset", 1)
+    background.add_task(_send_reset_email, body.email)
+    return {"ok": True}
+
+
+@router.post("/reset-password", status_code=204)
+def reset_password(body: ResetPasswordRequest, response: Response) -> Response:
+    """Đặt mật khẩu mới bằng mã trong email. Mọi thiết bị bị đăng xuất, người dùng đăng nhập lại bằng mật khẩu mới."""
+    try:
+        auth.reset_password(body.token, body.new_password)
+    except AuthError as e:
+        raise HTTPException(e.status_code, e.message) from e
+    clear_session_cookie(response)
     response.status_code = 204
     return response
 

@@ -53,6 +53,14 @@ Sửa code và đẩy lên GitHub thì Render và Vercel tự deploy lại.
 
 **Email liên hệ** trên trang `/privacy` và `/terms`: trên Vercel, thêm biến `NEXT_PUBLIC_CONTACT_EMAIL` rồi Redeploy. Nếu không đặt, hai trang hướng người dùng gửi yêu cầu qua mục góp ý.
 
+**Bật "Quên mật khẩu"** (Render miễn phí chặn cổng SMTP nên email gửi qua API HTTPS của Brevo, gói miễn phí 300 email/ngày):
+1. Tạo tài khoản ở brevo.com. Vào *Senders, Domains & Dedicated IPs* → *Senders*, thêm địa chỉ gửi (vd `cvmatch.contact@gmail.com`) và bấm xác nhận trong thư Brevo gửi tới.
+2. Vào *SMTP & API* → *API Keys*, tạo key mới (bắt đầu bằng `xkeysib-`, không phải SMTP key).
+3. **Render** → *cvmatch-api* → *Environment*: thêm `BREVO_API_KEY`, `EMAIL_FROM` (địa chỉ ở bước 1), `PUBLIC_APP_URL=https://cvmatchvn.vercel.app`, rồi *Save Changes*.
+4. Thử "Quên mật khẩu" bằng tài khoản của bạn. Thư gửi từ địa chỉ @gmail.com qua dịch vụ khác dễ vào mục Thư rác; muốn chắc hơn thì dùng tên miền riêng và xác minh DKIM trong Brevo.
+
+Chưa đặt các biến này thì trang quên mật khẩu báo chức năng chưa hoạt động, phần còn lại của web không ảnh hưởng.
+
 **Đổi nội dung Điều khoản hoặc Chính sách quyền riêng tư**: sửa ngày cập nhật trong hai trang, rồi đổi cùng lúc `CONSENT_VERSION` ở `frontend/src/lib/consent.ts` và `consent_version` ở `backend/app/core/config.py`. Người dùng sẽ được hỏi đồng ý lại.
 
 ## Máy cá nhân + Cloudflare Tunnel (miễn phí, không cần thẻ, không cần Docker)

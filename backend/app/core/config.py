@@ -79,7 +79,7 @@ class Settings(BaseSettings):
 
     # Đồng ý xử lý dữ liệu: phiên bản Điều khoản + Chính sách quyền riêng tư hiện hành. Đổi khi sửa nội dung
     # hai trang đó (cùng lúc với CONSENT_VERSION trong frontend/src/lib/consent.ts) → người dùng được hỏi lại.
-    consent_version: str = "2026-11-08"
+    consent_version: str = "2026-11-09"
     require_consent: bool = True   # gửi CV/câu hỏi tới AI và đăng ký phải kèm đồng ý
 
     # Mục 6 — tài khoản & lịch sử (SQLite)
@@ -90,6 +90,16 @@ class Settings(BaseSettings):
     session_cookie_samesite: str = "lax"  # "none" nếu frontend và backend khác tên miền (cần HTTPS)
     login_max_failures: int = 10          # số lần đăng nhập sai / 15 phút / IP trước khi tạm khoá
     history_max_per_user: int = 200       # giữ tối đa bấy nhiêu lần phân tích gần nhất
+
+    # Quên mật khẩu — email gửi qua API HTTPS của Brevo (Render miễn phí chặn cổng SMTP).
+    # email_from phải là địa chỉ đã xác minh trong Brevo; public_app_url để tạo liên kết (không lấy từ header Host).
+    brevo_api_key: str = ""
+    email_from: str = ""
+    email_from_name: str = "CVMatch"
+    public_app_url: str = "http://localhost:3000"
+    password_reset_ttl_min: int = 30
+    password_reset_per_hour_ip: int = 10     # số lần yêu cầu mỗi giờ / IP
+    password_reset_per_hour_email: int = 3   # số email tối đa mỗi giờ / địa chỉ (chống dùng web để spam hộp thư người khác)
 
     # Mục 8 — quản trị: tài khoản có email trong danh sách này được vào /admin (ngoài ADMIN_TOKEN cho script)
     admin_emails: list[str] = []
@@ -119,4 +129,8 @@ def check_production() -> list[str]:
         warnings.append("TRUST_PROXY_HEADERS=false — sau reverse proxy, mọi người dùng chung một IP (giới hạn lượt sai).")
     if not (settings.gemini_api_key or settings.groq_api_key or settings.anthropic_api_key):
         warnings.append("Chưa có API key AI nào — các chức năng AI sẽ báo lỗi.")
+    if not (settings.brevo_api_key and settings.email_from):
+        warnings.append("Chưa có BREVO_API_KEY / EMAIL_FROM — chức năng quên mật khẩu sẽ báo chưa bật.")
+    elif "localhost" in settings.public_app_url:
+        warnings.append("PUBLIC_APP_URL vẫn là localhost — liên kết đặt lại mật khẩu trong email sẽ không mở được.")
     return warnings

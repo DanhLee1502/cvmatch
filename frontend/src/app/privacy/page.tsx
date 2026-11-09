@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 // Đổi ngày + CONSENT_VERSION (frontend/src/lib/consent.ts, backend config) khi sửa nội dung → người dùng được hỏi lại
-const UPDATED = "08/11/2026";
+const UPDATED = "09/11/2026";
 
 const link = "rounded font-medium text-brand-700 underline underline-offset-4 hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2";
 
@@ -84,6 +84,7 @@ export default function PrivacyPage() {
             <li><b>Render</b> (Singapore): máy chủ xử lý CV, JD và câu hỏi.</li>
             <li><b>Turso</b>: cơ sở dữ liệu lưu tài khoản, lịch sử phân tích (khi bạn đăng nhập) và nhật ký sử dụng.</li>
             <li><b>Groq</b> (Mỹ), <b>Google</b>: dịch vụ AI phân tích nội dung (xem mục bên dưới).</li>
+            <li><b>Brevo</b>: chỉ nhận <b>địa chỉ email</b> của bạn để gửi liên kết đặt lại mật khẩu khi bạn dùng chức năng &quot;Quên mật khẩu&quot;.</li>
           </ul>
           <p>Dữ liệu luôn được truyền qua kết nối mã hoá HTTPS.</p>
         </Section>

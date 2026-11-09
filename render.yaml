@@ -42,6 +42,13 @@ services:
         value: "20"
       - key: RATE_LIMIT_PER_DAY_USER
         value: "40"
+      # Quên mật khẩu: API key Brevo + địa chỉ gửi đã xác minh trong Brevo + địa chỉ trang web (để tạo liên kết trong email)
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: PUBLIC_APP_URL
+        value: https://cvmatchvn.vercel.app
       # Email tài khoản được vào trang /admin, dạng JSON: ["ban@gmail.com"]
       - key: ADMIN_EMAILS
         sync: false
