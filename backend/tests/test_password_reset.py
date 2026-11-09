@@ -142,6 +142,64 @@ def test_malformed_code_rejected(sent, code):
     assert can_login(PW)
 
 
+def verify(code, email=EMAIL):
+    return TestClient(app).post("/api/auth/verify-reset-code", json={"email": email, "code": code})
+
+
+def attempts() -> int:
+    with sqlite3.connect(settings.app_db_path) as db:
+        return db.execute("SELECT attempts FROM password_reset_codes").fetchone()[0]
+
+
+def test_verify_then_reset(sent):
+    register()
+    forgot()
+    code = sent[0][1]
+    assert verify(code).status_code == 204
+    assert can_login(PW)           # kiểm tra mã chưa đổi gì
+    assert attempts() == 0         # nhập đúng không mất lượt
+    assert reset(code).status_code == 204
+    assert can_login(NEW)
+
+
+def test_verify_wrong_code_counts_and_kills_code(sent, monkeypatch):
+    monkeypatch.setattr(settings, "password_reset_max_attempts", 2)
+    register()
+    forgot()
+    code = sent[0][1]
+    r = verify(wrong(code))
+    assert r.status_code == 400 and "Mã xác nhận" in r.json()["detail"]
+    assert attempts() == 1
+    assert verify(wrong(code)).status_code == 400
+    assert verify(code).status_code == 400   # đúng mã nhưng đã hết lượt
+    assert reset(code).status_code == 400
+    assert can_login(PW)
+
+
+def test_right_code_after_some_wrong_keeps_remaining_attempts(sent):
+    register()
+    forgot()
+    code = sent[0][1]
+    verify(wrong(code))
+    assert verify(code).status_code == 204
+    assert attempts() == 1
+
+
+def test_verify_does_not_replace_the_password_step(sent):
+    """Qua được bước kiểm tra vẫn phải có mã đúng ở bước đổi mật khẩu."""
+    register()
+    forgot()
+    code = sent[0][1]
+    assert verify(code).status_code == 204
+    assert reset(wrong(code)).status_code == 400
+    assert can_login(PW)
+
+
+def test_verify_failures_limited_per_ip(sent, monkeypatch):
+    monkeypatch.setattr(settings, "login_max_failures", 2)
+    assert [verify("123456", f"u{i}@example.com").status_code for i in range(3)] == [400, 400, 429]
+
+
 def test_unknown_email_and_wrong_code_look_the_same(sent):
     register()
     forgot()

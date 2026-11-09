@@ -80,32 +80,47 @@ def create_password_reset_code(email: str) -> tuple[User, str] | None:
     return _user(row), code
 
 
-def reset_password_with_code(email: str, code: str, new_password: str) -> None:
-    """Đặt mật khẩu mới bằng mã trong email, rồi đăng xuất mọi thiết bị. Sai mã → AuthError 401 (như nhau cho mọi trường hợp)."""
-    email = normalize_email(email)
-    _check_password(new_password, email)  # kiểm tra trước: mật khẩu yếu không làm mất lượt nhập mã
-    invalid = AuthError("Mã xác nhận không đúng hoặc đã hết hạn. Hãy kiểm tra lại hoặc gửi mã mới.", 401)
+def _match_code(email: str, code: str) -> sqlite3.Row | None:
+    """Trả về bản ghi mã nếu đúng; mỗi lần gọi tốn một lượt thử. Không raise trong khối with: lỗi sẽ huỷ lượt thử vừa ghi."""
     code = code.strip()
     if not _CODE.fullmatch(code):
-        raise invalid
+        return None
     now = time.time()
-    # Không raise trong khối with: lỗi sẽ huỷ giao dịch và làm mất lượt thử vừa ghi
     with db() as conn:
         row = conn.execute(
             "SELECT c.user_id, c.code_hash FROM password_reset_codes c JOIN users u ON u.id = c.user_id "
-            "WHERE u.email = ? AND c.expires_at > ?", (email, now)).fetchone()
-        matched = False
-        if row is not None:
-            # Ghi lượt thử trước khi so mã: nhiều request song song cũng không vượt được giới hạn
-            reserved = conn.execute(
-                "UPDATE password_reset_codes SET attempts = attempts + 1 WHERE user_id = ? AND attempts < ? AND expires_at > ?",
-                (row["user_id"], settings.password_reset_max_attempts, now)).rowcount == 1
-            if reserved:
-                matched = hmac.compare_digest(row["code_hash"], _hash_code(row["user_id"], code))
-            else:
-                conn.execute("DELETE FROM password_reset_codes WHERE user_id = ?", (row["user_id"],))
-    if not matched:
-        raise invalid
+            "WHERE u.email = ? AND c.expires_at > ?", (normalize_email(email), now)).fetchone()
+        if row is None:
+            return None
+        # Ghi lượt thử trước khi so mã: nhiều request song song cũng không vượt được giới hạn
+        reserved = conn.execute(
+            "UPDATE password_reset_codes SET attempts = attempts + 1 WHERE user_id = ? AND attempts < ? AND expires_at > ?",
+            (row["user_id"], settings.password_reset_max_attempts, now)).rowcount == 1
+        if not reserved:
+            conn.execute("DELETE FROM password_reset_codes WHERE user_id = ?", (row["user_id"],))
+            return None
+    return row if hmac.compare_digest(row["code_hash"], _hash_code(row["user_id"], code)) else None
+
+
+def _invalid_code() -> AuthError:
+    return AuthError("Mã xác nhận không đúng hoặc đã hết hạn. Hãy kiểm tra lại hoặc gửi mã mới.", 401)
+
+
+def verify_reset_code(email: str, code: str) -> None:
+    """Kiểm tra mã trước khi cho nhập mật khẩu mới. Mã vẫn còn hiệu lực cho bước đổi mật khẩu."""
+    row = _match_code(email, code)
+    if row is None:
+        raise _invalid_code()
+    with db() as conn:  # nhập đúng không tính là một lần sai
+        conn.execute("UPDATE password_reset_codes SET attempts = attempts - 1 WHERE user_id = ? AND attempts > 0", (row["user_id"],))
+
+
+def reset_password_with_code(email: str, code: str, new_password: str) -> None:
+    """Đặt mật khẩu mới bằng mã trong email, rồi đăng xuất mọi thiết bị. Sai mã → AuthError 401 (như nhau cho mọi trường hợp)."""
+    _check_password(new_password, normalize_email(email))  # kiểm tra trước: mật khẩu yếu không làm mất lượt nhập mã
+    row = _match_code(email, code)
+    if row is None:
+        raise _invalid_code()
     pw_hash = hash_password(new_password)
     with db() as conn:
         # DELETE có điều kiện: hai request cùng mã thì chỉ một request dùng được
@@ -115,7 +130,7 @@ def reset_password_with_code(email: str, code: str, new_password: str) -> None:
             conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (pw_hash, row["user_id"]))
             conn.execute("DELETE FROM sessions WHERE user_id = ?", (row["user_id"],))
     if not consumed:
-        raise invalid
+        raise _invalid_code()
 
 
 def register(email: str, password: str, name: str = "") -> User:

@@ -38,6 +38,11 @@ class ForgotPasswordRequest(BaseModel):
     email: str = Field(..., max_length=254)
 
 
+class VerifyResetCodeRequest(BaseModel):
+    email: str = Field(..., max_length=254)
+    code: str = Field(..., max_length=12)
+
+
 class ResetPasswordRequest(BaseModel):
     email: str = Field(..., max_length=254)
     code: str = Field(..., max_length=12)
@@ -167,15 +172,34 @@ def forgot_password(body: ForgotPasswordRequest, request: Request, background: B
     return {"ok": True}
 
 
-@router.post("/reset-password", status_code=204)
-def reset_password(body: ResetPasswordRequest, request: Request, response: Response) -> Response:
-    """Đặt mật khẩu mới bằng mã trong email. Nhập sai mã tính theo IP để không dò mã qua nhiều email được."""
+def _check_code_limit(request: Request) -> str:
+    """Nhập sai mã tính theo IP để không dò mã qua nhiều email được. Trả về khoá để ghi lần sai."""
     key = "pwreset-fail:" + store.hash_ip(client_ip(request))
     failures, oldest = store.used_since(key, time.time() - LOGIN_WINDOW_S)
     if failures >= settings.login_max_failures:
         wait = max(60, int((oldest or time.time()) + LOGIN_WINDOW_S - time.time()))
         raise HTTPException(429, f"Nhập sai mã quá nhiều lần. Vui lòng thử lại sau {max(1, wait // 60)} phút.",
                             headers={"Retry-After": str(wait)})
+    return key
+
+
+@router.post("/verify-reset-code", status_code=204)
+def verify_reset_code(body: VerifyResetCodeRequest, request: Request, response: Response) -> Response:
+    """Kiểm tra mã trong email, đúng thì giao diện mới cho nhập mật khẩu mới."""
+    key = _check_code_limit(request)
+    try:
+        auth.verify_reset_code(body.email, body.code)
+    except AuthError as e:
+        store.record_request(key, "password_reset_fail", 1)
+        raise HTTPException(400, e.message) from e
+    response.status_code = 204
+    return response
+
+
+@router.post("/reset-password", status_code=204)
+def reset_password(body: ResetPasswordRequest, request: Request, response: Response) -> Response:
+    """Đặt mật khẩu mới; mã được kiểm tra lại ở đây vì bước trước chỉ là kiểm tra cho giao diện."""
+    key = _check_code_limit(request)
     try:
         auth.reset_password_with_code(body.email, body.code, body.new_password)
     except AuthError as e:
