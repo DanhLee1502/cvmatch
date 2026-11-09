@@ -17,13 +17,13 @@ const heroRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:
 
 /** Vòng điểm minh hoạ (78/100) cho thẻ kết quả mẫu. */
 function MiniRing() {
-  const r = 24, c = 2 * Math.PI * r;
+  const r = 30, c = 2 * Math.PI * r;
   return (
-    <span className="relative grid h-14 w-14 shrink-0 place-items-center">
-      <svg width="56" height="56" viewBox="0 0 56 56" className="absolute inset-0" aria-hidden>
-        <circle cx="28" cy="28" r={r} fill="none" className="stroke-brand-100" strokeWidth="6" />
-        <circle cx="28" cy="28" r={r} fill="none" className="stroke-brand-600" strokeWidth="6" strokeLinecap="round"
-          strokeDasharray={`${c * 0.78} ${c}`} transform="rotate(-90 28 28)" />
+    <span className="relative grid h-[68px] w-[68px] shrink-0 place-items-center">
+      <svg width="68" height="68" viewBox="0 0 68 68" className="absolute inset-0" aria-hidden>
+        <circle cx="34" cy="34" r={r} fill="none" className="stroke-brand-100" strokeWidth="6" />
+        <circle cx="34" cy="34" r={r} fill="none" className="stroke-brand-600" strokeWidth="6" strokeLinecap="round"
+          strokeDasharray={`${c * 0.78} ${c}`} transform="rotate(-90 34 34)" />
       </svg>
       <span className="text-center leading-none">
         <b className="block text-base font-extrabold text-brand-900">78</b>
