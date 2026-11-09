@@ -11,6 +11,8 @@ import { useAuth } from "@/lib/auth";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const MIN_PASSWORD = 8;
+const CODE_LENGTH = 6;
+const RESEND_WAIT_S = 60;
 
 const inputCls = (bad: boolean) =>
   `min-h-11 w-full rounded-xl border bg-white px-3 text-base text-slate-900 transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 sm:text-sm ${
@@ -18,9 +20,8 @@ const inputCls = (bad: boolean) =>
   }`;
 const textLink = `rounded font-semibold text-brand-700 hover:underline ${focusRing}`;
 
-/** Khung chung cho hai trang quên / đặt lại mật khẩu: nền lưới màu, một thẻ trắng ở giữa. */
-export function RecoveryShell({ icon: Icon, title, desc, children }: {
-  icon: LucideIcon; title: string; desc: string; children: React.ReactNode;
+function RecoveryShell({ icon: Icon, title, desc, children }: {
+  icon: LucideIcon; title: string; desc: React.ReactNode; children: React.ReactNode;
 }) {
   return (
     <main className="bg-sky-mesh flex flex-1 items-center justify-center px-4 py-10 sm:py-16">
@@ -29,7 +30,7 @@ export function RecoveryShell({ icon: Icon, title, desc, children }: {
           <Icon className="h-7 w-7" aria-hidden />
         </span>
         <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-brand-950">{title}</h1>
-        <p className="mb-6 mt-2 text-slate-600">{desc}</p>
+        <div className="mb-6 mt-2 text-slate-600">{desc}</div>
         {children}
       </section>
     </main>
@@ -46,13 +47,22 @@ function BackToLogin() {
   );
 }
 
+/** Quên mật khẩu: bước 1 nhập email, bước 2 nhập mã 6 số trong thư cùng mật khẩu mới. */
 export function ForgotPasswordForm() {
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  if (done) return <Done />;
+  if (sentTo) return <CodeStep email={sentTo} onBack={() => setSentTo(null)} onDone={() => setDone(true)} />;
+  return <EmailStep onSent={setSentTo} />;
+}
+
+function EmailStep({ onSent }: { onSent: (email: string) => void }) {
   const id = useId();
   const [email, setEmail] = useState("");
   const [touched, setTouched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sentTo, setSentTo] = useState<string | null>(null);
 
   const valid = EMAIL.test(email.trim());
   const emailError = touched && !valid ? "Email chưa đúng định dạng (vd: ban@gmail.com)." : null;
@@ -65,7 +75,7 @@ export function ForgotPasswordForm() {
     setLoading(true);
     try {
       await forgotPassword(email.trim());
-      setSentTo(email.trim());
+      onSent(email.trim());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
     } finally {
@@ -73,23 +83,8 @@ export function ForgotPasswordForm() {
     }
   }
 
-  if (sentTo) {
-    return (
-      <RecoveryShell icon={MailCheck} title="Hãy kiểm tra hộp thư" desc="Yêu cầu của bạn đã được ghi nhận.">
-        <div role="status" className="animate-fade-up space-y-3 rounded-2xl bg-brand-50 p-4 text-sm leading-relaxed text-slate-700 ring-1 ring-brand-100">
-          <p>
-            Nếu <b className="break-all text-slate-900">{sentTo}</b> đã đăng ký CVMatch, bạn sẽ nhận được email có liên kết đặt lại mật khẩu trong vài phút.
-          </p>
-          <p>Liên kết có hiệu lực 30 phút. Không thấy thư thì bạn xem thêm mục <b>Thư rác</b>.</p>
-        </div>
-        <Button variant="secondary" className="mt-4 w-full" onClick={() => setSentTo(null)}>Nhập email khác</Button>
-        <BackToLogin />
-      </RecoveryShell>
-    );
-  }
-
   return (
-    <RecoveryShell icon={KeyRound} title="Quên mật khẩu" desc="Nhập email bạn đã đăng ký, CVMatch sẽ gửi liên kết để đặt mật khẩu mới.">
+    <RecoveryShell icon={KeyRound} title="Quên mật khẩu" desc="Nhập email bạn đã đăng ký, CVMatch sẽ gửi mã xác nhận gồm 6 số.">
       <form onSubmit={submit} noValidate className="space-y-4">
         <div className="space-y-1">
           <label htmlFor={`${id}-email`} className="block text-sm font-medium text-slate-700">Email</label>
@@ -99,48 +94,47 @@ export function ForgotPasswordForm() {
           {emailError && <p id={`${id}-err`} className="text-sm text-danger-700">{emailError}</p>}
         </div>
         <ErrorAlert message={error} />
-        <Button type="submit" loading={loading} icon={Send} className="min-h-12 w-full text-base">Gửi liên kết đặt lại</Button>
+        <Button type="submit" loading={loading} icon={Send} className="min-h-12 w-full text-base">Gửi mã xác nhận</Button>
       </form>
       <BackToLogin />
     </RecoveryShell>
   );
 }
 
-export function ResetPasswordForm() {
+function CodeStep({ email, onBack, onDone }: { email: string; onBack: () => void; onDone: () => void }) {
   const id = useId();
-  const router = useRouter();
-  const { logout } = useAuth();
-  const [token, setToken] = useState<string | null>(null); // null = chưa đọc địa chỉ trang, "" = liên kết thiếu mã
+  const [code, setCode] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [show, setShow] = useState(false);
-  const [touched, setTouched] = useState({ next: false, confirm: false });
+  const [touched, setTouched] = useState({ code: false, next: false, confirm: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [wait, setWait] = useState(RESEND_WAIT_S);
+  const [resending, setResending] = useState(false);
+  const [resent, setResent] = useState(false);
 
   useEffect(() => {
-    // Mã nằm sau dấu # (không gửi tới máy chủ); đọc xong xoá khỏi thanh địa chỉ và lịch sử trình duyệt
-    const value = new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "";
-    if (value) window.history.replaceState(null, "", window.location.pathname);
-    // Effect có thể chạy lại (StrictMode, Next hiện lại trang đã ẩn) khi mã đã bị xoá khỏi địa chỉ → giữ mã đã đọc
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- window chỉ có ở trình duyệt
-    setToken((current) => current || value);
-  }, []);
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
 
+  const codeError = touched.code && code.length !== CODE_LENGTH ? `Mã gồm ${CODE_LENGTH} chữ số.` : null;
   const nextError = touched.next && next.length < MIN_PASSWORD ? `Mật khẩu cần ít nhất ${MIN_PASSWORD} ký tự.` : null;
   const confirmError = touched.confirm && confirm !== next ? "Hai lần nhập mật khẩu chưa khớp." : null;
-  const valid = next.length >= MIN_PASSWORD && confirm === next;
+  const valid = code.length === CODE_LENGTH && next.length >= MIN_PASSWORD && confirm === next;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setTouched({ next: true, confirm: true });
-    if (!valid || !token) return;
+    setTouched({ code: true, next: true, confirm: true });
+    if (!valid) return;
     setError(null);
+    setResent(false);
     setLoading(true);
     try {
-      await resetPassword(token, next);
-      setDone(true);
+      await resetPassword(email, code, next);
+      onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
     } finally {
@@ -148,35 +142,45 @@ export function ResetPasswordForm() {
     }
   }
 
-  async function goToLogin() {
-    // Trình duyệt này có thể đang đăng nhập bằng phiên vừa bị huỷ: xoá trạng thái cũ trước khi chuyển trang
-    await logout().catch(() => {});
-    router.push("/login");
-  }
-
-  if (done) {
-    return (
-      <RecoveryShell icon={CircleCheck} title="Đã đổi mật khẩu" desc="Mọi thiết bị đã được đăng xuất. Hãy đăng nhập lại bằng mật khẩu mới.">
-        <Button className="min-h-12 w-full text-base" onClick={goToLogin}>Đi tới đăng nhập</Button>
-      </RecoveryShell>
-    );
-  }
-
-  if (token === "") {
-    return (
-      <RecoveryShell icon={KeyRound} title="Liên kết không hợp lệ" desc="Liên kết này thiếu mã xác nhận. Hãy mở đúng liên kết trong email, hoặc yêu cầu liên kết mới.">
-        <Link href="/forgot-password"
-          className={`press bg-cta inline-flex min-h-12 w-full items-center justify-center rounded-full font-semibold text-brand-950 shadow-md hover:brightness-105 ${focusRing}`}>
-          Yêu cầu liên kết mới
-        </Link>
-      </RecoveryShell>
-    );
+  async function resend() {
+    setError(null);
+    setResent(false);
+    setResending(true);
+    try {
+      await forgotPassword(email);
+      setCode("");
+      setResent(true);
+      setWait(RESEND_WAIT_S);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
+    } finally {
+      setResending(false);
+    }
   }
 
   const type = show ? "text" : "password";
   return (
-    <RecoveryShell icon={KeyRound} title="Đặt mật khẩu mới" desc="Sau khi đổi, mọi thiết bị đang đăng nhập sẽ bị đăng xuất.">
+    <RecoveryShell icon={MailCheck} title="Nhập mã xác nhận"
+      desc={<>Nếu <b className="break-all text-slate-900">{email}</b> đã đăng ký CVMatch, mã 6 số sẽ tới trong vài phút. Mã có hiệu lực 10 phút. Không thấy thư thì bạn xem thêm mục <b>Thư rác</b>.</>}>
       <form onSubmit={submit} noValidate className="space-y-4">
+        <div className="space-y-1">
+          <label htmlFor={`${id}-code`} className="block text-sm font-medium text-slate-700">Mã xác nhận</label>
+          <input id={`${id}-code`} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={CODE_LENGTH} value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} onBlur={() => setTouched((t) => ({ ...t, code: true }))}
+            aria-invalid={!!codeError} aria-describedby={codeError ? `${id}-code-err` : undefined}
+            className={`${inputCls(!!codeError)} text-center text-2xl font-bold tracking-[0.5em] sm:text-2xl`} />
+          {codeError && <p id={`${id}-code-err`} className="text-sm text-danger-700">{codeError}</p>}
+          <p className="text-sm text-slate-600" aria-live="polite">
+            {resent ? "Đã gửi lại mã mới, mã cũ không còn dùng được. " : "Chưa nhận được mã? "}
+            {wait > 0 ? (
+              <span className="text-slate-500">Gửi lại sau {wait} giây</span>
+            ) : (
+              <button type="button" onClick={resend} disabled={resending} className={`inline-flex min-h-11 items-center disabled:opacity-50 ${textLink}`}>
+                {resending ? "Đang gửi…" : "Gửi lại mã"}
+              </button>
+            )}
+          </p>
+        </div>
         <div className="space-y-1">
           <label htmlFor={`${id}-new`} className="block text-sm font-medium text-slate-700">Mật khẩu mới</label>
           <div className="relative">
@@ -200,13 +204,27 @@ export function ResetPasswordForm() {
           {confirmError && <p id={`${id}-confirm-err`} className="text-sm text-danger-700">{confirmError}</p>}
         </div>
         <ErrorAlert message={error} />
-        {error && (
-          <p className="text-sm text-slate-600">
-            Liên kết đã hết hạn? <Link href="/forgot-password" className={textLink}>Yêu cầu liên kết mới</Link>
-          </p>
-        )}
-        <Button type="submit" loading={loading} disabled={token === null} icon={KeyRound} className="min-h-12 w-full text-base">Lưu mật khẩu mới</Button>
+        <Button type="submit" loading={loading} icon={KeyRound} className="min-h-12 w-full text-base">Lưu mật khẩu mới</Button>
       </form>
+      <Button variant="secondary" className="mt-3 w-full" onClick={onBack}>Nhập email khác</Button>
+      <BackToLogin />
+    </RecoveryShell>
+  );
+}
+
+function Done() {
+  const router = useRouter();
+  const { logout } = useAuth();
+
+  async function goToLogin() {
+    // Trình duyệt này có thể đang đăng nhập bằng phiên vừa bị huỷ: xoá trạng thái cũ trước khi chuyển trang
+    await logout().catch(() => {});
+    router.push("/login");
+  }
+
+  return (
+    <RecoveryShell icon={CircleCheck} title="Đã đổi mật khẩu" desc="Mọi thiết bị đã được đăng xuất. Hãy đăng nhập lại bằng mật khẩu mới.">
+      <Button className="min-h-12 w-full text-base" onClick={goToLogin}>Đi tới đăng nhập</Button>
     </RecoveryShell>
   );
 }

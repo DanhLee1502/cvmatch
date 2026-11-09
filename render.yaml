@@ -42,7 +42,7 @@ services:
         value: "20"
       - key: RATE_LIMIT_PER_DAY_USER
         value: "40"
-      # Quên mật khẩu: API key Brevo + địa chỉ gửi đã xác minh trong Brevo + địa chỉ trang web (để tạo liên kết trong email)
+      # Quên mật khẩu: API key Brevo + địa chỉ gửi đã xác minh trong Brevo + địa chỉ trang web (để lấy logo trong email)
       - key: BREVO_API_KEY
         sync: false
       - key: EMAIL_FROM

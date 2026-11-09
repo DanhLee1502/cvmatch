@@ -58,8 +58,8 @@ export const logout = () => request<void>("/api/auth/logout", { method: "POST" }
 export const changePassword = (currentPassword: string, newPassword: string) =>
   request<void>("/api/auth/password", json({ current_password: currentPassword, new_password: newPassword }));
 export const forgotPassword = (email: string) => request<{ ok: boolean }>("/api/auth/forgot-password", json({ email }));
-export const resetPassword = (token: string, newPassword: string) =>
-  request<void>("/api/auth/reset-password", json({ token, new_password: newPassword }));
+export const resetPassword = (email: string, code: string, newPassword: string) =>
+  request<void>("/api/auth/reset-password", json({ email, code, new_password: newPassword }));
 export const deleteAccount = () => request<void>("/api/auth/me", { method: "DELETE" });
 
 export const listHistory = (limit = 20, offset = 0) =>

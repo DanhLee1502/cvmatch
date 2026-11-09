@@ -1,6 +1,7 @@
 """Đăng ký, đăng nhập, phiên đăng nhập. Mã phiên gốc chỉ nằm trong cookie; CSDL lưu bản băm SHA-256."""
 
 import hashlib
+import hmac
 import re
 import secrets
 import sqlite3
@@ -12,6 +13,7 @@ from app.db.database import db
 from app.services.accounts.passwords import DUMMY_HASH, hash_password, verify_password
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_CODE = re.compile(r"[0-9]{6}")
 MIN_PASSWORD = 8
 MAX_PASSWORD = 128
 
@@ -60,41 +62,60 @@ def change_password(user: User, current_password: str, new_password: str, keep_t
         conn.execute("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?", (user.id, keep))
 
 
-def create_password_reset(email: str) -> tuple[User, str] | None:
-    """Tạo mã đặt lại mật khẩu (thay mã cũ). Trả về (người dùng, mã gốc), hoặc None nếu email chưa đăng ký."""
+def _hash_code(user_id: int, code: str) -> str:
+    return hmac.new(settings.usage_ip_salt.encode(), f"{user_id}:{code}".encode(), hashlib.sha256).hexdigest()
+
+
+def create_password_reset_code(email: str) -> tuple[User, str] | None:
+    """Tạo mã 6 số (thay mã cũ). Trả về (người dùng, mã gốc), hoặc None nếu email chưa đăng ký."""
     now = time.time()
     with db() as conn:
         row = conn.execute("SELECT * FROM users WHERE email = ?", (normalize_email(email),)).fetchone()
         if row is None:
             return None
-        token = secrets.token_urlsafe(32)
-        conn.execute("DELETE FROM password_resets WHERE user_id = ? OR expires_at < ?", (row["id"], now))
-        conn.execute("INSERT INTO password_resets(token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-                     (_hash_token(token), row["id"], now, now + settings.password_reset_ttl_min * 60))
-    return _user(row), token
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        conn.execute("DELETE FROM password_reset_codes WHERE user_id = ? OR expires_at < ?", (row["id"], now))
+        conn.execute("INSERT INTO password_reset_codes(user_id, code_hash, attempts, created_at, expires_at) VALUES (?, ?, 0, ?, ?)",
+                     (row["id"], _hash_code(row["id"], code), now, now + settings.password_reset_ttl_min * 60))
+    return _user(row), code
 
 
-def reset_password(token: str, new_password: str) -> None:
-    """Đặt mật khẩu mới bằng mã trong email, rồi đăng xuất mọi thiết bị. Mã chỉ dùng được một lần."""
-    invalid = AuthError("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới.")
-    if not token or len(token) > 200:
+def reset_password_with_code(email: str, code: str, new_password: str) -> None:
+    """Đặt mật khẩu mới bằng mã trong email, rồi đăng xuất mọi thiết bị. Sai mã → AuthError 401 (như nhau cho mọi trường hợp)."""
+    email = normalize_email(email)
+    _check_password(new_password, email)  # kiểm tra trước: mật khẩu yếu không làm mất lượt nhập mã
+    invalid = AuthError("Mã xác nhận không đúng hoặc đã hết hạn. Hãy kiểm tra lại hoặc gửi mã mới.", 401)
+    code = code.strip()
+    if not _CODE.fullmatch(code):
         raise invalid
-    token_hash, now = _hash_token(token), time.time()
+    now = time.time()
+    # Không raise trong khối with: lỗi sẽ huỷ giao dịch và làm mất lượt thử vừa ghi
     with db() as conn:
         row = conn.execute(
-            "SELECT u.id, u.email FROM password_resets r JOIN users u ON u.id = r.user_id "
-            "WHERE r.token_hash = ? AND r.expires_at > ?", (token_hash, now)).fetchone()
-    if row is None:
+            "SELECT c.user_id, c.code_hash FROM password_reset_codes c JOIN users u ON u.id = c.user_id "
+            "WHERE u.email = ? AND c.expires_at > ?", (email, now)).fetchone()
+        matched = False
+        if row is not None:
+            # Ghi lượt thử trước khi so mã: nhiều request song song cũng không vượt được giới hạn
+            reserved = conn.execute(
+                "UPDATE password_reset_codes SET attempts = attempts + 1 WHERE user_id = ? AND attempts < ? AND expires_at > ?",
+                (row["user_id"], settings.password_reset_max_attempts, now)).rowcount == 1
+            if reserved:
+                matched = hmac.compare_digest(row["code_hash"], _hash_code(row["user_id"], code))
+            else:
+                conn.execute("DELETE FROM password_reset_codes WHERE user_id = ?", (row["user_id"],))
+    if not matched:
         raise invalid
-    _check_password(new_password, row["email"])  # kiểm tra trước khi tiêu mã: nhập mật khẩu yếu thì vẫn thử lại được
     pw_hash = hash_password(new_password)
     with db() as conn:
-        # DELETE có điều kiện là bước giữ chỗ: hai request cùng mã thì chỉ một request xoá được
-        if conn.execute("DELETE FROM password_resets WHERE token_hash = ? AND expires_at > ?", (token_hash, now)).rowcount != 1:
-            raise invalid
-        conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (pw_hash, row["id"]))
-        conn.execute("DELETE FROM sessions WHERE user_id = ?", (row["id"],))
-        conn.execute("DELETE FROM password_resets WHERE user_id = ?", (row["id"],))
+        # DELETE có điều kiện: hai request cùng mã thì chỉ một request dùng được
+        consumed = conn.execute("DELETE FROM password_reset_codes WHERE user_id = ? AND code_hash = ?",
+                                (row["user_id"], row["code_hash"])).rowcount == 1
+        if consumed:
+            conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (pw_hash, row["user_id"]))
+            conn.execute("DELETE FROM sessions WHERE user_id = ?", (row["user_id"],))
+    if not consumed:
+        raise invalid
 
 
 def register(email: str, password: str, name: str = "") -> User:
@@ -163,7 +184,7 @@ def delete_account(user_id: int) -> None:
     (CSDL trên mạng như Turso không chắc bật khoá ngoại)."""
     with db() as conn:
         conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
-        conn.execute("DELETE FROM password_resets WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM password_reset_codes WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM analyses WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM consents WHERE subject = ?", (f"user:{user_id}",))
         conn.execute("DELETE FROM users WHERE id = ?", (user_id,))

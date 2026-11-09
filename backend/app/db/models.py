@@ -21,14 +21,15 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 
--- Quên mật khẩu: chỉ lưu SHA-256 của mã, mã gốc chỉ nằm trong email. Mỗi tài khoản có tối đa một mã còn hiệu lực.
-CREATE TABLE IF NOT EXISTS password_resets (
-    token_hash TEXT PRIMARY KEY,
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+-- Quên mật khẩu: mỗi tài khoản có tối đa một mã còn hiệu lực. Chỉ lưu HMAC của mã (mã 6 số băm thường dò ngược được ngay).
+DROP TABLE IF EXISTS password_resets;
+CREATE TABLE IF NOT EXISTS password_reset_codes (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    code_hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
     created_at REAL NOT NULL,
     expires_at REAL NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_password_resets_user ON password_resets(user_id);
 
 CREATE TABLE IF NOT EXISTS analyses (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

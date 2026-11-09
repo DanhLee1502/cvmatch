@@ -92,12 +92,13 @@ class Settings(BaseSettings):
     history_max_per_user: int = 200       # giữ tối đa bấy nhiêu lần phân tích gần nhất
 
     # Quên mật khẩu — email gửi qua API HTTPS của Brevo (Render miễn phí chặn cổng SMTP).
-    # email_from phải là địa chỉ đã xác minh trong Brevo; public_app_url để tạo liên kết (không lấy từ header Host).
+    # email_from phải là địa chỉ đã xác minh trong Brevo; public_app_url để lấy ảnh logo trong email.
     brevo_api_key: str = ""
     email_from: str = ""
     email_from_name: str = "CVMatch"
     public_app_url: str = "http://localhost:3000"
-    password_reset_ttl_min: int = 30
+    password_reset_ttl_min: int = 10
+    password_reset_max_attempts: int = 5     # nhập sai bấy nhiêu lần thì mã bị huỷ
     password_reset_per_hour_ip: int = 10     # số lần yêu cầu mỗi giờ / IP
     password_reset_per_hour_email: int = 3   # số email tối đa mỗi giờ / địa chỉ (chống dùng web để spam hộp thư người khác)
 
@@ -132,5 +133,5 @@ def check_production() -> list[str]:
     if not (settings.brevo_api_key and settings.email_from):
         warnings.append("Chưa có BREVO_API_KEY / EMAIL_FROM — chức năng quên mật khẩu sẽ báo chưa bật.")
     elif "localhost" in settings.public_app_url:
-        warnings.append("PUBLIC_APP_URL vẫn là localhost — liên kết đặt lại mật khẩu trong email sẽ không mở được.")
+        warnings.append("PUBLIC_APP_URL vẫn là localhost — logo trong email sẽ không hiện được.")
     return warnings

@@ -1,4 +1,4 @@
-"""Quên mật khẩu: không lộ email đã đăng ký, mã dùng một lần, hết hạn, giới hạn số lần gửi."""
+"""Quên mật khẩu bằng mã 6 số: không lộ email đã đăng ký, mã dùng một lần, hết hạn, giới hạn nhập sai và số thư."""
 
 import sqlite3
 import time
@@ -19,7 +19,7 @@ EMAIL = "a@example.com"
 @pytest.fixture
 def sent(monkeypatch):
     mails: list[tuple[str, str]] = []
-    monkeypatch.setattr(mailer, "send_password_reset", lambda to, link: mails.append((to, link)))
+    monkeypatch.setattr(mailer, "send_password_reset_code", lambda to, code: mails.append((to, code)))
     return mails
 
 
@@ -33,13 +33,12 @@ def forgot(email=EMAIL):
     return TestClient(app).post("/api/auth/forgot-password", json={"email": email})
 
 
-def reset(token, password=NEW):
-    return TestClient(app).post("/api/auth/reset-password", json={"token": token, "new_password": password})
+def reset(code, password=NEW, email=EMAIL):
+    return TestClient(app).post("/api/auth/reset-password", json={"email": email, "code": code, "new_password": password})
 
 
-def token_of(link: str) -> str:
-    assert "#token=" in link  # nằm sau dấu #: không đi vào log máy chủ và header Referer
-    return link.split("#token=")[1]
+def wrong(code: str) -> str:
+    return f"{(int(code) + 1) % 1_000_000:06d}"
 
 
 def can_login(password: str) -> bool:
@@ -52,60 +51,109 @@ def test_unknown_and_known_email_get_same_response(sent):
     assert known.status_code == unknown.status_code == 202
     assert known.json() == unknown.json()
     assert [to for to, _ in sent] == [EMAIL]
+    assert len(sent[0][1]) == 6 and sent[0][1].isdigit()
 
 
 def test_reset_changes_password_and_logs_out_all_devices(sent):
     device = register()
     forgot(" A@Example.com ")  # email được chuẩn hoá như lúc đăng nhập
-    assert reset(token_of(sent[0][1])).status_code == 204
+    assert reset(sent[0][1], email=" A@example.COM ").status_code == 204
     assert not can_login(PW)
     assert can_login(NEW)
     assert device.get("/api/auth/me").json() is None
 
 
-def test_token_is_single_use_and_stored_hashed(sent):
+def test_code_is_single_use_and_not_stored_plain(sent):
     register()
     forgot()
-    token = token_of(sent[0][1])
+    code = sent[0][1]
     with sqlite3.connect(settings.app_db_path) as db:
-        stored = db.execute("SELECT token_hash FROM password_resets").fetchone()[0]
-    assert stored != token and token not in stored
-    assert reset(token).status_code == 204
-    again = reset(token, "mat-khau-khac-dai-3")
+        stored = db.execute("SELECT code_hash FROM password_reset_codes").fetchone()[0]
+    assert code not in stored and len(stored) == 64
+    assert reset(code).status_code == 204
+    again = reset(code, "mat-khau-khac-dai-3")
     assert again.status_code == 400 and "hết hạn" in again.json()["detail"]
     assert can_login(NEW)
 
 
-def test_expired_token_rejected(sent):
+def test_code_only_works_for_its_own_account(sent):
+    register()
+    register("b@example.com")
+    forgot()
+    assert reset(sent[0][1], email="b@example.com").status_code == 400
+    assert can_login(PW)
+
+
+def test_expired_code_rejected(sent):
     register()
     forgot()
     with sqlite3.connect(settings.app_db_path) as db:
-        db.execute("UPDATE password_resets SET expires_at = ?", (time.time() - 1,))
-    assert reset(token_of(sent[0][1])).status_code == 400
+        db.execute("UPDATE password_reset_codes SET expires_at = ?", (time.time() - 1,))
+    assert reset(sent[0][1]).status_code == 400
     assert can_login(PW)
 
 
-def test_new_request_invalidates_previous_link(sent):
+def test_new_request_invalidates_previous_code(sent, monkeypatch):
     register()
     forgot()
     forgot()
-    assert reset(token_of(sent[0][1])).status_code == 400
-    assert reset(token_of(sent[1][1])).status_code == 204
+    first, second = sent[0][1], sent[1][1]
+    if first != second:  # xác suất 1/1.000.000 hai mã trùng nhau
+        assert reset(first).status_code == 400
+    assert reset(second).status_code == 204
 
 
-def test_weak_password_does_not_burn_token(sent):
+def test_too_many_wrong_codes_kill_the_code(sent, monkeypatch):
+    monkeypatch.setattr(settings, "password_reset_max_attempts", 3)
     register()
     forgot()
-    token = token_of(sent[0][1])
-    assert reset(token, "ngan").status_code == 400
-    assert reset(token).status_code == 204
-
-
-@pytest.mark.parametrize("token", ["", "sai", "x" * 150])
-def test_invalid_token_rejected(sent, token):
-    register()
-    assert reset(token).status_code == 400
+    code = sent[0][1]
+    assert [reset(wrong(code)).status_code for _ in range(3)] == [400] * 3
+    assert reset(code).status_code == 400   # đúng mã nhưng đã hết lượt
     assert can_login(PW)
+    with sqlite3.connect(settings.app_db_path) as db:
+        assert db.execute("SELECT COUNT(*) FROM password_reset_codes").fetchone()[0] == 0
+
+
+def test_wrong_attempts_persist(sent):
+    register()
+    forgot()
+    reset(wrong(sent[0][1]))
+    with sqlite3.connect(settings.app_db_path) as db:
+        assert db.execute("SELECT attempts FROM password_reset_codes").fetchone()[0] == 1
+
+
+def test_weak_password_does_not_use_an_attempt(sent):
+    register()
+    forgot()
+    code = sent[0][1]
+    r = reset(code, "ngan")
+    assert r.status_code == 400 and "Mật khẩu" in r.json()["detail"]
+    with sqlite3.connect(settings.app_db_path) as db:
+        assert db.execute("SELECT attempts FROM password_reset_codes").fetchone()[0] == 0
+    assert reset(code).status_code == 204
+
+
+@pytest.mark.parametrize("code", ["", "12345", "abcdef", "1234567"])
+def test_malformed_code_rejected(sent, code):
+    register()
+    forgot()
+    assert reset(code).status_code == 400
+    assert can_login(PW)
+
+
+def test_unknown_email_and_wrong_code_look_the_same(sent):
+    register()
+    forgot()
+    a = reset(wrong(sent[0][1]))
+    b = reset("123456", email="khong-ton-tai@example.com")
+    assert a.status_code == b.status_code == 400 and a.json() == b.json()
+
+
+def test_failed_codes_limited_per_ip_across_accounts(sent, monkeypatch):
+    monkeypatch.setattr(settings, "login_max_failures", 3)
+    codes = [reset("123456", email=f"u{i}@example.com").status_code for i in range(4)]
+    assert codes == [400, 400, 400, 429]
 
 
 def test_per_email_limit_is_silent(sent, monkeypatch):
@@ -122,9 +170,9 @@ def test_per_ip_limit(sent, monkeypatch):
 
 
 def test_mail_failure_keeps_same_response(monkeypatch):
-    def boom(to, link):
+    def boom(to, code):
         raise httpx.ConnectError("mail down")
-    monkeypatch.setattr(mailer, "send_password_reset", boom)
+    monkeypatch.setattr(mailer, "send_password_reset_code", boom)
     register()
     assert forgot().status_code == 202
 
@@ -136,19 +184,12 @@ def test_production_without_mail_config_says_unavailable(sent, monkeypatch):
     assert r.status_code == 503 and sent == []
 
 
-def test_delete_account_removes_reset_tokens(sent):
+def test_delete_account_removes_codes(sent):
     c = register()
     forgot()
     assert c.delete("/api/auth/me").status_code == 204
     with sqlite3.connect(settings.app_db_path) as db:
-        assert db.execute("SELECT COUNT(*) FROM password_resets").fetchone()[0] == 0
-
-
-def test_link_uses_configured_site_not_request_host(sent, monkeypatch):
-    monkeypatch.setattr(settings, "public_app_url", "https://cvmatch.example/")
-    register()
-    TestClient(app).post("/api/auth/forgot-password", json={"email": EMAIL}, headers={"Host": "evil.example"})
-    assert sent[0][1].startswith("https://cvmatch.example/reset-password#token=")
+        assert db.execute("SELECT COUNT(*) FROM password_reset_codes").fetchone()[0] == 0
 
 
 def test_brevo_request_format(monkeypatch):
@@ -162,12 +203,13 @@ def test_brevo_request_format(monkeypatch):
     monkeypatch.setattr(settings, "brevo_api_key", "khoa-thu")
     monkeypatch.setattr(settings, "email_from", "gui@example.com")
     monkeypatch.setattr(settings, "public_app_url", "https://site/")
-    mailer.send_password_reset(EMAIL, "https://site/reset-password#token=abc")
+    mailer.send_password_reset_code(EMAIL, "042917")
     url, headers, body = calls[0]
     assert 'src="https://site/apple-icon.png"' in body["htmlContent"] and 'alt="CVMatch"' in body["htmlContent"]
     assert url == mailer.BREVO_URL and headers["api-key"] == "khoa-thu"
     assert body["to"] == [{"email": EMAIL}] and body["sender"]["email"] == "gui@example.com"
-    assert "#token=abc" in body["htmlContent"] and "#token=abc" in body["textContent"]
+    assert "042917" in body["htmlContent"] and "042917" in body["textContent"]
+    assert "042917" not in body["subject"]  # không lộ mã trên thông báo màn hình khoá
 
 
 def test_brevo_error_raises(monkeypatch):
@@ -175,4 +217,4 @@ def test_brevo_error_raises(monkeypatch):
     monkeypatch.setattr(settings, "brevo_api_key", "khoa-sai")
     monkeypatch.setattr(settings, "email_from", "gui@example.com")
     with pytest.raises(httpx.HTTPStatusError):
-        mailer.send_password_reset(EMAIL, "https://site/x")
+        mailer.send_password_reset_code(EMAIL, "123456")

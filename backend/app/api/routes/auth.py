@@ -39,7 +39,8 @@ class ForgotPasswordRequest(BaseModel):
 
 
 class ResetPasswordRequest(BaseModel):
-    token: str = Field(..., max_length=300)
+    email: str = Field(..., max_length=254)
+    code: str = Field(..., max_length=12)
     new_password: str = Field(..., max_length=auth.MAX_PASSWORD)
 
 
@@ -141,11 +142,11 @@ def _send_reset_email(email: str) -> None:
         if sent >= settings.password_reset_per_hour_email:
             return
         store.record_request(key, "password_reset_mail", 1)
-        created = auth.create_password_reset(email)
+        created = auth.create_password_reset_code(email)
         if created is None:
             return
-        user, token = created
-        mailer.send_password_reset(user.email, f"{settings.public_app_url.rstrip('/')}/reset-password#token={token}")
+        user, code = created
+        mailer.send_password_reset_code(user.email, code)
     except Exception:
         log.exception("Không gửi được email đặt lại mật khẩu")
 
@@ -167,11 +168,20 @@ def forgot_password(body: ForgotPasswordRequest, request: Request, background: B
 
 
 @router.post("/reset-password", status_code=204)
-def reset_password(body: ResetPasswordRequest, response: Response) -> Response:
-    """Đặt mật khẩu mới bằng mã trong email. Mọi thiết bị bị đăng xuất, người dùng đăng nhập lại bằng mật khẩu mới."""
+def reset_password(body: ResetPasswordRequest, request: Request, response: Response) -> Response:
+    """Đặt mật khẩu mới bằng mã trong email. Nhập sai mã tính theo IP để không dò mã qua nhiều email được."""
+    key = "pwreset-fail:" + store.hash_ip(client_ip(request))
+    failures, oldest = store.used_since(key, time.time() - LOGIN_WINDOW_S)
+    if failures >= settings.login_max_failures:
+        wait = max(60, int((oldest or time.time()) + LOGIN_WINDOW_S - time.time()))
+        raise HTTPException(429, f"Nhập sai mã quá nhiều lần. Vui lòng thử lại sau {max(1, wait // 60)} phút.",
+                            headers={"Retry-After": str(wait)})
     try:
-        auth.reset_password(body.token, body.new_password)
+        auth.reset_password_with_code(body.email, body.code, body.new_password)
     except AuthError as e:
+        if e.status_code == 401:
+            store.record_request(key, "password_reset_fail", 1)
+            raise HTTPException(400, e.message) from e
         raise HTTPException(e.status_code, e.message) from e
     clear_session_cookie(response)
     response.status_code = 204
