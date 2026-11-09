@@ -7,12 +7,33 @@ import {
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { useHydrated } from "@/lib/hydration";
+
 /** Phần chức năng trang chủ: cuộn tới chức năng nào thì màn hình minh hoạ (dính bên trái) đổi theo.
- *  Trên điện thoại không dính: mỗi chức năng kèm minh hoạ ngay bên dưới. */
+ *  Trên điện thoại không dính: mỗi chức năng trượt vào khi cuộn tới, kèm minh hoạ ngay bên dưới. */
 
 type Feature = { icon: LucideIcon; title: string; desc: string; points: string[]; href: string; cta: string; preview: () => React.ReactNode };
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-800";
+
+/** Báo khi phần tử cuộn vào màn hình (một lần). Chỉ ẩn sau khi JS đã chạy, tránh nội dung biến mất nếu JS lỗi. */
+function useReveal<T extends Element>() {
+  const ref = useRef<T>(null);
+  const hydrated = useHydrated();
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setShown(true); io.disconnect(); }
+    }, { rootMargin: "0px 0px -12% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return { ref, hidden: hydrated && !shown };
+}
 
 /* ---------- Màn hình minh hoạ (dữ liệu mẫu, chỉ để trang trí) ---------- */
 
@@ -37,17 +58,17 @@ function ScorePreview() {
         <span className="relative grid h-20 w-20 shrink-0 place-items-center">
           <svg width="80" height="80" viewBox="0 0 80 80" className="absolute inset-0">
             <circle cx="40" cy="40" r={r} fill="none" className="stroke-brand-100" strokeWidth="8" />
-            <circle cx="40" cy="40" r={r} fill="none" className="stroke-brand-600" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * 0.78} ${c}`} transform="rotate(-90 40 40)" />
+            <circle cx="40" cy="40" r={r} fill="none" className="ring-fill stroke-brand-600" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * 0.78} ${c}`} transform="rotate(-90 40 40)" style={{ "--off": c * 0.78 } as React.CSSProperties} />
           </svg>
           <b className="text-2xl font-extrabold text-brand-900">78</b>
         </span>
         <span><b className="block text-lg text-brand-700">Khá phù hợp</b><span className="text-sm text-slate-600">Data Analyst Intern</span></span>
       </div>
       <ul className="mt-5 space-y-2.5">
-        {rows.map(([k, v]) => (
+        {rows.map(([k, v], i) => (
           <li key={k}>
             <div className="flex justify-between text-xs font-medium text-slate-600"><span>{k}</span><span>{v}</span></div>
-            <div className="mt-1 h-2 rounded-full bg-slate-100"><div className={`h-2 rounded-full ${v >= 80 ? "bg-success-600" : v >= 65 ? "bg-brand-600" : "bg-warning-300"}`} style={{ width: `${v}%` }} /></div>
+            <div className="mt-1 h-2 rounded-full bg-slate-100"><div className={`bar-fill h-2 rounded-full ${v >= 80 ? "bg-success-600" : v >= 65 ? "bg-brand-600" : "bg-warning-300"}`} style={{ width: `${v}%`, transitionDelay: `${200 + i * 90}ms` }} /></div>
           </li>
         ))}
       </ul>
@@ -163,6 +184,29 @@ const FEATURES: Feature[] = [
   { icon: BriefcaseBusiness, title: "Cho nhà tuyển dụng", desc: "Xếp hạng tới 30 CV cho một JD. Họ tên, SĐT, giới tính… được ẩn trước khi chấm để giảm thiên kiến.", points: ["Tải nhiều file cùng lúc", "Chỉ để tham khảo, không loại tự động"], href: "/recruiter", cta: "Xếp hạng CV", preview: RankPreview },
 ];
 
+/** Thẻ một chức năng: trên điện thoại trượt lên khi cuộn tới, trên máy tính sáng lên khi đang xem. */
+function FeatureCard({ on, children }: { on: boolean; children: React.ReactNode }) {
+  const { ref, hidden } = useReveal<HTMLDivElement>();
+  return (
+    <div ref={ref} className={`w-full rounded-[28px] border p-6 transition duration-700 ease-[var(--ease-out-soft)] sm:p-8 lg:rounded-[36px] lg:p-12 ${
+      hidden ? "max-lg:translate-y-14 max-lg:scale-95 max-lg:opacity-0" : ""} ${
+      on ? "border-white/40 bg-white/15 shadow-2xl shadow-brand-950/30 backdrop-blur" : "border-white/10 bg-white/5 lg:opacity-75"}`}>
+      {children}
+    </div>
+  );
+}
+
+/** Minh hoạ nằm trong thẻ (màn hình nhỏ): chạy hiệu ứng khi chính nó cuộn tới. */
+function InlinePreview({ preview: Preview }: { preview: Feature["preview"] }) {
+  const { ref, hidden } = useReveal<HTMLDivElement>();
+  return (
+    <div ref={ref} data-show={!hidden} aria-hidden
+      className={`preview-stagger mt-6 transition duration-700 ease-[var(--ease-out-soft)] lg:hidden ${hidden ? "translate-y-10 scale-95 opacity-0" : ""}`}>
+      <Preview />
+    </div>
+  );
+}
+
 export function FeatureScroller() {
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLLIElement | null)[]>([]);
@@ -201,8 +245,8 @@ export function FeatureScroller() {
           <div className="sticky top-[calc(50vh-21rem)] 2xl:top-[calc(50vh-24rem)]">
             <div className="relative h-[38rem] 2xl:h-[44rem]" aria-hidden>
               {FEATURES.map((f, i) => (
-                <div key={f.title}
-                  className={`absolute inset-x-0 top-1/2 [zoom:1.3] 2xl:[zoom:1.45] transition duration-500 ease-out ${
+                <div key={f.title} data-show={i === active}
+                  className={`preview-stagger absolute inset-x-0 top-1/2 [zoom:1.3] 2xl:[zoom:1.45] transition duration-500 ease-out ${
                     i === active ? "-translate-y-1/2 scale-100 opacity-100" : i < active ? "-translate-y-[60%] scale-95 opacity-0" : "-translate-y-[40%] scale-95 opacity-0"
                   }`}>
                   <f.preview />
@@ -231,10 +275,9 @@ export function FeatureScroller() {
             return (
               <li key={f.title} data-i={i} ref={(el) => { refs.current[i] = el; }}
                 className="lg:flex lg:min-h-[85vh] lg:items-center">
-                <div className={`w-full rounded-[28px] border p-6 transition duration-500 sm:p-8 lg:rounded-[36px] lg:p-12 ${
-                  on ? "border-white/40 bg-white/15 shadow-2xl shadow-brand-950/30 backdrop-blur" : "border-white/10 bg-white/5 lg:opacity-75"}`}>
+                <FeatureCard on={on}>
                   <div className="flex items-center gap-4 lg:gap-6">
-                    <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl transition duration-500 ease-[var(--ease-spring)] lg:h-20 lg:w-20 lg:rounded-3xl ${on ? "lg:scale-110 lg:-rotate-6" : ""} ${on ? "bg-white text-brand-700" : "bg-white/15 text-white"}`}>
+                    <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl transition duration-500 ease-[var(--ease-spring)] lg:h-20 lg:w-20 lg:rounded-3xl ${on ? "scale-110 -rotate-6" : ""} ${on ? "bg-white text-brand-700" : "bg-white/15 text-white"}`}>
                       <f.icon className="h-7 w-7 lg:h-10 lg:w-10" aria-hidden />
                     </span>
                     <span className="text-5xl font-black text-white/25 lg:text-8xl" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
@@ -251,8 +294,8 @@ export function FeatureScroller() {
                     {f.cta} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 lg:h-6 lg:w-6" aria-hidden />
                   </Link>
                   {/* Minh hoạ ngay dưới mỗi chức năng trên màn hình nhỏ */}
-                  <div className="mt-6 lg:hidden" aria-hidden><f.preview /></div>
-                </div>
+                  <InlinePreview preview={f.preview} />
+                </FeatureCard>
               </li>
             );
           })}

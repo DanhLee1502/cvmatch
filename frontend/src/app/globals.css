@@ -175,6 +175,33 @@ body:has(main[data-home]) .site-header-fallback {
   background-repeat: no-repeat;
 }
 
+/* Minh hoạ ở phần chức năng trang chủ: data-show="true" thì các dòng hiện lần lượt, thanh điểm và vòng điểm chạy lên */
+.preview-stagger :is(li, p) {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.5s var(--ease-out-soft), transform 0.5s var(--ease-out-soft);
+}
+.preview-stagger[data-show="true"] :is(li, p) {
+  opacity: 1;
+  transform: none;
+}
+.preview-stagger[data-show="true"] :is(li, p):nth-child(2) { transition-delay: 0.1s; }
+.preview-stagger[data-show="true"] :is(li, p):nth-child(3) { transition-delay: 0.2s; }
+.preview-stagger[data-show="true"] :is(li, p):nth-child(4) { transition-delay: 0.3s; }
+.preview-stagger[data-show="true"] :is(li, p):nth-child(5) { transition-delay: 0.4s; }
+.preview-stagger[data-show="true"] :is(li, p):nth-child(6) { transition-delay: 0.5s; }
+.preview-stagger .bar-fill {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.9s var(--ease-out-soft);
+}
+.preview-stagger[data-show="true"] .bar-fill { transform: none; }
+.preview-stagger .ring-fill {
+  stroke-dashoffset: var(--off);
+  transition: stroke-dashoffset 1s var(--ease-out-soft);
+}
+.preview-stagger[data-show="true"] .ring-fill { stroke-dashoffset: 0; }
+
 /* Tôn trọng người dùng bật "giảm chuyển động" */
 @media (prefers-reduced-motion: reduce) {
   *,

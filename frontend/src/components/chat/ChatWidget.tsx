@@ -132,7 +132,7 @@ export function ChatWidget() {
     <>
       {!open && (
         <button ref={launcherRef} type="button" onClick={() => setOpen(true)} aria-label="Mở trợ lý CVMatch" aria-haspopup="dialog"
-          className={`press group animate-launcher-in fixed bottom-4 right-4 z-50 flex h-14 items-center gap-2 rounded-full bg-cta pl-4 pr-5 font-semibold text-brand-950 shadow-lg shadow-brand-500/30 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-500/40 hover:brightness-105 sm:bottom-6 sm:right-6 ${focusRing}`}>
+          className={`press group animate-launcher-in fixed bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center gap-2 rounded-full bg-cta font-semibold text-brand-950 shadow-lg shadow-brand-500/30 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-500/40 hover:brightness-105 sm:bottom-6 sm:right-6 sm:w-auto sm:pl-4 sm:pr-5 ${focusRing}`}>
           <span aria-hidden className="animate-ping-soft pointer-events-none absolute inset-0 rounded-full bg-brand-400" />
           <MessageCircle className="relative h-6 w-6 transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-12 group-hover:scale-110" aria-hidden />
           <span className="relative hidden sm:inline">Hỏi trợ lý</span>
