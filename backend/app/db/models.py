@@ -93,6 +93,23 @@ CREATE TABLE IF NOT EXISTS saved_cvs (
 );
 CREATE INDEX IF NOT EXISTS idx_saved_cvs_user ON saved_cvs(user_id, updated_at DESC);
 
+-- Theo dõi đơn ứng tuyển do người dùng tự ghi (không tự lấy tin từ trang tuyển dụng)
+CREATE TABLE IF NOT EXISTS applications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    company TEXT NOT NULL DEFAULT '',
+    position TEXT NOT NULL,
+    job_url TEXT,
+    status TEXT NOT NULL DEFAULT 'applied',
+    applied_on TEXT,                       -- YYYY-MM-DD
+    notes TEXT NOT NULL DEFAULT '',
+    analysis_id INTEGER,                   -- lần phân tích liên quan (của chính người dùng), nếu có
+    score REAL,
+    created_at REAL NOT NULL,
+    updated_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_applications_user ON applications(user_id, updated_at DESC);
+
 -- Ghi nhận sự đồng ý (Luật Bảo vệ dữ liệu cá nhân): ai (tài khoản hoặc IP đã băm), đồng ý gì, phiên bản điều khoản,
 -- thời điểm đồng ý lần đầu. kind: register (khi đăng ký) | submit_cv (trước khi gửi CV/câu hỏi tới AI).
 CREATE TABLE IF NOT EXISTS consents (

@@ -91,3 +91,30 @@ export const compact = (n: number) =>
 
 export const fmtDate = (unix: number) =>
   new Date(unix * 1000).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+// Theo dõi đơn ứng tuyển — khớp với backend/app/api/routes/applications.py
+export type ApplicationStatus = "saved" | "applied" | "interview" | "offer" | "rejected";
+
+export const APPLICATION_STATUS: Record<ApplicationStatus, { label: string; cls: string }> = {
+  saved: { label: "Định nộp", cls: "bg-slate-100 text-slate-700 ring-slate-200" },
+  applied: { label: "Đã nộp", cls: "bg-brand-50 text-brand-800 ring-brand-200" },
+  interview: { label: "Phỏng vấn", cls: "bg-warning-50 text-warning-800 ring-warning-200" },
+  offer: { label: "Nhận offer", cls: "bg-success-50 text-success-700 ring-success-200" },
+  rejected: { label: "Không đạt", cls: "bg-danger-50 text-danger-700 ring-danger-200" },
+};
+
+export interface JobApplication {
+  id: number;
+  company: string;
+  position: string;
+  job_url: string | null;
+  status: ApplicationStatus;
+  applied_on: string | null; // YYYY-MM-DD
+  notes: string;
+  analysis_id: number | null;
+  score: number | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export type JobApplicationInput = Partial<Omit<JobApplication, "id" | "created_at" | "updated_at">> & { position: string };

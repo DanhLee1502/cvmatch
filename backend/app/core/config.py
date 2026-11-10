@@ -101,6 +101,7 @@ class Settings(BaseSettings):
     tts_per_minute: int = 30              # đọc câu hỏi / phút (tải trước tối đa 10 câu + đọc lại)
     history_max_per_user: int = 200       # giữ tối đa bấy nhiêu lần phân tích gần nhất
     saved_cvs_max_per_user: int = 10      # số CV tối đa người dùng lưu vào tài khoản để dùng lại
+    applications_max_per_user: int = 300  # số đơn ứng tuyển tối đa mỗi tài khoản
 
     # Quên mật khẩu — email gửi qua API HTTPS của Brevo (Render miễn phí chặn cổng SMTP).
     # email_from phải là địa chỉ đã xác minh trong Brevo; public_app_url để lấy ảnh logo trong email.

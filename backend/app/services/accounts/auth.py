@@ -377,6 +377,7 @@ def delete_account(user_id: int) -> None:
         conn.execute("DELETE FROM user_avatars WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM analyses WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM saved_cvs WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM applications WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM consents WHERE subject = ?", (f"user:{user_id}",))
         conn.execute("DELETE FROM feedback WHERE user_id = ?", (user_id,))
         row = conn.execute("SELECT email FROM users WHERE id = ?", (user_id,)).fetchone()

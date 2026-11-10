@@ -3,8 +3,8 @@ import type {
   CoverLetter, InterviewAnswerFeedback, InterviewQuestion, JobComparison, Language, QuestionCategory, Tone, TranslatedCV,
 } from "@/types/career";
 import type {
-  AdminOverview, AdminTraffic, AdminUsage, HistoryDetail, HistoryItem, Profile, RegisterPending, SavedCv, SavedCvItem,
-  User,
+  AdminOverview, AdminTraffic, AdminUsage, HistoryDetail, HistoryItem, JobApplication, JobApplicationInput, Profile,
+  RegisterPending, SavedCv, SavedCvItem, User,
 } from "@/types/account";
 import type { RankingReport } from "@/types/ranking";
 import type { ExtractionResult } from "@/types/extraction";
@@ -112,6 +112,13 @@ export const deleteAllHistory = () => request<void>("/api/history", { method: "D
 export const listSavedCvs = () => request<SavedCvItem[]>("/api/cvs");
 export const getSavedCv = (id: number) => request<SavedCv>(`/api/cvs/${id}`);
 export const saveCv = (name: string, cvText: string) => request<SavedCv>("/api/cvs", json({ name, cv_text: cvText }));
+
+// Theo dõi đơn ứng tuyển
+export const listApplications = () => request<JobApplication[]>("/api/applications");
+export const createApplication = (body: JobApplicationInput) => request<JobApplication>("/api/applications", json(body));
+export const updateApplication = (id: number, body: Partial<JobApplicationInput>) =>
+  request<JobApplication>(`/api/applications/${id}`, { ...json(body), method: "PATCH" });
+export const deleteApplication = (id: number) => request<void>(`/api/applications/${id}`, { method: "DELETE" });
 export const deleteSavedCv = (id: number) => request<void>(`/api/cvs/${id}`, { method: "DELETE" });
 
 // ---- Mục 8: Phản hồi & quản trị ----

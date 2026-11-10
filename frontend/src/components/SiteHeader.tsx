@@ -1,6 +1,6 @@
 "use client";
 
-import { BriefcaseBusiness, History, Info, LogIn, LogOut, Menu, ScanSearch, ShieldCheck, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, ClipboardList, History, Info, LogIn, LogOut, Menu, ScanSearch, ShieldCheck, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -12,12 +12,14 @@ import { adminMe } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useHydrated } from "@/lib/hydration";
 
-const NAV: { href: string; label: string; icon: LucideIcon; auth?: boolean }[] = [
+// mobileOnly: chỉ hiện trong menu di động (bản máy tính đã có trong menu tài khoản — thanh menu không bị chật)
+const NAV: { href: string; label: string; icon: LucideIcon; auth?: boolean; mobileOnly?: boolean }[] = [
   { href: "/analyze", label: "Phân tích CV", icon: ScanSearch },
   { href: "/tools", label: "Công cụ", icon: Wrench },
   { href: "/recruiter", label: "Nhà tuyển dụng", icon: BriefcaseBusiness },
   { href: "/about", label: "Giới thiệu", icon: Info },
   { href: "/history", label: "Lịch sử", icon: History, auth: true },
+  { href: "/applications", label: "Đơn ứng tuyển", icon: ClipboardList, auth: true, mobileOnly: true },
 ];
 
 /** Thanh điều hướng chung. `pathname` = null khi chưa biết (bản dự phòng trong Suspense) → không tô mục nào. */
@@ -80,7 +82,7 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
         </Link>
 
         <nav aria-label="Điều hướng chính" className={`hidden items-center gap-1 lg:flex ${hero ? "ml-auto" : "ml-4"}`}>
-          {items.map(({ href, label, icon: Icon }) => (
+          {items.filter((n) => !n.mobileOnly).map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} className={`${deskLink(href)} whitespace-nowrap`} aria-current={active(href) ? "page" : undefined}>
               {!hero && <Icon className="h-4 w-4 max-xl:hidden" aria-hidden />} {label}
             </Link>
@@ -103,6 +105,10 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
                   <Link href="/history" role="menuitem" onClick={() => setMenu(false)}
                     className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-slate-700 hover:bg-slate-100 ${focusRing}`}>
                     <History className="h-4 w-4" aria-hidden /> Lịch sử phân tích
+                  </Link>
+                  <Link href="/applications" role="menuitem" onClick={() => setMenu(false)}
+                    className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-slate-700 hover:bg-slate-100 ${focusRing}`}>
+                    <ClipboardList className="h-4 w-4" aria-hidden /> Đơn ứng tuyển
                   </Link>
                   <Link href="/account" role="menuitem" onClick={() => setMenu(false)}
                     className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-slate-700 hover:bg-slate-100 ${focusRing}`}>

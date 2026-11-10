@@ -8,6 +8,8 @@ import { AskAssistant, attachmentFor } from "@/components/chat/AskAssistant";
 import { ConsentGate } from "@/components/consent/ConsentGate";
 import { PageHero, heroButton } from "@/components/PageHero";
 import { FeedbackWidget } from "@/components/result/FeedbackWidget";
+import { SaveToApplications } from "@/components/jobs/ApplicationsBoard";
+import { JobSearchLinks } from "@/components/jobs/JobSearchLinks";
 import { NextSteps } from "@/components/result/NextSteps";
 import { ProgressCard, type Round } from "@/components/result/ProgressCard";
 import { DownloadPdfButton } from "@/components/result/PdfReport";
@@ -208,6 +210,16 @@ export default function AnalyzePage() {
             inline: { cv_text: cvText, jd_text: jdText, analysis: result },
           })} />
           <NextSteps cvText={cvText} jdText={jdText} />
+          <section aria-label="Lưu và tìm việc" className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+            <div className="rounded-3xl border border-brand-100 bg-white p-5 shadow-lg shadow-brand-900/5 sm:p-7">
+              <h2 className="text-lg font-semibold text-slate-900">Theo dõi công việc này</h2>
+              <p className="mb-4 mt-1 text-sm text-slate-600">
+                Lưu vị trí và điểm phù hợp vào danh sách Đơn ứng tuyển, cập nhật trạng thái khi nộp, phỏng vấn, nhận kết quả.
+              </p>
+              <SaveToApplications position={result.job_title} score={result.overall_score} analysisId={result.history_id ?? null} />
+            </div>
+            <JobSearchLinks defaultQuery={result.job_title} />
+          </section>
         </div>
       </PageHero>
     );
