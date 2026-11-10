@@ -12,7 +12,7 @@ import { Button, Card, ErrorAlert, Segmented, TextArea, focusRing, useElapsed } 
 import { generateInterviewQuestions, getInterviewQuota, gradeInterviewSession, transcribeAudio } from "@/lib/api";
 import {
   browserSpeechSupported, cancelSpeech, createLiveTranscriber, detectLanguage, loadVoices, mediaRecordingSupported,
-  pickVoice, speak, speechSynthesisSupported, startRecording, type LiveTranscriber, type Recording,
+  pickVoices, speak, speechSynthesisSupported, startRecording, watchVoices, type LiveTranscriber, type Recording,
 } from "@/lib/speech";
 import { QUESTION_CATEGORY_LABEL, type InterviewQuestion } from "@/types/career";
 import type { AnswerMode, InterviewQuota, SessionAnswerResult, SessionGradeResponse } from "@/types/interview";
@@ -77,7 +77,8 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
   const speakingRef = useRef(false);
   const frozenLeft = useRef(PREP_SECONDS);
   const language = detectLanguage(jdText);
-  const voice = pickVoice(voices, language);
+  const voiceList = pickVoices(voices, language);
+  const voice = voiceList[0] ?? null;
   const reading = readMode !== "off" && voice !== null;
   const turn = turns[index];
   const lastIndex = turns.length - 1;
@@ -86,7 +87,9 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- đọc khả năng của trình duyệt sau khi hydrate */
     setSupport({ speech: browserSpeechSupported(), record: mediaRecordingSupported(), tts: speechSynthesisSupported() });
     loadVoices().then(setVoices).catch(() => {});
+    const unwatch = watchVoices(setVoices); // giọng online của Edge có thể tới muộn
     getInterviewQuota().then(setQuota).catch(() => { /* backend đang ngủ — hiện lại khi bắt đầu */ });
+    return unwatch;
   }, []);
 
   const releaseMedia = useCallback(() => {
@@ -140,10 +143,14 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
     frozenLeft.current = Math.max(1, Math.ceil((deadline.current - Date.now()) / 1000));
     speakingRef.current = true;
     setSpeaking(true);
-    void speak(text, voice, READ_RATE[readMode as Exclude<ReadMode, "off">]).then(() => {
+    void speak(text, voiceList, READ_RATE[readMode as Exclude<ReadMode, "off">]).then((r) => {
       if (!speakingRef.current) return;
       speakingRef.current = false;
       setSpeaking(false);
+      if (r === "failed") {
+        setNotice("Trình duyệt không phát được giọng đọc nên câu hỏi chỉ hiện bằng chữ. Hãy kiểm tra loa/âm lượng của tab, "
+          + "bấm \"Đọc lại\" để thử lần nữa, hoặc dùng Microsoft Edge (có sẵn giọng tiếng Việt).");
+      }
     });
   }
 
@@ -189,6 +196,7 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
 
   function beginAnswer() {
     stopReading(); // không để micro thu lại giọng đọc
+    setNotice(null);
     finishing.current = false;
     startedAt.current = Date.now();
     deadline.current = Date.now() + Number(limit) * 1000;
@@ -460,6 +468,16 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
                   : <Button variant="secondary" icon={Volume2} onClick={() => readQuestion(turn.q.question)}>Đọc lại</Button>)}
                 <Button variant="secondary" icon={SkipForward} onClick={skip}>Bỏ qua câu này</Button>
               </div>
+            )}
+
+            {phase === "prep" && readMode !== "off" && !voice && (
+              <p className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-700 ring-1 ring-slate-200">
+                <VolumeX className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                <span>
+                  Trình duyệt này chưa có giọng đọc {language === "en" ? "tiếng Anh" : "tiếng Việt"} nên câu hỏi chỉ hiện bằng chữ.
+                  Mở trang bằng <b>Microsoft Edge</b> để nghe câu hỏi, hoặc thêm giọng trong Cài đặt Windows › Thời gian &amp; ngôn ngữ › Giọng nói.
+                </span>
+              </p>
             )}
 
             {answering && mode === "voice" && (

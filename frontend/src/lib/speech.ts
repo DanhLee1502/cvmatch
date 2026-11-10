@@ -186,6 +186,15 @@ export function speechSynthesisSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 }
 
+/** Theo dõi danh sách giọng: Edge nạp giọng online (HoaiMy, NamMinh…) chậm, có khi sau vài giây — chỉ chờ một lần
+ *  lúc mở trang sẽ bỏ lỡ và báo nhầm "máy chưa có giọng". Trả về hàm huỷ theo dõi. */
+export function watchVoices(onChange: (voices: SpeechSynthesisVoice[]) => void): () => void {
+  if (!speechSynthesisSupported()) return () => {};
+  const update = () => onChange(window.speechSynthesis.getVoices());
+  window.speechSynthesis.addEventListener("voiceschanged", update);
+  return () => window.speechSynthesis.removeEventListener("voiceschanged", update);
+}
+
 /** Danh sách giọng đọc. Chrome nạp giọng bất đồng bộ (sự kiện voiceschanged) nên chờ tối đa ~1,5 giây. */
 export function loadVoices(): Promise<SpeechSynthesisVoice[]> {
   if (!speechSynthesisSupported()) return Promise.resolve([]);
@@ -205,39 +214,94 @@ export function loadVoices(): Promise<SpeechSynthesisVoice[]> {
 // Giọng nghe tự nhiên hơn được ưu tiên (Edge "Natural/Online", Google, macOS/iOS "Linh"…)
 const PREFERRED_VOICE = /natural|online|neural|google|hoaimy|namminh|linh|premium|enhanced/i;
 
-/** Giọng phù hợp với ngôn ngữ; null nếu máy không có giọng tiếng đó (không đọc bằng giọng sai ngôn ngữ). */
-export function pickVoice(voices: SpeechSynthesisVoice[], language: "vi" | "en"): SpeechSynthesisVoice | null {
+/** Các giọng đúng ngôn ngữ, giọng tốt nhất trước; rỗng nếu máy không có giọng tiếng đó (không đọc bằng giọng sai
+ *  ngôn ngữ). Giọng online đứng trước nhưng có thể lỗi mạng → speak() thử tiếp giọng sau (thường là giọng cài trên máy). */
+export function pickVoices(voices: SpeechSynthesisVoice[], language: "vi" | "en"): SpeechSynthesisVoice[] {
   const prefix = language === "en" ? "en" : "vi";
   const matching = voices.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(prefix));
-  if (!matching.length) return null;
   const score = (v: SpeechSynthesisVoice) =>
     (PREFERRED_VOICE.test(v.name) ? 2 : 0) + (language === "en" && /en-us/i.test(v.lang) ? 1 : 0) + (v.localService ? 0 : 0.5);
-  return [...matching].sort((a, b) => score(b) - score(a))[0];
+  const sorted = [...matching].sort((a, b) => score(b) - score(a));
+  // Thêm một giọng cài trên máy làm dự phòng ngay sau giọng đầu (nếu giọng đầu là giọng online)
+  const local = sorted.find((v) => v.localService);
+  return local && sorted[0] !== local ? [sorted[0], local, ...sorted.slice(1).filter((v) => v !== local)] : sorted;
 }
+
+export function pickVoice(voices: SpeechSynthesisVoice[], language: "vi" | "en"): SpeechSynthesisVoice | null {
+  return pickVoices(voices, language)[0] ?? null;
+}
+
+export type SpeakResult = "done" | "stopped" | "failed";
+
+let speechToken = 0; // tăng mỗi lần dừng → lời đọc đang chờ (sau khoảng nghỉ) tự huỷ
+const alive = new Set<SpeechSynthesisUtterance>(); // giữ tham chiếu: Chrome có lỗi thu hồi bộ nhớ làm mất sự kiện onend
+
+let lastCancelAt = 0;
 
 export function cancelSpeech() {
-  if (speechSynthesisSupported()) window.speechSynthesis.cancel();
+  speechToken++;
+  if (!speechSynthesisSupported()) return;
+  window.speechSynthesis.cancel();
+  lastCancelAt = Date.now();
 }
 
-/** Đọc một đoạn; resolve khi đọc xong, bị dừng hoặc lỗi. Có hạn giờ dự phòng vì đôi khi trình duyệt không báo đọc xong. */
-export function speak(text: string, voice: SpeechSynthesisVoice, rate = 1): Promise<void> {
-  if (!speechSynthesisSupported() || !text.trim()) return Promise.resolve();
-  cancelSpeech();
+const CANCEL_GAP_MS = 150;
+const START_TIMEOUT_MS = 6000; // giọng online cần tải âm thanh; quá lâu chưa phát → coi như lỗi, thử giọng khác
+
+function speakOnce(text: string, voice: SpeechSynthesisVoice, rate: number, token: number): Promise<SpeakResult> {
+  const synth = window.speechSynthesis;
   return new Promise((resolve) => {
     let finished = false;
-    const done = () => {
+    let started = false;
+    let startTimer: ReturnType<typeof setTimeout> | undefined;
+    let endTimer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (r: SpeakResult) => {
       if (finished) return;
       finished = true;
-      clearTimeout(timer);
-      resolve();
+      clearTimeout(startTimer);
+      clearTimeout(endTimer);
+      alive.clear();
+      if (r === "failed") synth.cancel();
+      resolve(r);
     };
-    const u = new SpeechSynthesisUtterance(text);
-    u.voice = voice;
-    u.lang = voice.lang;
-    u.rate = rate;
-    u.onend = done;
-    u.onerror = done;
-    const timer = setTimeout(done, Math.max(4000, (text.length * 110) / rate + 2000));
-    window.speechSynthesis.speak(u);
+    const go = () => {
+      if (token !== speechToken) return finish("stopped");
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = voice;
+      u.lang = voice.lang;
+      u.rate = rate;
+      u.onstart = () => {
+        started = true;
+        clearTimeout(startTimer);
+        endTimer = setTimeout(() => finish("done"), Math.max(4000, (text.length * 110) / rate + 2000));
+      };
+      // Chrome đôi khi bỏ qua lời đọc và báo onend ngay mà không phát gì → chưa onstart thì tính là lỗi
+      u.onend = () => finish(started ? "done" : "failed");
+      u.onerror = (e) => finish(e.error === "interrupted" || e.error === "canceled" ? "stopped" : "failed");
+      alive.add(u);
+      synth.resume(); // Chrome có lúc kẹt ở trạng thái tạm dừng
+      synth.speak(u);
+      startTimer = setTimeout(() => finish(started ? "done" : "failed"), START_TIMEOUT_MS);
+    };
+    // Chrome làm rơi lời đọc nếu gọi speak() ngay sau cancel() → chỉ huỷ khi đang đọc, rồi nghỉ một chút
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+      lastCancelAt = Date.now();
+    }
+    const wait = CANCEL_GAP_MS - (Date.now() - lastCancelAt);
+    if (wait > 0) setTimeout(go, wait);
+    else go();
   });
+}
+
+/** Đọc một đoạn bằng giọng đầu tiên phát được trong danh sách. "stopped": bị dừng (cancelSpeech / đọc câu khác);
+ *  "failed": không giọng nào phát được (lỗi mạng của giọng online, trình duyệt chặn…). */
+export async function speak(text: string, voices: SpeechSynthesisVoice[], rate = 1): Promise<SpeakResult> {
+  if (!speechSynthesisSupported() || !text.trim() || !voices.length) return "failed";
+  const token = ++speechToken;
+  for (const voice of voices.slice(0, 3)) {
+    const r = await speakOnce(text, voice, rate, token);
+    if (r !== "failed" || token !== speechToken) return r === "failed" ? "stopped" : r;
+  }
+  return "failed";
 }
