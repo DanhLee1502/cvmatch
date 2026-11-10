@@ -120,3 +120,37 @@ def test_route_validates_input(calls):
 
 def test_quota_reports_no_tts_when_disabled():
     assert TestClient(app).get("/api/interview/quota").json()["server_tts"] is False
+
+
+def test_edge_retries_when_microsoft_returns_no_audio(monkeypatch):
+    """Render: Microsoft có lúc trả kết nối rỗng ("No audio was received") → thử lại rồi mới bỏ cuộc."""
+    import sys
+    attempts = []
+
+    class Communicate:
+        def __init__(self, text, voice):
+            self.voice = voice
+
+        async def stream(self):
+            attempts.append(self.voice)
+            if len(attempts) < 3:
+                raise RuntimeError("No audio was received. Please verify that your parameters are correct.")
+            yield {"type": "audio", "data": b"MP3"}
+
+    monkeypatch.setitem(sys.modules, "edge_tts", SimpleNamespace(Communicate=Communicate))
+    monkeypatch.setattr(tts, "EDGE_RETRY_DELAYS_S", (0, 0))
+    assert asyncio.run(tts._edge(Q, "vi")) == (b"MP3", "audio/mpeg")
+    assert attempts == ["vi-VN-HoaiMyNeural"] * 3
+
+    attempts.clear()
+
+    class AlwaysEmpty(Communicate):
+        async def stream(self):
+            attempts.append(self.voice)
+            return
+            yield  # noqa: unreachable — biến hàm thành async generator
+
+    monkeypatch.setitem(sys.modules, "edge_tts", SimpleNamespace(Communicate=AlwaysEmpty))
+    with pytest.raises(RuntimeError, match="no audio"):
+        asyncio.run(tts._edge(Q, "vi"))
+    assert len(attempts) == 3

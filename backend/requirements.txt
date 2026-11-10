@@ -9,7 +9,8 @@ openai>=3.46
 pymupdf>=1.24
 python-docx>=1.1
 httpx>=0.27
-edge-tts>=7.3  # đọc câu hỏi phỏng vấn ở máy chủ (API không chính thức — có Gemini TTS dự phòng)
+edge-tts==7.2.3  # đọc câu hỏi phỏng vấn ở máy chủ (API không chính thức — có Gemini TTS dự phòng). Giữ 7.2.3: bản này
+                 # dùng api.msedgeservices.com; 7.3.x báo "No audio was received" khi chạy trên Render (IP máy chủ)
 trafilatura>=1.12
 rapidfuzz>=3.9
 mcp>=2.3,<3

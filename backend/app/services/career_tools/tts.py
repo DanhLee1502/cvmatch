@@ -28,6 +28,7 @@ log = logging.getLogger(__name__)
 EDGE_VOICES = {"vi": "vi-VN-HoaiMyNeural", "en": "en-US-AvaNeural"}
 GEMINI_VOICE = "Kore"
 EDGE_TIMEOUT_S = 15
+EDGE_RETRY_DELAYS_S = (0.4, 1.2)  # Microsoft có lúc trả kết nối rỗng ("No audio was received") → thử lại 2 lần
 CACHE_MAX_BYTES = 16 * 1024 * 1024
 DAY_S = 86400
 GEMINI_GLOBAL_KEY = "tts-gemini:global"
@@ -92,10 +93,22 @@ async def _edge(text: str, language: str) -> tuple[bytes, str]:
             if chunk.get("type") == "audio":
                 audio.extend(chunk["data"])
 
-    await asyncio.wait_for(run(), EDGE_TIMEOUT_S)
-    if not audio:
-        raise RuntimeError("edge-tts returned no audio")
-    return bytes(audio), "audio/mpeg"
+    for attempt, delay in enumerate((*EDGE_RETRY_DELAYS_S, None)):
+        audio.clear()
+        try:
+            await asyncio.wait_for(run(), EDGE_TIMEOUT_S)
+            if audio:
+                return bytes(audio), "audio/mpeg"
+            err: Exception = RuntimeError("edge-tts returned no audio")
+        except asyncio.TimeoutError as e:
+            raise RuntimeError("edge-tts timed out") from e  # chậm thì không thử lại (người dùng đang chờ)
+        except Exception as e:  # noqa: BLE001 — NoAudioReceived, lỗi WebSocket… → thử lại
+            err = e
+        if delay is None:
+            raise err
+        log.info("edge-tts attempt %d failed (%s), retrying", attempt + 1, err)
+        await asyncio.sleep(delay)
+    raise RuntimeError("unreachable")
 
 
 def _pcm_to_wav(pcm: bytes, rate: int) -> bytes:
@@ -137,7 +150,8 @@ async def _gemini(text: str, language: str) -> tuple[bytes, str]:
                 resp = await client.aio.models.generate_content(model=model, contents=text, config=config)
         except LLMError as e:
             last = e
-            log.warning("Gemini TTS %s failed: %s", model, e.message)
+            # Ghi cả lỗi gốc của Gemini (thông báo LLMError là câu tiếng Việt chung chung cho người dùng)
+            log.warning("Gemini TTS %s failed: %s | cause: %r", model, e.message, e.__cause__)
             continue
         gemini._record_usage(model, resp)  # noqa: SLF001 — ghi log chi phí như các lần gọi Gemini khác
         part = next((p for c in (resp.candidates or []) for p in ((c.content.parts if c.content else None) or [])
