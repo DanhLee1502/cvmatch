@@ -24,6 +24,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' blob: data:${apiOrigin ? ` ${apiOrigin}` : ""}`, // ảnh đại diện lấy từ /api/auth/avatar
   "font-src 'self'",
+  "media-src 'self' blob:", // phát giọng đọc câu hỏi từ máy chủ + nghe/xem lại bản ghi phỏng vấn thử (URL blob:)
   `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ""}${isDev ? " ws: wss:" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",

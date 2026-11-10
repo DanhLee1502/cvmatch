@@ -48,4 +48,5 @@ export interface InterviewQuota {
   sessions_per_day: number;
   transcribe_left: number;
   server_transcribe: boolean;
+  server_tts?: boolean; // máy chủ đọc được câu hỏi thành tiếng (cho trình duyệt không có giọng đúng ngôn ngữ)
 }

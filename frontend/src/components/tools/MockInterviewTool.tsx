@@ -9,10 +9,11 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ScoreRing } from "@/components/result/ScoreRing";
 import { scoreTone } from "@/components/result/scoreColor";
 import { Button, Card, ErrorAlert, Segmented, TextArea, focusRing, useElapsed } from "@/components/ui";
-import { generateInterviewQuestions, getInterviewQuota, gradeInterviewSession, transcribeAudio } from "@/lib/api";
+import { generateInterviewQuestions, getInterviewQuota, gradeInterviewSession, synthesizeSpeech, transcribeAudio } from "@/lib/api";
 import {
   browserSpeechSupported, cancelSpeech, createLiveTranscriber, detectLanguage, loadVoices, mediaRecordingSupported,
   pickVoices, speak, speechSynthesisSupported, startRecording, watchVoices, type LiveTranscriber, type Recording,
+  type SpeakResult,
 } from "@/lib/speech";
 import { QUESTION_CATEGORY_LABEL, type InterviewQuestion } from "@/types/career";
 import type { AnswerMode, InterviewQuota, SessionAnswerResult, SessionGradeResponse } from "@/types/interview";
@@ -76,10 +77,16 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
   const previewRef = useRef<HTMLVideoElement>(null);
   const speakingRef = useRef(false);
   const frozenLeft = useRef(PREP_SECONDS);
+  const readToken = useRef(0); // tăng mỗi lần dừng/đọc câu khác → kết quả đọc cũ bị bỏ qua
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const serverAudio = useRef(new Map<string, Promise<string>>()); // câu hỏi → URL blob giọng đọc máy chủ
+  const serverTtsRef = useRef(true); // chưa biết (máy chủ đang ngủ) thì vẫn thử
   const language = detectLanguage(jdText);
   const voiceList = pickVoices(voices, language);
   const voice = voiceList[0] ?? null;
-  const reading = readMode !== "off" && voice !== null;
+  const serverTts = quota ? !!quota.server_tts : false;
+  // Trình duyệt không có giọng đúng ngôn ngữ (vd Chrome trên Windows với tiếng Việt) → máy chủ đọc thay
+  const reading = readMode !== "off" && (voice !== null || serverTts);
   const turn = turns[index];
   const lastIndex = turns.length - 1;
 
@@ -88,7 +95,8 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
     setSupport({ speech: browserSpeechSupported(), record: mediaRecordingSupported(), tts: speechSynthesisSupported() });
     loadVoices().then(setVoices).catch(() => {});
     const unwatch = watchVoices(setVoices); // giọng online của Edge có thể tới muộn
-    getInterviewQuota().then(setQuota).catch(() => { /* backend đang ngủ — hiện lại khi bắt đầu */ });
+    getInterviewQuota().then((q) => { serverTtsRef.current = !!q.server_tts; setQuota(q); })
+      .catch(() => { /* backend đang ngủ — hiện lại khi bắt đầu */ });
     return unwatch;
   }, []);
 
@@ -104,7 +112,16 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
     urls.current = [];
   }, []);
 
-  useEffect(() => () => { cancelSpeech(); releaseMedia(); revokeUrls(); }, [releaseMedia, revokeUrls]);
+  const clearServerAudio = useCallback(() => {
+    audioRef.current?.pause();
+    audioRef.current = null;
+    const pending = [...serverAudio.current.values()];
+    serverAudio.current = new Map();
+    pending.forEach((p) => p.then((u) => URL.revokeObjectURL(u), () => {}));
+  }, []);
+
+  useEffect(() => () => { cancelSpeech(); releaseMedia(); revokeUrls(); clearServerAudio(); },
+    [releaseMedia, revokeUrls, clearServerAudio]);
 
   // Hình xem trước camera trong lúc chuẩn bị / trả lời
   useEffect(() => {
@@ -132,26 +149,79 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
   }
 
   function stopReading() {
+    readToken.current++;
     speakingRef.current = false;
     setSpeaking(false);
     cancelSpeech();
+    audioRef.current?.pause();
+    audioRef.current = null;
   }
 
-  /** Đọc câu hỏi; đồng hồ chuẩn bị dừng trong lúc đọc và chạy tiếp khi đọc xong. */
+  /** URL âm thanh của câu hỏi do máy chủ đọc; nhớ lại để đọc lại / tải trước không gọi máy chủ lần nữa. */
+  function serverAudioUrl(text: string): Promise<string> {
+    let p = serverAudio.current.get(text);
+    if (!p) {
+      p = synthesizeSpeech(text, language).then((blob) => URL.createObjectURL(blob));
+      const mine = p;
+      p.catch(() => { if (serverAudio.current.get(text) === mine) serverAudio.current.delete(text); }); // lỗi → lần sau thử lại
+      serverAudio.current.set(text, p);
+    }
+    return p;
+  }
+
+  /** Phát giọng đọc của máy chủ. "Chậm" do trình duyệt chỉnh tốc độ phát (giữ nguyên cao độ). */
+  async function playServer(text: string, token: number, rate: number): Promise<SpeakResult | "blocked" | string> {
+    let url: string;
+    try {
+      url = await serverAudioUrl(text);
+    } catch (e) {
+      return errorText(e);
+    }
+    if (token !== readToken.current) return "stopped";
+    const audio = new Audio(url);
+    audio.playbackRate = rate;
+    audioRef.current = audio;
+    return new Promise((resolve) => {
+      audio.onended = () => resolve("done");
+      audio.onerror = () => resolve("failed");
+      audio.play().catch((e: unknown) => {
+        // Trình duyệt chặn tự phát âm thanh (thường là Safari) → người dùng bấm "Đọc lại" là phát được
+        resolve(e instanceof DOMException && e.name === "NotAllowedError" ? "blocked" : "failed");
+      });
+    });
+  }
+
+  /** Đọc câu hỏi; đồng hồ chuẩn bị dừng trong lúc đọc và chạy tiếp khi đọc xong. Trình duyệt có giọng đúng ngôn ngữ
+   *  thì dùng giọng đó (miễn phí, không giới hạn); không có hoặc đọc lỗi → máy chủ đọc thay. */
   function readQuestion(text: string) {
-    if (!reading || !voice) return;
+    if (readMode === "off" || (!voice && !serverTtsRef.current)) return;
+    const token = ++readToken.current;
+    const rate = READ_RATE[readMode as Exclude<ReadMode, "off">];
     frozenLeft.current = Math.max(1, Math.ceil((deadline.current - Date.now()) / 1000));
     speakingRef.current = true;
     setSpeaking(true);
-    void speak(text, voiceList, READ_RATE[readMode as Exclude<ReadMode, "off">]).then((r) => {
-      if (!speakingRef.current) return;
+    void (async () => {
+      let r: SpeakResult | "blocked" | string = voice ? await speak(text, voiceList, rate) : "failed";
+      if (r === "failed" && serverTtsRef.current && token === readToken.current) r = await playServer(text, token, rate);
+      if (token !== readToken.current || !speakingRef.current) return;
       speakingRef.current = false;
       setSpeaking(false);
-      if (r === "failed") {
-        setNotice("Trình duyệt không phát được giọng đọc nên câu hỏi chỉ hiện bằng chữ. Hãy kiểm tra loa/âm lượng của tab, "
+      audioRef.current = null;
+      if (r === "blocked") {
+        setNotice("Trình duyệt chặn tự phát âm thanh. Bấm \"Đọc lại\" để nghe câu hỏi.");
+      } else if (r === "failed") {
+        setNotice("Không phát được giọng đọc nên câu hỏi chỉ hiện bằng chữ. Hãy kiểm tra loa/âm lượng của tab, "
           + "bấm \"Đọc lại\" để thử lần nữa, hoặc dùng Microsoft Edge (có sẵn giọng tiếng Việt).");
+      } else if (r !== "done" && r !== "stopped") {
+        setNotice(`${r} Câu hỏi vẫn hiện bằng chữ bên trên.`); // lỗi từ máy chủ (hết lượt, quá tải…)
       }
-    });
+    })();
+  }
+
+  /** Tải trước giọng đọc của mọi câu hỏi khi trình duyệt không tự đọc được — đọc câu sau không phải chờ máy chủ. */
+  function prefetchServerAudio(list: Turn[]) {
+    if (voice || readMode === "off" || !serverTtsRef.current) return;
+    list.forEach((t) => { serverAudioUrl(t.q.question).catch(() => { /* lỗi hiện khi đọc tới câu đó */ }); });
   }
 
   function beginTurn(i: number, list: Turn[] = turns) {
@@ -171,6 +241,7 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
     setError(null);
     setResult(null);
     revokeUrls();
+    clearServerAudio();
     // Xin quyền micro/camera TRƯỚC khi tạo câu hỏi: bị từ chối thì không tốn lượt AI
     if (!(await openMedia())) {
       setPhase("setup");
@@ -187,10 +258,13 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
         setPhase("setup");
         return;
       }
-      getInterviewQuota().then(setQuota).catch(() => {});
     }
+    // Biết máy chủ có đọc được không TRƯỚC khi đọc câu đầu (lần mở trang có thể máy chủ còn đang ngủ)
+    const latest = await getInterviewQuota().catch(() => null);
+    if (latest) { serverTtsRef.current = !!latest.server_tts; setQuota(latest); }
     const fresh: Turn[] = qs.map((q) => ({ q, answer: "", mode, duration: null, audioUrl: null, videoUrl: null }));
     setTurns(fresh);
+    prefetchServerAudio(fresh);
     beginTurn(0, fresh);
   }
 
@@ -353,7 +427,7 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
               <Segmented label="Cách trả lời" value={mode} onChange={setMode}
                 options={[{ value: "voice", label: "Nói" }, { value: "text", label: "Gõ" }]} />
             </div>
-            {support.tts && (
+            {(support.tts || serverTts) && (
               <div className="space-y-1.5">
                 <p className="text-sm font-medium text-slate-700">Đọc câu hỏi thành tiếng</p>
                 <Segmented label="Đọc câu hỏi thành tiếng" value={readMode} onChange={setReadMode}
@@ -362,7 +436,9 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
                   <p className="text-xs text-slate-500">
                     {voice
                       ? <>Giọng: {voice.name}. Đồng hồ chuẩn bị chạy sau khi đọc xong.</>
-                      : <>Máy này chưa có giọng đọc {language === "en" ? "tiếng Anh" : "tiếng Việt"} nên câu hỏi chỉ hiện chữ. Edge có sẵn giọng tiếng Việt; trên Windows có thể thêm trong Cài đặt › Thời gian &amp; ngôn ngữ › Giọng nói.</>}
+                      : serverTts
+                        ? <>Trình duyệt này chưa có giọng đọc {language === "en" ? "tiếng Anh" : "tiếng Việt"} nên máy chủ CVMatch sẽ đọc thay (cần mạng, mỗi câu chờ vài giây). Đồng hồ chuẩn bị chạy sau khi đọc xong.</>
+                        : <>Máy này chưa có giọng đọc {language === "en" ? "tiếng Anh" : "tiếng Việt"} nên câu hỏi chỉ hiện chữ. Edge có sẵn giọng tiếng Việt; trên Windows có thể thêm trong Cài đặt › Thời gian &amp; ngôn ngữ › Giọng nói.</>}
                   </p>
                 )}
               </div>
@@ -470,7 +546,7 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
               </div>
             )}
 
-            {phase === "prep" && readMode !== "off" && !voice && (
+            {phase === "prep" && readMode !== "off" && !voice && !serverTts && (
               <p className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-700 ring-1 ring-slate-200">
                 <VolumeX className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 <span>

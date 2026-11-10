@@ -6,14 +6,14 @@ Hạn mức riêng (ngoài "đơn vị" chung của rate_limit) vì mỗi phiên
 
 import time
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import current_user
 from app.core.config import settings
 from app.core.rate_limit import client_ip, rate_limit
-from app.schemas.interview import QuotaResponse, SessionGradeRequest, SessionGradeResponse, TranscribeResponse
-from app.services.career_tools import mock_interview
+from app.schemas.interview import QuotaResponse, SessionGradeRequest, SessionGradeResponse, TranscribeResponse, TtsRequest
+from app.services.career_tools import mock_interview, tts
 from app.services.usage import store
 
 router = APIRouter()
@@ -49,6 +49,7 @@ def quota(request: Request) -> QuotaResponse:
         sessions_per_day=sessions,
         transcribe_left=_left(f"stt:{subject}", stt)[0],
         server_transcribe=mock_interview.server_transcribe_available(),
+        server_tts=tts.available(),
     )
 
 
@@ -89,3 +90,27 @@ async def transcribe(request: Request, file: UploadFile = File(...), language: s
     text, duration = await mock_interview.transcribe(data, file.content_type or "", language)
     await run_in_threadpool(store.record_request, key, "transcribe", 1)
     return TranscribeResponse(text=text, duration_s=duration)
+
+
+@router.post("/tts", dependencies=[Depends(rate_limit("interview_tts", cost=0))])
+async def speak(req: TtsRequest, request: Request) -> Response:
+    """Đọc câu hỏi thành tiếng cho trình duyệt không có giọng đúng ngôn ngữ. Câu đã có trong bộ nhớ đệm không tính lượt."""
+    text = " ".join(req.text.split())[: settings.tts_max_chars]
+    if not text:
+        raise HTTPException(400, "Không có nội dung để đọc.")
+    hit = tts.cached(text, req.language)
+    if hit is None:
+        subject, logged_in = await run_in_threadpool(_subject, request)
+        limit = settings.tts_per_day_user if logged_in else settings.tts_per_day
+        key = f"tts:{subject}"
+        left, oldest = await run_in_threadpool(_left, key, limit)
+        if left <= 0:
+            raise HTTPException(429, f"Đã hết lượt đọc câu hỏi bằng máy chủ hôm nay ({limit} câu). Câu hỏi vẫn hiện "
+                                     f"bằng chữ; Microsoft Edge có sẵn giọng đọc không giới hạn. Thử lại sau "
+                                     f"{_wait_text(oldest)}.")
+        data, mime, from_cache = await tts.synthesize(text, req.language)
+        if not from_cache:
+            await run_in_threadpool(store.record_request, key, "tts", 1)
+    else:
+        data, mime = hit
+    return Response(content=data, media_type=mime)

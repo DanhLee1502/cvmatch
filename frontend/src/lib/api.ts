@@ -198,6 +198,12 @@ export async function transcribeAudio(audio: Blob, language: "vi" | "en"): Promi
   return upload("/api/interview/transcribe", form);
 }
 
+/** Giọng đọc câu hỏi do máy chủ tạo (edge-tts, dự phòng Gemini TTS) — khi trình duyệt không có giọng đúng ngôn ngữ. */
+export async function synthesizeSpeech(text: string, language: "vi" | "en", signal?: AbortSignal): Promise<Blob> {
+  const res = await send("/api/interview/tts", { ...json({ text, language }), signal });
+  return res.blob();
+}
+
 // ---- Mục 7: Nhà tuyển dụng ----
 
 export async function rankFiles(jdText: string, files: File[]): Promise<RankingReport> {

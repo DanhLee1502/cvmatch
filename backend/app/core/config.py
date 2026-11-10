@@ -118,6 +118,14 @@ class Settings(BaseSettings):
     transcribe_per_day_user: int = 80
     transcribe_max_mb: float = 4.0          # ~2-3 phút âm thanh nén; dưới giới hạn 4,5MB của proxy Vercel
     whisper_model: str = "whisper-large-v3-turbo"
+    # Đọc câu hỏi thành tiếng ở máy chủ khi trình duyệt không có giọng đúng ngôn ngữ (Chrome trên Windows không có
+    # giọng tiếng Việt). Thử lần lượt: edge (edge-tts, miễn phí, không chính thức) → gemini (chính thức, ít lượt).
+    tts_providers: list[str] = ["edge", "gemini"]
+    tts_gemini_models: list[str] = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]
+    tts_gemini_per_day: int = 40            # trần lượt Gemini TTS / 24 giờ cho CẢ máy chủ (giữ hạn mức cho chấm điểm)
+    tts_per_day: int = 40                   # số câu đọc bằng máy chủ / 24 giờ cho khách (lấy từ bộ nhớ đệm không tính)
+    tts_per_day_user: int = 120
+    tts_max_chars: int = 600
 
 
 settings = Settings()

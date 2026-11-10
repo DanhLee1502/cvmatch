@@ -80,6 +80,12 @@ class QuotaResponse(BaseModel):
     sessions_per_day: int
     transcribe_left: int
     server_transcribe: bool          # máy chủ có chuyển giọng nói thành chữ được không (có key Groq)
+    server_tts: bool = False         # máy chủ có đọc câu hỏi thành tiếng được không (edge-tts / Gemini TTS)
+
+
+class TtsRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=600)
+    language: Literal["vi", "en"] = "vi"
 
 
 class TranscribeResponse(BaseModel):

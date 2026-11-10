@@ -31,3 +31,8 @@ def _no_real_ai(monkeypatch):
     monkeypatch.setattr(openai_compat, "_json_schema_unsupported", False)
     monkeypatch.setattr(settings, "llm_fallback_providers", [])
     monkeypatch.setattr(client, "_cooldown", {})
+    # Không gọi giọng đọc thật (edge-tts ra mạng); test TTS tự bật lại và giả lập
+    from app.services.career_tools import tts
+    monkeypatch.setattr(settings, "tts_providers", [])
+    tts._cache.clear()
+    monkeypatch.setattr(tts, "_cache_bytes", 0)
