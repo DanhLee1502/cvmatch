@@ -5,24 +5,55 @@ import {
   Languages, LayoutPanelLeft, ListChecks, Mail, Mic, PenLine, Quote, Scale, Tags, TriangleAlert, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { createContext, useContext } from "react";
+
 import { usePlace } from "./usePlace";
 
-/** Phần chức năng trang chủ (nền navy, cùng kiểu mục "Dành cho nhà tuyển dụng"): mỗi chức năng một hàng hai cột —
- *  chữ + danh sách có biểu tượng một bên, màn hình minh hoạ bên kia, đổi bên xen kẽ. Hàng trượt vào và minh hoạ chạy
- *  hiệu ứng mỗi lần cuộn tới (cả xuống lẫn lên). Màn hình nhỏ: minh hoạ nằm dưới chữ. */
+/** Phần chức năng trang chủ: mỗi chức năng một dải ngang hai cột — chữ + danh sách có biểu tượng một bên, màn hình
+ *  minh hoạ bên kia, đổi bên xen kẽ. Nền dải xen kẽ xanh nhạt / navy (dải cuối xanh nhạt để nối với mục "Dành cho nhà
+ *  tuyển dụng" nền navy). Hàng trượt vào và minh hoạ chạy hiệu ứng mỗi lần cuộn tới (cả xuống lẫn lên) — chỉ đổi
+ *  transform/opacity, nền dải đứng yên nên không ảnh hưởng độ mượt. Màn hình rộng: cả phần phóng to ~20% (zoom). */
 
 type Point = { icon: LucideIcon; text: string };
 type Feature = {
   label: string; title: string; desc: string; points: Point[]; href: string; cta: string; preview: () => React.ReactNode;
 };
 
-const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-800";
+type Tone = "light" | "dark";
+const ToneContext = createContext<Tone>("dark");
+
+/** Màu theo nền dải: chữ, biểu tượng, nút, viền focus. */
+const TONE = {
+  light: {
+    band: "bg-brand-100 text-slate-900",
+    label: "text-brand-700", rule: "bg-brand-700/40",
+    desc: "text-slate-700", point: "text-slate-800",
+    icon: "bg-white text-brand-700 ring-1 ring-brand-200 shadow-sm",
+    cta: "bg-brand-700 text-white shadow-xl shadow-brand-900/20 hover:bg-brand-800 focus-visible:ring-brand-700 focus-visible:ring-offset-brand-100",
+    window: "shadow-2xl shadow-brand-900/20 ring-1 ring-brand-200",
+  },
+  dark: {
+    band: "bg-brand-800 text-white",
+    label: "text-brand-200", rule: "bg-brand-200/50",
+    desc: "text-brand-100", point: "text-brand-50",
+    icon: "bg-white/10 text-brand-200 ring-1 ring-white/15",
+    cta: "bg-white text-brand-900 shadow-xl shadow-black/20 hover:bg-brand-50 focus-visible:ring-white focus-visible:ring-offset-brand-800",
+    window: "shadow-2xl shadow-black/30 ring-1 ring-white/10",
+  },
+} as const;
+
+/** Dải xanh nhạt ở vị trí chẵn (gồm phần mở đầu + chức năng 01), navy ở vị trí lẻ. */
+const toneOf = (i: number): Tone => (i % 2 === 0 ? "light" : "dark");
+
+/** Khung nội dung: màn hình rộng phóng to 10% (lg) / 20% (xl). zoom làm to cả chữ, khoảng cách lẫn minh hoạ. */
+const frame = "mx-auto max-w-7xl px-4 lg:px-8 lg:[zoom:1.1] xl:[zoom:1.2]";
 
 /* ---------- Màn hình minh hoạ (dữ liệu mẫu, chỉ để trang trí) ---------- */
 
 function Window({ title, children }: { title: string; children: React.ReactNode }) {
+  const tone = useContext(ToneContext);
   return (
-    <div className="overflow-hidden rounded-3xl bg-white text-slate-900 shadow-2xl shadow-black/30 ring-1 ring-white/10">
+    <div className={`overflow-hidden rounded-3xl bg-white text-slate-900 ${TONE[tone].window}`}>
       <div className="flex items-center gap-1.5 border-b border-slate-100 bg-slate-50 px-4 py-3">
         <span className="h-2.5 w-2.5 rounded-full bg-danger-200" /><span className="h-2.5 w-2.5 rounded-full bg-warning-200" /><span className="h-2.5 w-2.5 rounded-full bg-success-200" />
         <span className="ml-3 text-xs font-semibold text-slate-500">{title}</span>
@@ -191,41 +222,47 @@ const FEATURES: Feature[] = [
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Một chức năng: chữ một bên, minh hoạ bên kia (đổi bên xen kẽ trên màn hình rộng). */
+/** Một chức năng: một dải nền riêng; chữ một bên, minh hoạ bên kia (đổi bên xen kẽ trên màn hình rộng). */
 function FeatureRow({ f, i }: { f: Feature; i: number }) {
-  const { ref, place } = usePlace<HTMLLIElement>("-8% 0px -15% 0px");
+  const { ref, place } = usePlace<HTMLDivElement>("-8% 0px -15% 0px");
   const reverse = i % 2 === 1;
+  const tone = toneOf(i);
+  const t = TONE[tone];
   const off = { in: "", above: "-translate-y-10 opacity-0", below: "translate-y-10 opacity-0" }[place];
   return (
-    <li ref={ref} className={`grid items-center gap-10 lg:gap-16 ${reverse ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
-      <div className={`transition duration-700 ease-[var(--ease-out-soft)] ${off} ${reverse ? "lg:order-2" : ""}`}>
-        <p className="flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-brand-200">
-          <span className="tabular-nums">{pad(i + 1)}</span>
-          <span aria-hidden className="h-px w-8 bg-brand-200/50" />
-          {f.label}
-        </p>
-        <h3 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl">{f.title}</h3>
-        <p className="mt-4 text-lg leading-relaxed text-brand-100">{f.desc}</p>
-        <ul className="mt-7 space-y-4">
-          {f.points.map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-start gap-3 text-brand-50">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-brand-200 ring-1 ring-white/15">
-                <Icon className="h-5 w-5" aria-hidden />
-              </span>
-              <span className="pt-1.5 leading-relaxed">{text}</span>
-            </li>
-          ))}
-        </ul>
-        <Link href={f.href}
-          className={`press group mt-9 inline-flex min-h-14 items-center gap-2 rounded-full bg-white px-8 text-base font-bold text-brand-900 shadow-xl shadow-black/20 hover:-translate-y-1 hover:bg-brand-50 ${ring}`}>
-          {f.cta} <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
-        </Link>
-      </div>
-      <div data-show={place === "in"} aria-hidden
-        className={`preview-stagger transition delay-100 duration-700 ease-[var(--ease-out-soft)] ${off} ${reverse ? "lg:order-1" : ""}`}>
-        {/* Minh hoạ to hơn trên màn hình rộng: cột rộng hơn + phóng nội dung ~12% */}
-        <div className="mx-auto max-w-xl lg:max-w-none lg:[zoom:1.12]">
-          <f.preview />
+    <li className={t.band}>
+      <div className={`${frame} ${i === 0 ? "pb-20 pt-14 sm:pb-24 sm:pt-16" : "py-20 sm:py-24"}`}>
+        <div ref={ref} className={`grid items-center gap-10 lg:gap-16 ${reverse ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
+          <div className={`transition duration-700 ease-[var(--ease-out-soft)] ${off} ${reverse ? "lg:order-2" : ""}`}>
+            <p className={`flex items-center gap-3 text-sm font-bold uppercase tracking-widest ${t.label}`}>
+              <span className="tabular-nums">{pad(i + 1)}</span>
+              <span aria-hidden className={`h-px w-8 ${t.rule}`} />
+              {f.label}
+            </p>
+            <h3 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl">{f.title}</h3>
+            <p className={`mt-4 text-lg leading-relaxed ${t.desc}`}>{f.desc}</p>
+            <ul className="mt-7 space-y-4">
+              {f.points.map(({ icon: Icon, text }) => (
+                <li key={text} className={`flex items-start gap-3 ${t.point}`}>
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${t.icon}`}>
+                    <Icon className="h-5 w-5" aria-hidden />
+                  </span>
+                  <span className="pt-1.5 leading-relaxed">{text}</span>
+                </li>
+              ))}
+            </ul>
+            <Link href={f.href}
+              className={`press group mt-9 inline-flex min-h-14 items-center gap-2 rounded-full px-8 text-base font-bold hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${t.cta}`}>
+              {f.cta} <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
+            </Link>
+          </div>
+          <div data-show={place === "in"} aria-hidden
+            className={`preview-stagger transition delay-100 duration-700 ease-[var(--ease-out-soft)] ${off} ${reverse ? "lg:order-1" : ""}`}>
+            {/* Minh hoạ to hơn trên màn hình rộng: cột rộng hơn + phóng nội dung ~12% */}
+            <div className="mx-auto max-w-xl lg:max-w-none lg:[zoom:1.12]">
+              <ToneContext.Provider value={tone}><f.preview /></ToneContext.Provider>
+            </div>
+          </div>
         </div>
       </div>
     </li>
@@ -234,19 +271,22 @@ function FeatureRow({ f, i }: { f: Feature; i: number }) {
 
 export function FeatureScroller() {
   return (
-    <section aria-labelledby="features-title" className="bg-brand-800 text-white">
-      <div className="mx-auto max-w-7xl px-4 pb-8 pt-20 sm:pt-24 lg:px-8">
-        <div className="max-w-2xl">
-          <p className="text-sm font-bold uppercase tracking-widest text-brand-200">Chức năng</p>
-          <h2 id="features-title" className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Mọi thứ bạn cần để nộp một CV tốt</h2>
-          <p className="mt-4 text-lg leading-relaxed text-brand-100">
-            Từ chấm điểm, chỉ ra chỗ thiếu, sửa CV đến luyện phỏng vấn — dựa trên chính CV của bạn và JD bạn muốn ứng tuyển.
-          </p>
+    <section aria-labelledby="features-title">
+      {/* Phần mở đầu dùng chung nền với chức năng 01 */}
+      <div className={TONE.light.band}>
+        <div className={`${frame} pt-20 sm:pt-24`}>
+          <div className="max-w-2xl">
+            <p className="text-sm font-bold uppercase tracking-widest text-brand-700">Chức năng</p>
+            <h2 id="features-title" className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Mọi thứ bạn cần để nộp một CV tốt</h2>
+            <p className="mt-4 text-lg leading-relaxed text-slate-700">
+              Từ chấm điểm, chỉ ra chỗ thiếu, sửa CV đến luyện phỏng vấn — dựa trên chính CV của bạn và JD bạn muốn ứng tuyển.
+            </p>
+          </div>
         </div>
-        <ol className="mt-16 space-y-24 sm:mt-20 lg:space-y-32">
-          {FEATURES.map((f, i) => <FeatureRow key={f.title} f={f} i={i} />)}
-        </ol>
       </div>
+      <ol>
+        {FEATURES.map((f, i) => <FeatureRow key={f.title} f={f} i={i} />)}
+      </ol>
     </section>
   );
 }

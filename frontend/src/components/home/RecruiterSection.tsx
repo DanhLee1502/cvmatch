@@ -27,7 +27,6 @@ export function RecruiterSection() {
 
   return (
     <section aria-labelledby="recruiter-title" className="bg-brand-800 text-white">
-      <div aria-hidden className="mx-auto max-w-7xl px-4 lg:px-8"><div className="border-t border-white/15" /></div>
       <div ref={ref} className="mx-auto grid max-w-7xl items-center gap-14 px-4 py-20 sm:py-24 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:px-8">
         <div className={`${ease} ${on ? "" : off}`}>
           <p className="text-sm font-bold uppercase tracking-widest text-brand-200">Dành cho nhà tuyển dụng</p>
