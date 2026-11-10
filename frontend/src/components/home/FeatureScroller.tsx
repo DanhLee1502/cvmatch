@@ -59,7 +59,7 @@ function ScorePreview() {
     <Window title="Kết quả phân tích">
       <div className="flex items-center gap-4">
         <span className="relative grid h-20 w-20 shrink-0 place-items-center">
-          <svg width="80" height="80" viewBox="0 0 80 80" className="absolute inset-0">
+          <svg viewBox="0 0 80 80" className="absolute inset-0 h-full w-full" aria-hidden>
             <circle cx="40" cy="40" r={r} fill="none" className="stroke-brand-100" strokeWidth="8" />
             <circle cx="40" cy="40" r={r} fill="none" className="ring-fill stroke-brand-600" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * 0.78} ${c}`} transform="rotate(-90 40 40)" style={{ "--off": c * 0.78 } as React.CSSProperties} />
           </svg>
