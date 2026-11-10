@@ -148,16 +148,17 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
       </div>
 
       {/* Luôn nằm trong DOM để trượt xuống / thu lên mượt; đóng thì ẩn hẳn (không focus được) */}
-      <nav aria-label="Điều hướng chính (di động)" aria-hidden={!open}
-        className={`absolute inset-x-3 top-full z-50 origin-top rounded-2xl border border-brand-100 bg-white p-2 shadow-xl shadow-brand-950/15 transition-[opacity,transform,visibility] duration-300 ease-[var(--ease-out-soft)] md:hidden ${
-          open ? "visible translate-y-1 scale-100 opacity-100" : "invisible -translate-y-2 scale-95 opacity-0"}`}>
+      {/* Hiệu ứng ở .drop-menu (globals.css): chỉ dùng opacity/translate/scale nên chạy trên GPU */}
+      <nav aria-label="Điều hướng chính (di động)" aria-hidden={!open} data-open={open}
+        className="drop-menu absolute inset-x-3 top-full z-50 rounded-2xl border border-brand-100 bg-white p-2 shadow-xl shadow-brand-950/15 md:hidden">
         {items.map(({ href, label, icon: Icon }, i) => (
-          <Link key={href} href={href} onClick={() => setOpen(false)} className={`${linkCls(href)} w-full transition-[opacity,transform] duration-300 ease-[var(--ease-out-soft)] ${open ? "translate-x-0 opacity-100" : "-translate-x-2 opacity-0"}`}
-            style={{ transitionDelay: open ? `${60 + i * 40}ms` : "0ms" }}
-            tabIndex={open ? undefined : -1}
-            aria-current={active(href) ? "page" : undefined}>
-            <Icon className="h-4 w-4" aria-hidden /> {label}
-          </Link>
+          <div key={href} style={{ "--i": i } as React.CSSProperties}>
+            <Link href={href} onClick={() => setOpen(false)} className={`${linkCls(href)} w-full`}
+              tabIndex={open ? undefined : -1}
+              aria-current={active(href) ? "page" : undefined}>
+              <Icon className="h-4 w-4" aria-hidden /> {label}
+            </Link>
+          </div>
         ))}
       </nav>
     </header>

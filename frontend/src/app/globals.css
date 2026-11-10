@@ -176,11 +176,50 @@ body:has(main[data-home]) .site-header-fallback {
 }
 
 /* Nháy viền một lần khi nhảy tới mục từ thanh bước */
+/* Viền là lớp phủ riêng, chỉ đổi opacity/scale nên không phải vẽ lại cả thẻ */
 @keyframes flash-ring {
-  0% { box-shadow: 0 0 0 0 rgb(14 116 220 / 0.55); }
-  100% { box-shadow: 0 0 0 14px rgb(14 116 220 / 0); }
+  0% { opacity: 0; scale: 0.99; }
+  25% { opacity: 1; }
+  100% { opacity: 0; scale: 1.03; }
 }
-.animate-flash { animation: flash-ring 0.9s var(--ease-out-soft) 1; }
+.animate-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--color-brand-500);
+  pointer-events: none;
+  animation: flash-ring 0.8s var(--ease-out-soft) 1 both;
+}
+
+/* Menu 3 gạch trên điện thoại: mở chậm và êm, đóng nhanh; các mục hiện lần lượt */
+.drop-menu {
+  transform-origin: top;
+  opacity: 0;
+  translate: 0 -8px;
+  scale: 0.97;
+  visibility: hidden;
+  will-change: opacity, translate, scale;
+  transition: opacity 0.16s ease-in, translate 0.2s ease-in, scale 0.2s ease-in, visibility 0s linear 0.2s;
+}
+.drop-menu[data-open="true"] {
+  opacity: 1;
+  translate: 0 4px;
+  scale: 1;
+  visibility: visible;
+  transition: opacity 0.22s var(--ease-out-soft), translate 0.34s var(--ease-out-soft), scale 0.34s var(--ease-out-soft), visibility 0s;
+}
+.drop-menu > * {
+  opacity: 0;
+  translate: -6px 0;
+  transition: opacity 0.12s ease-in, translate 0.12s ease-in;
+}
+.drop-menu[data-open="true"] > * {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 0.26s var(--ease-out-soft), translate 0.32s var(--ease-out-soft);
+  transition-delay: calc(50ms + var(--i, 0) * 35ms);
+}
 
 /* Minh hoạ ở phần chức năng trang chủ: data-show="true" thì các dòng hiện lần lượt, thanh điểm và vòng điểm chạy lên */
 .preview-stagger :is(li, p) {

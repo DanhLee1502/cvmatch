@@ -43,18 +43,30 @@ function goTo(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
   el.classList.remove("animate-flash");
-  void el.offsetWidth; // chạy lại hiệu ứng nếu bấm liên tiếp
-  el.classList.add("animate-flash");
-  el.addEventListener("animationend", () => el.classList.remove("animate-flash"), { once: true });
+  // Nháy viền sau khi cuộn xong để không chạy chồng lên chuyển động cuộn
+  let done = false;
+  const flash = () => {
+    if (done) return;
+    done = true;
+    window.removeEventListener("scrollend", flash);
+    void el.offsetWidth; // chạy lại hiệu ứng nếu bấm liên tiếp
+    el.classList.add("animate-flash");
+    setTimeout(() => el.classList.remove("animate-flash"), 900);
+  };
+  const before = window.scrollY;
+  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  window.addEventListener("scrollend", flash, { once: true });
+  // Không cuộn (đã ở đúng chỗ) hoặc trình duyệt chưa có scrollend
+  setTimeout(() => { if (window.scrollY === before) flash(); }, 80);
+  setTimeout(flash, 900);
 }
 
 function Step({ id, n, title, hint, done, children }: {
   id: string; n: number; title: string; hint: string; done: boolean; children: React.ReactNode;
 }) {
   return (
-    <section id={id} className={`${cardSurface} scroll-mt-24 p-5 sm:p-7`}>
+    <section id={id} className={`${cardSurface} relative scroll-mt-24 p-5 sm:p-7`}>
       <h2 className="mb-5 flex items-center gap-3">
         <span
           className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-base font-extrabold ring-4 ${
@@ -215,7 +227,7 @@ export default function AnalyzePage() {
         </div>
       </ConsentGate>
 
-      <div id="buoc-3" className={`${cardSurface} scroll-mt-24 mt-6 flex flex-col items-center gap-4 p-5 text-center sm:flex-row sm:p-6 sm:text-left`}>
+      <div id="buoc-3" className={`${cardSurface} relative scroll-mt-24 mt-6 flex flex-col items-center gap-4 p-5 text-center sm:flex-row sm:p-6 sm:text-left`}>
         <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${ready ? "bg-cta text-brand-950" : "bg-brand-50 text-brand-700"}`}>
           <Sparkles className="h-6 w-6" aria-hidden />
         </span>
