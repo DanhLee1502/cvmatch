@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import SESSION_COOKIE, clear_session_cookie, current_user, require_user, set_session_cookie
 from app.core.config import settings
-from app.core.rate_limit import client_ip
+from app.core.rate_limit import client_ip, enforce
 from app.services.accounts import auth, consent, mailer, profile
 from app.services.accounts.auth import AuthError, User
 from app.services.usage import store
@@ -100,8 +100,16 @@ def _fail_key(request: Request) -> str:
     return "loginfail:" + store.hash_ip(client_ip(request))
 
 
+def _account_fail_key(email: str) -> str:
+    """Đếm đăng nhập sai theo tài khoản (email đã chuẩn hoá, băm — không lưu email trong log lượt dùng)."""
+    return "loginfail-acct:" + store.hash_ip(auth.normalize_email(email))
+
+
 @router.post("/register", response_model=UserOut, status_code=201)
 def register(body: RegisterRequest, request: Request, response: Response) -> UserOut:
+    # Mọi lần thử (kể cả trùng email) đều tính: chặn tạo hàng loạt tài khoản và dò xem email nào đã đăng ký
+    enforce("register:" + store.hash_ip(client_ip(request)), settings.register_per_hour_ip, RESET_WINDOW_S,
+            "Bạn đã thử đăng ký nhiều lần. Vui lòng thử lại sau {minutes} phút.")
     if settings.require_consent and not body.accept_terms:
         raise HTTPException(400, "Bạn cần xác nhận đủ 16 tuổi và đồng ý Điều khoản sử dụng, Chính sách quyền riêng tư.")
     try:
@@ -116,15 +124,18 @@ def register(body: RegisterRequest, request: Request, response: Response) -> Use
 @router.post("/login", response_model=UserOut)
 def login(body: LoginRequest, request: Request, response: Response) -> UserOut:
     key = _fail_key(request)
-    failures, oldest = store.used_since(key, time.time() - LOGIN_WINDOW_S)
-    if failures >= settings.login_max_failures:
-        wait = max(60, int((oldest or time.time()) + LOGIN_WINDOW_S - time.time()))
-        raise HTTPException(429, f"Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau {max(1, wait // 60)} phút.",
-                            headers={"Retry-After": str(wait)})
+    account_key = _account_fail_key(body.email)
+    for k, limit in ((key, settings.login_max_failures), (account_key, settings.login_max_failures_per_account)):
+        failures, oldest = store.used_since(k, time.time() - LOGIN_WINDOW_S)
+        if failures >= limit:
+            wait = max(60, int((oldest or time.time()) + LOGIN_WINDOW_S - time.time()))
+            raise HTTPException(429, f"Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau {max(1, wait // 60)} phút, "
+                                     "hoặc dùng \"Quên mật khẩu\".", headers={"Retry-After": str(wait)})
     try:
         user = auth.authenticate(body.email, body.password)
     except AuthError as e:
         store.record_request(key, "login_fail", 1)
+        store.record_request(account_key, "login_fail", 1)
         raise HTTPException(e.status_code, e.message) from e
     _start_session(response, user)
     return _out(user)

@@ -1,6 +1,9 @@
 """Lấy JD từ link tin tuyển dụng (chức năng 1.5).
 
 Chống SSRF: chỉ http/https, chặn IP nội bộ, tự xử lý redirect và kiểm tra từng bước.
+Kiểm tra IP nằm NGAY trong bước mở kết nối (_PublicOnlyBackend): tên miền được phân giải một lần, kiểm tra, rồi kết nối
+thẳng tới đúng IP đó. Trước đây kiểm tra trước rồi httpx tự phân giải lại khi kết nối → kẻ tấn công trả IP công khai
+ở lần đầu và IP nội bộ ở lần sau (DNS rebinding) là lọt.
 """
 
 import asyncio
@@ -8,6 +11,7 @@ import ipaddress
 import socket
 from urllib.parse import urljoin, urlparse
 
+import httpcore
 import httpx
 import trafilatura
 
@@ -32,24 +36,56 @@ _NOT_READABLE = (
 )
 
 
-async def _assert_public_host(url: str) -> None:
+def _check_url(url: str) -> None:
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise ExtractionError("Link không hợp lệ. Chỉ hỗ trợ http/https.")
+
+
+async def _resolve_public(host: str, port: int) -> str:
+    """Phân giải tên miền; mọi địa chỉ trả về đều phải là IP công khai. Trả về IP để kết nối."""
     try:
-        infos = await asyncio.get_running_loop().getaddrinfo(parsed.hostname, None, type=socket.SOCK_STREAM)
+        infos = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except socket.gaierror as e:
         raise ExtractionError("Không tìm thấy trang web này. Hãy kiểm tra lại link.") from e
-    for info in infos:
-        ip = ipaddress.ip_address(info[4][0])
-        if not ip.is_global:
-            raise ExtractionError("Link không hợp lệ.", 400)
+    ips = [ipaddress.ip_address(info[4][0].split("%")[0]) for info in infos]
+    if not ips or any(not ip.is_global for ip in ips):
+        raise ExtractionError("Link không hợp lệ.", 400)
+    return str(ips[0])
+
+
+class _PublicOnlyBackend(httpcore.AsyncNetworkBackend):
+    """Lớp mở kết nối của httpcore: kiểm tra IP rồi kết nối tới chính IP đó. TLS vẫn dùng tên miền gốc (SNI, chứng
+    chỉ) vì httpcore lấy server_hostname từ URL, không từ địa chỉ kết nối."""
+
+    def __init__(self) -> None:
+        self._inner = httpcore.AnyIOBackend()
+
+    async def connect_tcp(self, host, port, timeout=None, local_address=None, socket_options=None):
+        ip = await _resolve_public(host, port)
+        return await self._inner.connect_tcp(ip, port, timeout=timeout, local_address=local_address,
+                                             socket_options=socket_options)
+
+    async def connect_unix_socket(self, path, timeout=None, socket_options=None):
+        raise ExtractionError("Link không hợp lệ.", 400)
+
+    async def sleep(self, seconds: float) -> None:
+        await self._inner.sleep(seconds)
+
+
+def _transport() -> httpx.AsyncHTTPTransport:
+    transport = httpx.AsyncHTTPTransport()
+    # httpx chưa cho truyền network_backend → gắn vào pool của httpcore (đã kiểm tra với httpx 0.28 / httpcore 1.0)
+    transport._pool._network_backend = _PublicOnlyBackend()  # noqa: SLF001
+    return transport
 
 
 async def _download(url: str) -> tuple[str, str]:
-    async with httpx.AsyncClient(timeout=TIMEOUT, headers=HEADERS, follow_redirects=False) as client:
+    # trust_env=False: không đi qua proxy trong biến môi trường (proxy sẽ tự phân giải tên miền, bỏ qua kiểm tra IP)
+    async with httpx.AsyncClient(timeout=TIMEOUT, headers=HEADERS, follow_redirects=False, trust_env=False,
+                                 transport=_transport()) as client:
         for _ in range(MAX_REDIRECTS + 1):
-            await _assert_public_host(url)
+            _check_url(url)
             async with client.stream("GET", url) as resp:
                 if resp.is_redirect:
                     url = urljoin(url, resp.headers.get("location", ""))

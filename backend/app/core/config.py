@@ -90,6 +90,14 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = False   # bật khi chạy HTTPS
     session_cookie_samesite: str = "lax"  # "none" nếu frontend và backend khác tên miền (cần HTTPS)
     login_max_failures: int = 10          # số lần đăng nhập sai / 15 phút / IP trước khi tạm khoá
+    # ... / 15 phút / TÀI KHOẢN (chặn dò mật khẩu từ nhiều IP). Cao hơn mức theo IP để người khác khó cố tình khoá
+    # tài khoản của bạn; chủ tài khoản vẫn dùng "Quên mật khẩu" được trong lúc bị khoá.
+    login_max_failures_per_account: int = 20
+    # Giới hạn các API không gọi AI nhưng tốn tài nguyên / dễ bị lạm dụng (theo tài khoản hoặc IP đã băm)
+    register_per_hour_ip: int = 5         # số lần thử đăng ký / giờ / IP (gồm cả lần trùng email)
+    export_per_hour: int = 30             # xuất CV ra Word / giờ
+    jd_url_per_hour: int = 30             # lấy JD từ link / giờ (máy chủ tải trang web hộ người dùng)
+    tts_per_minute: int = 30              # đọc câu hỏi / phút (tải trước tối đa 10 câu + đọc lại)
     history_max_per_user: int = 200       # giữ tối đa bấy nhiêu lần phân tích gần nhất
     saved_cvs_max_per_user: int = 10      # số CV tối đa người dùng lưu vào tài khoản để dùng lại
 

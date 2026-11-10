@@ -65,6 +65,35 @@ def rate_limit(feature: str, cost: int = 1):
     return dependency
 
 
+def subject(request: Request) -> str:
+    """Khoá giới hạn của người gọi: tài khoản nếu đã đăng nhập, không thì IP đã băm."""
+    account = current_user(request)
+    return f"user:{account.id}" if account else store.hash_ip(client_ip(request))
+
+
+def enforce(key: str, limit: int, window_s: float, message: str) -> None:
+    """Giới hạn đơn giản: tối đa `limit` lần trong `window_s` giây cho `key`; cho qua thì ghi một lượt.
+    `message` có thể chứa {minutes}. Tắt cùng RATE_LIMIT_ENABLED (test, chạy local)."""
+    if not settings.rate_limit_enabled:
+        return
+    now = time.time()
+    used, oldest = store.used_since(key, now - window_s)
+    if used >= limit:
+        wait = _retry_after(oldest, window_s, now)
+        raise HTTPException(429, message.format(minutes=max(1, math.ceil(wait / 60))), headers={"Retry-After": str(wait)})
+    store.record_request(key, key.split(":", 1)[0], 1)
+
+
+def window_limit(name: str, limit_setting: str, window_s: float, message: str):
+    """Dependency: giới hạn theo người gọi, vd Depends(window_limit("export", "export_per_hour", 3600, "..."))."""
+    async def dependency(request: Request) -> None:
+        def check() -> None:
+            enforce(f"{name}:{subject(request)}", getattr(settings, limit_setting), window_s, message)
+        await run_in_threadpool(check)
+
+    return dependency
+
+
 def _check_and_record(user: str, feature: str, cost: int, logged_in: bool) -> None:
     per_day = settings.rate_limit_per_day_user if logged_in else settings.rate_limit_per_day
     if not settings.rate_limit_enabled:

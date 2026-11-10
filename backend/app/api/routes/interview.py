@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import current_user
 from app.core.config import settings
-from app.core.rate_limit import client_ip, rate_limit
+from app.core.rate_limit import client_ip, rate_limit, window_limit
 from app.schemas.interview import QuotaResponse, SessionGradeRequest, SessionGradeResponse, TranscribeResponse, TtsRequest
 from app.services.career_tools import mock_interview, tts
 from app.services.usage import store
@@ -92,7 +92,8 @@ async def transcribe(request: Request, file: UploadFile = File(...), language: s
     return TranscribeResponse(text=text, duration_s=duration)
 
 
-@router.post("/tts", dependencies=[Depends(rate_limit("interview_tts", cost=0))])
+@router.post("/tts", dependencies=[Depends(rate_limit("interview_tts", cost=0)), Depends(window_limit(
+    "tts_min", "tts_per_minute", 60, "Bạn yêu cầu đọc câu hỏi quá nhanh. Vui lòng thử lại sau ít phút."))])
 async def speak(req: TtsRequest, request: Request) -> Response:
     """Đọc câu hỏi thành tiếng cho trình duyệt không có giọng đúng ngôn ngữ. Câu đã có trong bộ nhớ đệm không tính lượt."""
     text = " ".join(req.text.split())[: settings.tts_max_chars]

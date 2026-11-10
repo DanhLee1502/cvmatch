@@ -75,7 +75,8 @@ def test_register_validation(email, password, status, text):
 def test_duplicate_email():
     register(new_client())
     r = register(new_client(), email="AN@example.com")
-    assert r.status_code == 409 and "đã được đăng ký" in r.json()["detail"]
+    assert r.status_code == 409 and "Quên mật khẩu" in r.json()["detail"]
+    assert "đã được đăng ký" not in r.json()["detail"]   # không khẳng định email đã có tài khoản
 
 
 def test_wrong_email_and_wrong_password_give_same_message():

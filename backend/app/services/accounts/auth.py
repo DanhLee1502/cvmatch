@@ -224,7 +224,9 @@ def register(email: str, password: str, name: str = "") -> User:
                                (email, pw_hash, name.strip()[:100], time.time()))
             row = conn.execute("SELECT * FROM users WHERE id = ?", (cur.lastrowid,)).fetchone()
     except sqlite3.IntegrityError as e:
-        raise AuthError("Email này đã được đăng ký. Hãy đăng nhập.", 409) from e
+        # Không khẳng định "email đã đăng ký"; số lần thử bị giới hạn theo IP (routes/auth.py) nên khó dò hàng loạt
+        raise AuthError("Không tạo được tài khoản với email này. Nếu bạn đã đăng ký trước đây, hãy đăng nhập "
+                        "hoặc dùng \"Quên mật khẩu\".", 409) from e
     return _user(row)
 
 
