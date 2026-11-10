@@ -5,9 +5,7 @@ import {
   Languages, LayoutPanelLeft, ListChecks, Mail, Mic, PenLine, Quote, Scale, Tags, TriangleAlert, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-
-import { useHydrated } from "@/lib/hydration";
+import { usePlace } from "./usePlace";
 
 /** Phần chức năng trang chủ (nền navy, cùng kiểu mục "Dành cho nhà tuyển dụng"): mỗi chức năng một hàng hai cột —
  *  chữ + danh sách có biểu tượng một bên, màn hình minh hoạ bên kia, đổi bên xen kẽ. Hàng trượt vào và minh hoạ chạy
@@ -18,35 +16,13 @@ type Feature = {
   label: string; title: string; desc: string; points: Point[]; href: string; cta: string; preview: () => React.ReactNode;
 };
 
-const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-950";
-
-type Place = "in" | "above" | "below";
-
-/** Vị trí phần tử so với màn hình, cập nhật liên tục nên hiệu ứng chạy lại mỗi lần cuộn tới, theo cả hai chiều.
- *  Chỉ ẩn sau khi JS đã chạy, tránh nội dung biến mất nếu JS lỗi. */
-function usePlace<T extends Element>(rootMargin = "-8% 0px -12% 0px") {
-  const ref = useRef<T>(null);
-  const hydrated = useHydrated();
-  const [place, setPlace] = useState<Place>("below");
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([entry]) => {
-      setPlace(entry.isIntersecting ? "in" : entry.boundingClientRect.top < 0 ? "above" : "below");
-    }, { rootMargin });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [rootMargin]);
-
-  return { ref, place: hydrated ? place : "in" as Place };
-}
+const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-800";
 
 /* ---------- Màn hình minh hoạ (dữ liệu mẫu, chỉ để trang trí) ---------- */
 
 function Window({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-3xl bg-white text-slate-900 shadow-2xl shadow-black/40 ring-1 ring-white/10">
+    <div className="overflow-hidden rounded-3xl bg-white text-slate-900 shadow-2xl shadow-black/30 ring-1 ring-white/10">
       <div className="flex items-center gap-1.5 border-b border-slate-100 bg-slate-50 px-4 py-3">
         <span className="h-2.5 w-2.5 rounded-full bg-danger-200" /><span className="h-2.5 w-2.5 rounded-full bg-warning-200" /><span className="h-2.5 w-2.5 rounded-full bg-success-200" />
         <span className="ml-3 text-xs font-semibold text-slate-500">{title}</span>
@@ -221,11 +197,11 @@ function FeatureRow({ f, i }: { f: Feature; i: number }) {
   const reverse = i % 2 === 1;
   const off = { in: "", above: "-translate-y-10 opacity-0", below: "translate-y-10 opacity-0" }[place];
   return (
-    <li ref={ref} className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+    <li ref={ref} className={`grid items-center gap-10 lg:gap-16 ${reverse ? "lg:grid-cols-[1.2fr_1fr]" : "lg:grid-cols-[1fr_1.2fr]"}`}>
       <div className={`transition duration-700 ease-[var(--ease-out-soft)] ${off} ${reverse ? "lg:order-2" : ""}`}>
-        <p className="flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-brand-300">
+        <p className="flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-brand-200">
           <span className="tabular-nums">{pad(i + 1)}</span>
-          <span aria-hidden className="h-px w-8 bg-brand-300/50" />
+          <span aria-hidden className="h-px w-8 bg-brand-200/50" />
           {f.label}
         </p>
         <h3 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl">{f.title}</h3>
@@ -233,7 +209,7 @@ function FeatureRow({ f, i }: { f: Feature; i: number }) {
         <ul className="mt-7 space-y-4">
           {f.points.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-start gap-3 text-brand-50">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-brand-300 ring-1 ring-white/15">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-brand-200 ring-1 ring-white/15">
                 <Icon className="h-5 w-5" aria-hidden />
               </span>
               <span className="pt-1.5 leading-relaxed">{text}</span>
@@ -247,7 +223,8 @@ function FeatureRow({ f, i }: { f: Feature; i: number }) {
       </div>
       <div data-show={place === "in"} aria-hidden
         className={`preview-stagger transition delay-100 duration-700 ease-[var(--ease-out-soft)] ${off} ${reverse ? "lg:order-1" : ""}`}>
-        <div className="mx-auto max-w-xl">
+        {/* Minh hoạ to hơn trên màn hình rộng: cột rộng hơn + phóng nội dung ~12% */}
+        <div className="mx-auto max-w-xl lg:max-w-none lg:[zoom:1.12]">
           <f.preview />
         </div>
       </div>
@@ -257,10 +234,10 @@ function FeatureRow({ f, i }: { f: Feature; i: number }) {
 
 export function FeatureScroller() {
   return (
-    <section aria-labelledby="features-title" className="bg-brand-950 text-white">
-      <div className="mx-auto max-w-6xl px-4 pb-8 pt-20 sm:pt-24">
+    <section aria-labelledby="features-title" className="bg-brand-800 text-white">
+      <div className="mx-auto max-w-7xl px-4 pb-8 pt-20 sm:pt-24 lg:px-8">
         <div className="max-w-2xl">
-          <p className="text-sm font-bold uppercase tracking-widest text-brand-300">Chức năng</p>
+          <p className="text-sm font-bold uppercase tracking-widest text-brand-200">Chức năng</p>
           <h2 id="features-title" className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Mọi thứ bạn cần để nộp một CV tốt</h2>
           <p className="mt-4 text-lg leading-relaxed text-brand-100">
             Từ chấm điểm, chỉ ra chỗ thiếu, sửa CV đến luyện phỏng vấn — dựa trên chính CV của bạn và JD bạn muốn ứng tuyển.
