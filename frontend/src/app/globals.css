@@ -175,6 +175,13 @@ body:has(main[data-home]) .site-header-fallback {
   background-repeat: no-repeat;
 }
 
+/* Nháy viền một lần khi nhảy tới mục từ thanh bước */
+@keyframes flash-ring {
+  0% { box-shadow: 0 0 0 0 rgb(14 116 220 / 0.55); }
+  100% { box-shadow: 0 0 0 14px rgb(14 116 220 / 0); }
+}
+.animate-flash { animation: flash-ring 0.9s var(--ease-out-soft) 1; }
+
 /* Minh hoạ ở phần chức năng trang chủ: data-show="true" thì các dòng hiện lần lượt, thanh điểm và vòng điểm chạy lên */
 .preview-stagger :is(li, p) {
   opacity: 0;

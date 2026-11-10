@@ -36,6 +36,11 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
     return () => { alive = false; };
   }, [user]);
 
+  // Next giữ trang đã rời ở dạng ẩn (Activity) và giữ nguyên state: đóng menu khi rời đi để quay lại không còn mở
+  useEffect(() => () => { setOpen(false); setMenu(false); }, []);
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) { setSeenPath(pathname); setOpen(false); setMenu(false); }
+
   useEffect(() => {
     if (!menu) return;
     const close = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
@@ -123,10 +128,15 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
                 <LogIn className="h-4 w-4 -translate-x-1 opacity-0 transition-all duration-300 ease-[var(--ease-out-soft)] group-hover:translate-x-0 group-hover:opacity-100" aria-hidden />
                 Đăng nhập
               </Link>
-              <Link href="/register"
-                className={`press group relative inline-flex min-h-11 items-center gap-1.5 overflow-hidden text-sm font-semibold shadow-sm hover:-translate-y-0.5 ${hero ? "rounded-full bg-white px-5 font-bold text-brand-800 hover:shadow-lg hover:shadow-brand-950/25" : "rounded-full bg-cta px-5 text-brand-950 shadow-brand-500/25 hover:shadow-lg hover:shadow-brand-500/35 hover:brightness-105"} ${ring}`}>
+              <Link href="/login"
+                className={`press group relative inline-flex min-h-11 items-center gap-1.5 overflow-hidden rounded-full px-5 text-sm font-bold shadow-sm hover:-translate-y-0.5 sm:hidden ${hero ? "bg-white text-brand-800 hover:shadow-lg hover:shadow-brand-950/25" : "bg-cta text-brand-950 hover:shadow-lg hover:shadow-brand-500/35 hover:brightness-105"} ${ring}`}>
                 <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/50 opacity-0 transition-[left,opacity] duration-700 ease-[var(--ease-out-soft)] group-hover:left-[120%] group-hover:opacity-100" />
-                <LogIn className="relative h-4 w-4 sm:hidden" aria-hidden /> <span className="relative">Đăng ký</span>
+                <LogIn className="relative h-4 w-4" aria-hidden /> <span className="relative">Đăng nhập</span>
+              </Link>
+              <Link href="/register"
+                className={`press group relative hidden min-h-11 sm:inline-flex items-center gap-1.5 overflow-hidden text-sm font-semibold shadow-sm hover:-translate-y-0.5 ${hero ? "rounded-full bg-white px-5 font-bold text-brand-800 hover:shadow-lg hover:shadow-brand-950/25" : "rounded-full bg-cta px-5 text-brand-950 shadow-brand-500/25 hover:shadow-lg hover:shadow-brand-500/35 hover:brightness-105"} ${ring}`}>
+                <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/50 opacity-0 transition-[left,opacity] duration-700 ease-[var(--ease-out-soft)] group-hover:left-[120%] group-hover:opacity-100" />
+                <span className="relative">Đăng ký</span>
               </Link>
             </>
           )}
@@ -137,21 +147,19 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
         </div>
       </div>
 
-      {open && (
-        <nav aria-label="Điều hướng chính (di động)" className={hero ? "animate-pop-in origin-top absolute inset-x-4 top-full z-50 rounded-2xl bg-white p-2 shadow-xl md:hidden" : "border-t border-slate-200 bg-white px-4 py-2 md:hidden"}>
-          {items.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href} onClick={() => setOpen(false)} className={`${linkCls(href)} w-full`}
-              aria-current={active(href) ? "page" : undefined}>
-              <Icon className="h-4 w-4" aria-hidden /> {label}
-            </Link>
-          ))}
-          {!user && (!loading || slow) && (
-            <Link href="/login" onClick={() => setOpen(false)} className={`${linkCls("/login")} w-full`}>
-              <LogIn className="h-4 w-4" aria-hidden /> Đăng nhập
-            </Link>
-          )}
-        </nav>
-      )}
+      {/* Luôn nằm trong DOM để trượt xuống / thu lên mượt; đóng thì ẩn hẳn (không focus được) */}
+      <nav aria-label="Điều hướng chính (di động)" aria-hidden={!open}
+        className={`absolute inset-x-3 top-full z-50 origin-top rounded-2xl border border-brand-100 bg-white p-2 shadow-xl shadow-brand-950/15 transition-[opacity,transform,visibility] duration-300 ease-[var(--ease-out-soft)] md:hidden ${
+          open ? "visible translate-y-1 scale-100 opacity-100" : "invisible -translate-y-2 scale-95 opacity-0"}`}>
+        {items.map(({ href, label, icon: Icon }, i) => (
+          <Link key={href} href={href} onClick={() => setOpen(false)} className={`${linkCls(href)} w-full transition-[opacity,transform] duration-300 ease-[var(--ease-out-soft)] ${open ? "translate-x-0 opacity-100" : "-translate-x-2 opacity-0"}`}
+            style={{ transitionDelay: open ? `${60 + i * 40}ms` : "0ms" }}
+            tabIndex={open ? undefined : -1}
+            aria-current={active(href) ? "page" : undefined}>
+            <Icon className="h-4 w-4" aria-hidden /> {label}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }

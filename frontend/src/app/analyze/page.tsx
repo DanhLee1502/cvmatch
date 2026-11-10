@@ -38,11 +38,23 @@ function useElapsed(running: boolean) {
   return seconds;
 }
 
-function Step({ n, title, hint, done, children }: {
-  n: number; title: string; hint: string; done: boolean; children: React.ReactNode;
+/** Cuộn mượt tới mục và nháy viền một lần để biết đang ở đâu. */
+function goTo(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  el.classList.remove("animate-flash");
+  void el.offsetWidth; // chạy lại hiệu ứng nếu bấm liên tiếp
+  el.classList.add("animate-flash");
+  el.addEventListener("animationend", () => el.classList.remove("animate-flash"), { once: true });
+}
+
+function Step({ id, n, title, hint, done, children }: {
+  id: string; n: number; title: string; hint: string; done: boolean; children: React.ReactNode;
 }) {
   return (
-    <section className={`${cardSurface} p-5 sm:p-7`}>
+    <section id={id} className={`${cardSurface} scroll-mt-24 p-5 sm:p-7`}>
       <h2 className="mb-5 flex items-center gap-3">
         <span
           className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-base font-extrabold ring-4 ${
@@ -62,20 +74,23 @@ function Step({ n, title, hint, done, children }: {
 }
 
 /** Chỉ báo 3 bước trên dải đầu trang. */
-function StepPills({ steps }: { steps: { label: string; done: boolean; active: boolean }[] }) {
+function StepPills({ steps }: { steps: { label: string; target: string; done: boolean; active: boolean }[] }) {
   return (
     <ol className="flex flex-wrap items-center gap-2" aria-label="Tiến độ">
       {steps.map((s, i) => (
         <li key={s.label} className="flex items-center gap-2">
-          <span
-            className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-sm font-semibold shadow-sm ${
-              s.done ? "bg-white text-success-700" : s.active ? "bg-brand-950 text-white" : "bg-white/70 text-slate-700"
+          <button
+            type="button"
+            onClick={() => goTo(s.target)}
+            aria-label={`Đến mục ${i + 1}: ${s.label}`}
+            className={`press inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-sm hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 ${
+              s.done ? "bg-white text-success-700" : s.active ? "bg-brand-950 text-white" : "bg-white/70 text-slate-700 hover:bg-white"
             }`}
           >
             {s.done ? <Check className="h-4 w-4" aria-hidden /> : <span aria-hidden>{i + 1}</span>}
             {s.label}
             <span className="sr-only">{s.done ? " (đã xong)" : s.active ? " (đang làm)" : ""}</span>
-          </span>
+          </button>
           {i < steps.length - 1 && <span className="hidden h-px w-6 bg-brand-300 sm:block" aria-hidden />}
         </li>
       ))}
@@ -164,15 +179,15 @@ export default function AnalyzePage() {
       }
       aside={
         <StepPills steps={[
-          { label: "CV của bạn", done: !!cv, active: !cv },
-          { label: "Mô tả công việc", done: !!jd, active: !!cv && !jd },
-          { label: "Phân tích", done: false, active: ready },
+          { label: "CV của bạn", target: "buoc-1", done: !!cv, active: !cv },
+          { label: "Mô tả công việc", target: "buoc-2", done: !!jd, active: !!cv && !jd },
+          { label: "Phân tích", target: "buoc-3", done: false, active: ready },
         ]} />
       }
     >
       <ConsentGate>
         <div className="grid gap-6 lg:grid-cols-2">
-          <Step n={1} title="CV của bạn" hint="PDF, DOCX, ảnh chụp hoặc dán chữ" done={!!cv}>
+          <Step id="buoc-1" n={1} title="CV của bạn" hint="PDF, DOCX, ảnh chụp hoặc dán chữ" done={!!cv}>
             {cv ? (
               <ExtractPreview
                 result={cv}
@@ -185,7 +200,7 @@ export default function AnalyzePage() {
             )}
           </Step>
 
-          <Step n={2} title="Mô tả công việc (JD)" hint="Dán nội dung, link tin tuyển dụng hoặc tải file" done={!!jd}>
+          <Step id="buoc-2" n={2} title="Mô tả công việc (JD)" hint="Dán nội dung, link tin tuyển dụng hoặc tải file" done={!!jd}>
             {jd ? (
               <ExtractPreview
                 result={jd}
@@ -200,7 +215,7 @@ export default function AnalyzePage() {
         </div>
       </ConsentGate>
 
-      <div className={`${cardSurface} mt-6 flex flex-col items-center gap-4 p-5 text-center sm:flex-row sm:p-6 sm:text-left`}>
+      <div id="buoc-3" className={`${cardSurface} scroll-mt-24 mt-6 flex flex-col items-center gap-4 p-5 text-center sm:flex-row sm:p-6 sm:text-left`}>
         <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${ready ? "bg-cta text-brand-950" : "bg-brand-50 text-brand-700"}`}>
           <Sparkles className="h-6 w-6" aria-hidden />
         </span>
