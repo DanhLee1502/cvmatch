@@ -18,7 +18,7 @@ const PAGE = 20;
 /** Mục 6 — lịch sử phân tích: danh sách mới nhất trước, xem lại, xoá từng mục / xoá tất cả. */
 export default function HistoryPage() {
   return (
-    <PageHero eyebrow="Lịch sử" icon={History}
+    <PageHero width="md" eyebrow="Lịch sử" icon={History}
       title={<>Lịch sử <span className="text-gradient">phân tích</span></>}
       desc="Mỗi lần phân tích khi đã đăng nhập được lưu tự động. Chọn 2 lần để so sánh trước và sau khi sửa CV.">
       <RequireLogin what="lịch sử phân tích"><HistoryList /></RequireLogin>
@@ -131,12 +131,13 @@ function HistoryList() {
                   {Math.round(it.overall_score)}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-slate-900">{it.job_title || "(chưa rõ vị trí)"}</span>
-                  <span className="block truncate text-sm text-slate-500">
-                    <span className={`font-medium ${tone.text}`}>{it.verdict}</span> · {fmtDate(it.created_at)}
+                  {/* Tên vị trí xuống dòng tối đa 2 dòng thay vì cắt cụt (màn hình điện thoại hẹp) */}
+                  <span className="line-clamp-2 break-words font-semibold leading-snug text-slate-900">{it.job_title || "(chưa rõ vị trí)"}</span>
+                  <span className="mt-0.5 flex flex-wrap gap-x-1 text-sm text-slate-500">
+                    <span className={`whitespace-nowrap font-medium ${tone.text}`}>{it.verdict}</span><span aria-hidden className="max-sm:hidden">·</span><span className="whitespace-nowrap">{fmtDate(it.created_at)}</span>
                   </span>
                 </span>
-                <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
+                <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 max-sm:hidden" aria-hidden />
               </Link>
               <ConfirmButton compact label={`Xoá lần phân tích ${it.job_title || it.id}`} confirmLabel="Xoá" question="Xoá?" onConfirm={() => remove(it.id)} />
             </li>

@@ -8,6 +8,10 @@
   color-scheme: light;
 }
 
+/* Luôn chừa chỗ cho thanh cuộn: trang ngắn (không có thanh cuộn) và trang dài có cùng độ rộng, nên header và
+   nội dung không bị xê dịch khi chuyển tab. */
+html { scrollbar-gutter: stable; }
+
 /* Màn hình máy tính: phóng to toàn bộ giao diện. Mọi kích thước Tailwind (chữ, nút, khoảng cách, độ rộng khung)
    tính theo rem nên to lên cùng tỉ lệ; breakpoint (md, lg…) không đổi vì media query luôn tính theo 16px mặc định.
    Dùng % để vẫn tôn trọng cỡ chữ người dùng tự chỉnh trong trình duyệt. Điện thoại/máy tính bảng giữ 100%. */
