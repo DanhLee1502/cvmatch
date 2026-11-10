@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     usage_db_path: str = str(BACKEND_DIR / "data" / "usage.db")
     usage_ip_salt: str = "cvmatch-dev"  # đổi thành chuỗi ngẫu nhiên khi chạy thật — IP chỉ lưu dạng băm
     admin_token: str = ""               # bật /api/admin/usage khi có giá trị
+    traffic_enabled: bool = True         # thống kê lượt xem ẩn danh (không cookie, không lưu IP) cho trang quản trị
     usage_retention_days: int = 90      # log token/model (llm_calls) tự xoá sau bấy nhiêu ngày
 
     # CSDL trên mạng Turso (SQLite, gói miễn phí) — dùng khi nền tảng chạy không giữ file (Render miễn phí).

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { BackendWakeNotice } from "@/components/BackendWakeNotice";
 import { ChatWidget } from "@/components/chat/ChatWidget";
+import { PageViewTracker } from "@/components/PageViewTracker";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader, SiteHeaderWithPath } from "@/components/SiteHeader";
 import { AuthProvider } from "@/lib/auth";
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <SiteFooter />
             <ChatWidget />
             <BackendWakeNotice />
+            <Suspense fallback={null}><PageViewTracker /></Suspense>
           </ChatProvider>
         </AuthProvider>
       </body>

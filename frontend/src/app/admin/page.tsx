@@ -4,24 +4,27 @@ import { LayoutDashboard, ShieldAlert, ThumbsDown, ThumbsUp } from "lucide-react
 import { useEffect, useState } from "react";
 
 import { RequireLogin } from "@/components/account/RequireLogin";
+import { TrafficPanel } from "@/components/admin/TrafficPanel";
 import { PageHero } from "@/components/PageHero";
 import { Card, ErrorAlert, Segmented } from "@/components/ui";
-import { adminMe, adminOverview, adminUsage } from "@/lib/api";
+import { adminMe, adminOverview, adminTraffic, adminUsage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { compact, fmtDate, type AdminOverview, type AdminUsage } from "@/types/account";
+import { compact, fmtDate, type AdminOverview, type AdminTraffic, type AdminUsage } from "@/types/account";
 
 const FEATURE_LABEL: Record<string, string> = {
   analyze: "Phân tích CV", suggest: "Gợi ý chỉnh sửa", career: "Công cụ ứng tuyển", rank: "Xếp hạng CV",
   extract_file: "Đọc file CV", chat: "Chatbot",
 };
-const PERIODS = [{ value: "1", label: "24 giờ" }, { value: "7", label: "7 ngày" }, { value: "30", label: "30 ngày" }] as const;
+const PERIODS = [
+  { value: "1", label: "24 giờ" }, { value: "7", label: "7 ngày" }, { value: "30", label: "30 ngày" }, { value: "90", label: "90 ngày" },
+] as const;
 
 /** Mục 8 — trang quản trị: người dùng, lượt dùng, token AI, phản hồi. Chỉ email trong ADMIN_EMAILS. */
 export default function AdminPage() {
   return (
     <PageHero width="xl" eyebrow="Quản trị" icon={LayoutDashboard}
       title={<>Bảng điều khiển <span className="text-gradient">CVMatch</span></>}
-      desc="Người dùng, lượt dùng, token AI và phản hồi.">
+      desc="Lượt truy cập, người dùng, lượt dùng, token AI và phản hồi.">
       <RequireLogin what="trang quản trị"><Admin /></RequireLogin>
     </PageHero>
   );
@@ -29,10 +32,11 @@ export default function AdminPage() {
 
 function Admin() {
   const { user } = useAuth();
-  const [days, setDays] = useState<"1" | "7" | "30">("7");
+  const [days, setDays] = useState<"1" | "7" | "30" | "90">("7");
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [ov, setOv] = useState<AdminOverview | null>(null);
   const [usage, setUsage] = useState<AdminUsage | null>(null);
+  const [traffic, setTraffic] = useState<AdminTraffic | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -45,8 +49,8 @@ function Admin() {
   useEffect(() => {
     if (!allowed) return;
     let alive = true;
-    Promise.all([adminOverview(Number(days)), adminUsage(Number(days))])
-      .then(([o, u]) => { if (alive) { setOv(o); setUsage(u); setError(null); } })
+    Promise.all([adminOverview(Number(days)), adminUsage(Number(days)), adminTraffic(Number(days))])
+      .then(([o, u, t]) => { if (alive) { setOv(o); setUsage(u); setTraffic(t); setError(null); } })
       .catch((e) => { if (alive) setError(e instanceof Error ? e.message : "Có lỗi xảy ra."); });
     return () => { alive = false; };
   }, [allowed, days]);
@@ -60,7 +64,7 @@ function Admin() {
     );
   }
   if (error) return <ErrorAlert message={error} />;
-  if (!ov || !usage) return <div className="h-48 animate-pulse rounded-3xl bg-white/80 shadow-lg shadow-brand-900/5" aria-busy="true" aria-label="Đang tải số liệu" />;
+  if (!ov || !usage || !traffic) return <div className="h-48 animate-pulse rounded-3xl bg-white/80 shadow-lg shadow-brand-900/5" aria-busy="true" aria-label="Đang tải số liệu" />;
 
   const tokens = usage.llm_calls.reduce((s, r) => s + r.input_tokens + r.output_tokens, 0);
   const calls = usage.llm_calls.reduce((s, r) => s + r.calls, 0);
@@ -82,6 +86,9 @@ function Admin() {
         <Segmented label="Khoảng thời gian" value={days} onChange={setDays} options={[...PERIODS]} />
       </div>
 
+      <TrafficPanel data={traffic} />
+
+      <h2 className="pt-2 text-xl font-bold text-slate-900">Người dùng & AI</h2>
       <section aria-label="Chỉ số chính" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {tiles.map((t, i) => (
           <div key={t.label} className="rounded-3xl border border-brand-100 bg-white shadow-lg shadow-brand-900/5 p-5">

@@ -93,6 +93,7 @@ export default function PrivacyPage() {
         <Section icon={Database} title="Tài khoản và nhật ký sử dụng">
           <ul>
             <li><b>Tài khoản:</b> email, tên hiển thị và mật khẩu ở dạng băm (scrypt). Không ai, kể cả quản trị viên, đọc được mật khẩu gốc.</li>
+            <li><b>Thống kê lượt xem (ẩn danh):</b> khi bạn mở một trang, CVMatch ghi trang đã xem, thời điểm, nguồn truy cập (chỉ tên miền như google.com), loại thiết bị và quốc gia, để biết web được dùng thế nào. Không dùng cookie, không lưu IP: để đếm số khách trong ngày, IP và trình duyệt được băm cùng một chuỗi ngẫu nhiên của riêng ngày đó, chuỗi này bị xoá khi sang ngày mới nên không thể lần lại bạn là ai hay nối các ngày với nhau. Trình duyệt bật &ldquo;Do Not Track&rdquo; sẽ không bị ghi. Dữ liệu tự xoá sau 90 ngày.</li>
             <li><b>Giới hạn lượt dùng:</b> để chống lạm dụng, mỗi lượt dùng AI được ghi kèm địa chỉ IP <b>đã băm một chiều</b> (không lưu IP gốc) hoặc mã tài khoản. Bản ghi này tự xoá sau 2 ngày.</li>
             <li><b>Chi phí AI:</b> ghi số token, model và chức năng của mỗi lần gọi AI (không có nội dung CV), tự xoá sau 90 ngày.</li>
           </ul>

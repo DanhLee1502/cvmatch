@@ -58,6 +58,24 @@ CREATE TABLE IF NOT EXISTS llm_calls (
     output_tokens INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_llm_calls_ts ON llm_calls(ts);
+-- Thống kê truy cập ẩn danh (services/usage/traffic.py): visitor = băm(IP + trình duyệt + muối của ngày)
+CREATE TABLE IF NOT EXISTS page_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts REAL NOT NULL,
+    day TEXT NOT NULL,
+    hour INTEGER NOT NULL,
+    visitor TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    path TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL DEFAULT '',
+    device TEXT NOT NULL DEFAULT '',
+    country TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_page_events_day ON page_events(day, kind);
+CREATE TABLE IF NOT EXISTS traffic_salts (
+    day TEXT PRIMARY KEY,
+    salt TEXT NOT NULL
+);
 """
 
 
@@ -78,13 +96,14 @@ def _db():
 
 
 def purge_old(now: float | None = None) -> None:
-    """Xoá log cũ (chính sách quyền riêng tư): requests sau 2 ngày, llm_calls sau USAGE_RETENTION_DAYS ngày."""
+    """Xoá log cũ (chính sách quyền riêng tư): requests sau 2 ngày, llm_calls và page_events sau USAGE_RETENTION_DAYS ngày."""
     global _last_purge
     now = now or time.time()
     with _lock:
         db = _db()
         db.execute("DELETE FROM requests WHERE ts < ?", (now - REQUESTS_KEEP_S,))
         db.execute("DELETE FROM llm_calls WHERE ts < ?", (now - settings.usage_retention_days * 86400,))
+        db.execute("DELETE FROM page_events WHERE ts < ?", (now - settings.usage_retention_days * 86400,))
         db.commit()
         _last_purge = now
 

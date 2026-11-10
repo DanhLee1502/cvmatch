@@ -14,7 +14,7 @@ from app.core.auth import current_user
 from app.core.config import settings
 from app.services.accounts import feedback
 from app.services.accounts.auth import User
-from app.services.usage import store
+from app.services.usage import store, traffic
 
 router = APIRouter()
 
@@ -52,10 +52,17 @@ def overview(days: int = Query(7, ge=1, le=90)) -> dict:
     return feedback.overview(days)
 
 
+@router.get("/traffic", dependencies=[Depends(require_admin)])
+def traffic_stats(days: int = Query(7, ge=1, le=90)) -> dict:
+    """Lượt xem / khách theo ngày và giờ (giờ Việt Nam), trang, nguồn, thiết bị, quốc gia, tỉ lệ bấm phân tích."""
+    return traffic.summary(days)
+
+
 @router.get("/client-ip", dependencies=[Depends(require_admin)])
 def admin_client_ip(request: Request) -> dict:
     """Kiểm tra sau khi triển khai: backend nhận ra IP của chính quản trị viên đúng chưa (giới hạn lượt dựa vào đây)."""
     from app.core.rate_limit import client_ip
 
     return {"client_ip": client_ip(request), "x_forwarded_for": request.headers.get("x-forwarded-for", ""),
-            "via_frontend_proxy": bool(getattr(request.state, "cvmatch_trusted_proxy", False))}
+            "via_frontend_proxy": bool(getattr(request.state, "cvmatch_trusted_proxy", False)),
+            "x_vercel_ip_country": request.headers.get("x-vercel-ip-country", "")}

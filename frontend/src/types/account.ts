@@ -55,6 +55,18 @@ export interface AdminUsage {
   requests: { feature: string; requests: number; units: number; users: number }[];
 }
 
+export interface AdminTraffic {
+  days: number;
+  totals: { views: number; visitors: number };
+  daily: { day: string; views: number; visitors: number }[];
+  hourly: { hour: number; views: number; visitors: number }[];
+  pages: { path: string; views: number; visitors: number }[];
+  sources: { name: string; visitors: number }[];
+  devices: { name: string; visitors: number }[];
+  countries: { code: string; visitors: number }[];
+  funnel: { analyze_viewers: number; analyze_runners: number; analyze_runs: number; rate: number | null };
+}
+
 /** Số gọn kiểu Việt Nam, viết đủ đơn vị cho dễ đọc: 1.284 · 12,9 nghìn · 4,2 triệu */
 export const compact = (n: number) =>
   new Intl.NumberFormat("vi-VN", {

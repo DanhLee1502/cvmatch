@@ -2,7 +2,7 @@ import type { AnalysisResult, Suggestion } from "@/types/analysis";
 import type {
   CoverLetter, InterviewAnswerFeedback, InterviewQuestion, JobComparison, Language, QuestionCategory, Tone, TranslatedCV,
 } from "@/types/career";
-import type { AdminOverview, AdminUsage, HistoryDetail, HistoryItem, SavedCv, SavedCvItem, User } from "@/types/account";
+import type { AdminOverview, AdminTraffic, AdminUsage, HistoryDetail, HistoryItem, SavedCv, SavedCvItem, User } from "@/types/account";
 import type { RankingReport } from "@/types/ranking";
 import type { ExtractionResult } from "@/types/extraction";
 import { API_URL, ensureAwake, isGatewayError, markAlive, markSuspect } from "@/lib/backend";
@@ -85,6 +85,7 @@ export const sendFeedback = (body: { rating: "helpful" | "not_helpful"; comment?
 export const adminMe = () => request<{ is_admin: boolean }>("/api/admin/me");
 export const adminOverview = (days: number) => request<AdminOverview>(`/api/admin/overview?days=${days}`);
 export const adminUsage = (days: number) => request<AdminUsage>(`/api/admin/usage?days=${days}`);
+export const adminTraffic = (days: number) => request<AdminTraffic>(`/api/admin/traffic?days=${days}`);
 
 const json = (body: unknown): RequestInit => ({
   method: "POST",
