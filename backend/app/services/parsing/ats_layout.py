@@ -5,6 +5,7 @@
 """
 
 import re
+import unicodedata
 
 import pymupdf as fitz
 
@@ -203,6 +204,35 @@ def garbled_issue() -> AtsIssue:
         "PDF bị lỗi font tiếng Việt — khi trích xuất, chữ có dấu biến thành ký tự lạ. ATS sẽ đọc sai.",
         "Dùng font Unicode phổ biến (Arial, Roboto, Times New Roman…) rồi xuất lại PDF; thử bôi đen và dán "
         "chữ trong PDF ra Notepad để kiểm tra.",
+    )
+
+
+# ---------- Tên file ----------
+
+# Tên chung chung (cv.pdf, untitled.docx, scan_001.pdf…) hoặc kiểu bản nháp (final, v2, copy, (1)…)
+_GENERIC_NAME = re.compile(r"^(?:cv|resume|untitled|document|tai lieu|new|scan|img|image|photo|screenshot|anh|file|"
+                           r"download|bai lam|my cv|cv cua toi)[\W_\d]*$")
+_DRAFT_NAME = re.compile(r"final|untitled|khong (?:co )?tieu de|(?:^|[\W_])v\d+(?:$|[\W_])|copy|ban sao|\(\d+\)|(?:^|[\W_])(?:new|moi|draft|nhap|"
+                         r"sua|edit)(?:$|[\W_\d])")
+
+
+def _fold(text: str) -> str:
+    text = unicodedata.normalize("NFD", text.replace("đ", "d").replace("Đ", "D"))
+    return "".join(ch for ch in text if unicodedata.category(ch) != "Mn").lower()
+
+
+def file_name_issue(filename: str | None) -> AtsIssue | None:
+    """Tên file nhà tuyển dụng nhìn thấy khi tải CV về. Chỉ áp dụng cho PDF/DOCX (ảnh chụp không gửi đi)."""
+    if not filename:
+        return None
+    stem = _fold(re.sub(r"\.[A-Za-z0-9]{1,5}$", "", filename.strip()))
+    if not stem or not (_GENERIC_NAME.match(stem) or _DRAFT_NAME.search(stem)):
+        return None
+    return issue(
+        "file_name", "low",
+        f"Tên file “{filename}” chưa chuyên nghiệp — nhà tuyển dụng thấy tên này khi tải CV về, và dễ lẫn với "
+        "CV của người khác.",
+        "Đặt tên theo họ tên và vị trí, không dấu, không chữ “final”/“v2”: ví dụ Nguyen_Van_An_CV_Backend.pdf.",
     )
 
 

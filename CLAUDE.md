@@ -1,6 +1,6 @@
 # CVMatch — tóm tắt dự án
 
-Cập nhật: 10/11/2026 (tối: sửa CV & tải PDF/Word/.txt; hồ sơ tài khoản, đổi email, ảnh đại diện).
+Cập nhật: 10/11/2026 (tối: sửa CV & tải PDF/Word/.txt; hồ sơ tài khoản; phân tích bổ sung từ khoá/chỗ thiếu/JD).
 
 ## Mục tiêu
 
@@ -36,7 +36,7 @@ CVMatch/
 │   │   └── services/            # parsing (PDF/DOCX/OCR, ATS), structuring, matching, suggestion,
 │   │                            # career_tools, ranking, chatbot (BM25 RAG), llm (groq/gemini/claude), accounts (auth, mailer), usage
 │   ├── knowledge_base/          # bài cẩm nang cho chatbot
-│   └── tests/                   # pytest, không gọi API thật (323 test)
+│   └── tests/                   # pytest, không gọi API thật (352 test)
 ├── frontend/src/
 │   ├── app/                     # trang: / analyze tools recruiter about privacy terms login register
 │   │                            #        forgot-password account history admin
@@ -65,6 +65,7 @@ CVMatch/
 - **Tải PDF**: `components/result/PdfReport.tsx` — portal `#print-report` + class `printing-report` trên `<html>` + CSS `@media print` trong globals.css, rồi `window.print()`. Không dùng thư viện PDF.
 - **Sửa CV & tải về** (`components/cv/`, `lib/cvDocument.ts`): trạng thái bản nháp nằm ở `SuggestionPanel` (thẻ gợi ý có nút "Áp dụng vào CV", `CvEditor` bên dưới). `parseCv` tách chữ CV thành khối (name/contact/heading/item/bullet/text/gap) — dùng chung cho xem trước, in PDF (`#print-cv` + `html.printing-cv`, giống báo cáo) và Word (frontend gửi khối sẵn tới `POST /api/export/cv-docx`, `services/export/cv_docx.py`). Bố cục theo mẫu một cột, không giữ bố cục file gốc. Đã thử bằng AI giả trên Edge headless (`D:\DevCache\claude-tmp\e2e_cvmatch\cvedit.mjs`), chưa thử với AI thật / điện thoại thật.
 - **Hồ sơ tài khoản** (`components/account/ProfileSection.tsx`, `UserAvatar.tsx`, `services/accounts/profile.py`): bảng mới `user_profiles`, `user_avatars`, `email_change_codes` (bảng riêng để không cần ALTER TABLE trên Turso). Ảnh đại diện mã hoá lại bằng PyMuPDF; URL `/api/auth/avatar?v=` (CSP `img-src` đã thêm apiOrigin cho dev). Đổi email: cần mật khẩu, mã gửi về email CŨ (Brevo, `mailer.send_email_change_code`), tối đa 5 lần nhập sai, 3 email/giờ. Bỏ dòng "Tham gia". CV đã lưu bấm vào để xem + tải về. Đã thử với backend giả trên Edge headless (`e2e_cvmatch/account.mjs`), chưa thử email thật qua Brevo.
+- **Phân tích bổ sung** (`services/matching/insights.py`, `components/result/Insights.tsx`): chỉ để tham khảo, KHÔNG đổi công thức điểm (để lịch sử còn so sánh được). Trường mới trong `AnalysisResult` đều có mặc định → kết quả cũ vẫn mở được. `match(jd, cv_text, jd_text="")`: xếp hạng nhiều CV không truyền JD gốc nên không có dấu hiệu JD. Ý tưởng lấy từ 2 file skill (resume-ats-optimizer, job-description-analyzer) người dùng đưa, đã bỏ phần trái nguyên tắc (giấu chỗ thiếu, tự thêm số liệu) và phần kiểu Mỹ. Nội dung tư vấn đưa vào cẩm nang chatbot (RAG BM25 sẵn có), không gửi nguyên file vào prompt.
 - **So sánh 2 lần phân tích**: tick 2 mục ở `/history` → `/history/compare?a=&b=` (`lib/compare.ts`, chạy ở trình duyệt, ghép yêu cầu theo chữ đã chuẩn hoá).
 - **CV đã lưu**: bảng `saved_cvs`, `/api/cvs` (tối đa 10, tên trùng ghi đè), tab "CV đã lưu" trong `CvInput`, nút lưu (`components/upload/SavedCvs.tsx`), quản lý ở `/account`; trang quyền riêng tư đã cập nhật.
 - **Thống kê truy cập ẩn danh** (`services/usage/traffic.py`, `components/PageViewTracker.tsx`, `components/admin/TrafficPanel.tsx`): bảng `page_events` + `traffic_salts` trong CSDL usage. Vercel KHÔNG chuyển `x-vercel-ip-country` sang backend khi rewrite → `frontend/src/proxy.ts` chép sang `x-cvmatch-country` (đã xác nhận chạy thật 10/11/2026 qua `/api/admin/client-ip`); thiếu thì đoán theo múi giờ + ngôn ngữ.

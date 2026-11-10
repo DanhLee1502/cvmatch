@@ -46,6 +46,23 @@ export interface Suggestion {
   question_for_user?: string | null; // hỏi người dùng khi cần số liệu/thông tin thật
 }
 
+// Phân tích bổ sung theo quy tắc — không tính vào điểm (backend/app/services/matching/insights.py)
+export type KeywordImportance = "critical" | "important" | "normal";
+export interface KeywordDetail {
+  keyword: string;
+  importance: KeywordImportance;
+  jd_count: number;
+  cv_count: number;
+  sections: string[];
+  tip: string;
+}
+export type GapSeverity = "critical" | "major" | "minor";
+export interface Gap { requirement: string; severity: GapSeverity; reason: string }
+export type RecommendationLevel = "apply_now" | "apply_with_letter" | "stretch" | "not_yet" | "overqualified";
+export interface Recommendation { level: RecommendationLevel; title: string; message: string }
+export type RedFlagCategory = "salary" | "workload" | "culture" | "scam" | "vague";
+export interface JdRedFlag { category: RedFlagCategory; phrase: string; note: string }
+
 export interface AnalysisResult {
   job_title: string;
   overall_score: number;
@@ -61,6 +78,12 @@ export interface AnalysisResult {
   ats_warnings: string[];
   soft_skills?: string[]; // kỹ năng mềm JD nhắc tới — không tính điểm
   history_id?: number | null; // có khi người dùng đã đăng nhập (đã lưu vào lịch sử)
+  // Phân tích bổ sung (kết quả cũ trong lịch sử không có)
+  strengths?: string[];
+  keyword_details?: KeywordDetail[];
+  gaps?: Gap[];
+  recommendation?: Recommendation | null;
+  jd_red_flags?: JdRedFlag[];
 }
 
 export const BREAKDOWN_LABEL: Record<keyof ScoreBreakdown, string> = {

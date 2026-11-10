@@ -2,6 +2,7 @@ import { HeartHandshake, TriangleAlert } from "lucide-react";
 
 import { LEVEL_LABEL, type AnalysisResult } from "@/types/analysis";
 import { BreakdownList } from "./BreakdownList";
+import { ApplyAdvice, JdRedFlags, KeywordDetails } from "./Insights";
 import { RequirementList } from "./RequirementList";
 import { ScoreRing } from "./ScoreRing";
 import { scoreTone } from "./scoreColor";
@@ -77,6 +78,8 @@ export function ResultView({ result }: { result: AnalysisResult }) {
           </ul>
         </section>
       )}
+
+      <ApplyAdvice result={result} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title="Điểm theo tiêu chí" className="lg:col-span-2 lg:self-start">
@@ -156,6 +159,9 @@ export function ResultView({ result }: { result: AnalysisResult }) {
       <Card title="Đối chiếu từng yêu cầu của JD">
         <RequirementList requirements={result.requirements} />
       </Card>
+
+      <KeywordDetails result={result} />
+      <JdRedFlags result={result} />
     </div>
   );
 }

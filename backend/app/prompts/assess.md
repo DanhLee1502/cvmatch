@@ -22,5 +22,6 @@ Also return:
 - relevant_years: total years of professional experience relevant to this role, computed from dates in the CV (overlapping jobs counted once; internships count half). null if the CV has no dates. Assume the current date is {today}.
 - cv_level: the candidate's current level based on their experience.
 - summary: 2-3 sentences in Vietnamese, objective and constructive: overall fit, main strengths, biggest gaps. Address the candidate as "bạn".
+- strengths: 2-3 short points in Vietnamese — the candidate's strongest selling points for THIS job that they should highlight (in the CV summary, cover letter, interview). Each point must name concrete experience that is actually in the CV. Do not invent achievements or numbers. Empty list if the CV has nothing relevant.
 
 Do not consider age, gender, photo, marital status, hometown, or other personal characteristics.

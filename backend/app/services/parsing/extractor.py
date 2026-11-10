@@ -61,6 +61,8 @@ async def extract_cv_file(content: bytes, filename: str) -> ExtractionResult:
         result = await _extract_image(content, kind)
 
     result.source = filename
+    if kind in ("application/pdf", "docx") and (name_issue := ats_layout.file_name_issue(filename)):
+        result.ats_issues.append(name_issue)
     return finalize(result)
 
 

@@ -23,6 +23,10 @@ class AssessmentOutput(BaseModel):
     relevant_years: float | None = Field(description="Số năm kinh nghiệm LIÊN QUAN tới vị trí; null nếu không xác định")
     cv_level: Level = Field(description="Cấp bậc hiện tại ước lượng từ CV")
     summary: str = Field(description="Nhận xét tổng quan 2-3 câu bằng tiếng Việt, khách quan")
+    strengths: list[str] = Field(
+        default_factory=list,
+        description="2-3 điểm mạnh nổi bật nhất của CV cho vị trí này, tiếng Việt, mỗi ý một câu ngắn nêu kinh nghiệm cụ thể có trong CV",
+    )
 
 
 # ---------- Kết quả trả về cho frontend ----------
@@ -68,6 +72,38 @@ class KeywordCoverage(BaseModel):
     missing: list[str] = Field(default_factory=list)
 
 
+# ---------- Phân tích bổ sung (chỉ để tham khảo, KHÔNG tính vào điểm) ----------
+
+KeywordImportance = Literal["critical", "important", "normal"]
+
+
+class KeywordDetail(BaseModel):
+    keyword: str
+    importance: KeywordImportance = "normal"  # critical: kỹ năng bắt buộc hoặc JD nhắc ≥3 lần
+    jd_count: int = 0                          # số lần JD nhắc tới
+    cv_count: int = 0                          # số lần CV nhắc tới
+    sections: list[str] = Field(default_factory=list)  # các mục của CV có từ khoá (Kỹ năng, Kinh nghiệm…)
+    tip: str = ""                              # lời khuyên ngắn (vd: chỉ có trong mục Kỹ năng)
+
+
+class Gap(BaseModel):
+    requirement: str
+    severity: Literal["critical", "major", "minor"]
+    reason: str
+
+
+class Recommendation(BaseModel):
+    level: Literal["apply_now", "apply_with_letter", "stretch", "not_yet", "overqualified"]
+    title: str
+    message: str
+
+
+class JdRedFlag(BaseModel):
+    category: Literal["salary", "workload", "culture", "scam", "vague"]
+    phrase: str   # đoạn trong JD khớp (rỗng nếu là nhận xét chung)
+    note: str
+
+
 class Suggestion(BaseModel):
     section: str
     issue: str
@@ -92,4 +128,10 @@ class AnalysisResult(BaseModel):
     suggestions: list[Suggestion] = Field(default_factory=list)  # mục 3
     ats_warnings: list[str] = Field(default_factory=list)  # mục 2.7
     soft_skills: list[str] = Field(default_factory=list)  # kỹ năng mềm JD nhắc tới — không chấm điểm
+    # Phân tích bổ sung (không tính điểm; kết quả cũ trong lịch sử không có các trường này)
+    strengths: list[str] = Field(default_factory=list)
+    keyword_details: list[KeywordDetail] = Field(default_factory=list)
+    gaps: list[Gap] = Field(default_factory=list)
+    recommendation: Recommendation | None = None
+    jd_red_flags: list[JdRedFlag] = Field(default_factory=list)
     history_id: int | None = None  # id trong lịch sử khi người dùng đã đăng nhập (mục 6)

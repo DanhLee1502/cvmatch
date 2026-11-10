@@ -17,6 +17,7 @@ class Assessment:
     relevant_years: float | None
     cv_level: Level
     summary: str
+    strengths: list[str]
 
 
 def build_requirements(jd: StructuredJD) -> list[tuple[str, Category]]:
@@ -74,4 +75,5 @@ def _verify(reqs: list[tuple[str, Category]], output: AssessmentOutput, cv_text:
         relevant_years=output.relevant_years if output.relevant_years is None or output.relevant_years >= 0 else None,
         cv_level=output.cv_level,
         summary=output.summary.strip(),
+        strengths=[s.strip() for s in output.strengths if s.strip()][:3],
     )

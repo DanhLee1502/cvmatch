@@ -21,4 +21,4 @@ async def run_analysis(cv_text: str, jd_text: str) -> AnalysisResult:
 
     # ④ Đánh giá + tính điểm
     # TODO mục 3: cấu trúc hoá CV (structure_cv) và sinh gợi ý (suggest)
-    return await match(jd, cv_text)
+    return await match(jd, cv_text, jd_text)

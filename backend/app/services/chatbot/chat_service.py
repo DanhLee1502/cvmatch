@@ -58,6 +58,13 @@ def analysis_digest(a: AnalysisResult) -> str:
         "experience": {"jd_years": a.experience_fit.required_years, "cv_relevant_years": a.experience_fit.relevant_years,
                        "jd_level": a.experience_fit.jd_level, "cv_level": a.experience_fit.cv_level},
         "soft_skills_valued_by_jd": a.soft_skills, "warnings": a.ats_warnings,
+        # Phân tích bổ sung (không tính điểm) — có thể rỗng với kết quả cũ trong lịch sử
+        "strengths": a.strengths,
+        "should_apply": a.recommendation.model_dump() if a.recommendation else None,
+        "gaps_by_severity": [g.model_dump() for g in a.gaps[:10]],
+        "keywords_to_improve": [{"keyword": d.keyword, "importance": d.importance, "tip": d.tip}
+                                for d in a.keyword_details if d.tip][:10],
+        "jd_points_to_ask_about": [{"category": f.category, "phrase": f.phrase, "note": f.note} for f in a.jd_red_flags],
     }, ensure_ascii=False)
 
 

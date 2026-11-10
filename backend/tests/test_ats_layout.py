@@ -46,7 +46,7 @@ def test_single_column_pdf_has_no_layout_issues():
         one_column(page)
         for i in range(10):  # ngày tháng căn phải trên cùng dòng — không phải cột thứ hai
             page.insert_text((480, 60 + i * 44), "2020 - 2022", fontsize=10)
-    assert codes(extract(pdf_bytes(build), "cv.pdf")) == set()
+    assert codes(extract(pdf_bytes(build), "Nguyen_Van_An_CV.pdf")) == set()
 
 
 def test_two_column_pdf_detected():
@@ -55,7 +55,7 @@ def test_two_column_pdf_detected():
         for i in range(30):
             page.insert_text((40, 60 + i * 22), f"Skill block left side text {i}", fontsize=10)
             page.insert_text((320, 60 + i * 22), f"Experience on the right side column {i}", fontsize=10)
-    r = extract(pdf_bytes(build), "cv.pdf")
+    r = extract(pdf_bytes(build), "Nguyen_Van_An_CV.pdf")
     assert "multi_column" in codes(r)
     issue = next(i for i in r.ats_issues if i.code == "multi_column")
     assert issue.severity == "high" and "trang 1" in issue.message and issue.tip
@@ -71,7 +71,7 @@ def test_table_pdf_detected():
                 rect = fitz.Rect(x0 + c * w, y0 + r * h, x0 + (c + 1) * w, y0 + (r + 1) * h)
                 page.draw_rect(rect, color=(0, 0, 0), width=0.8)
                 page.insert_text((rect.x0 + 4, rect.y0 + 16), f"Cell {r}-{c}", fontsize=9)
-    assert "tables" in codes(extract(pdf_bytes(build), "cv.pdf"))
+    assert "tables" in codes(extract(pdf_bytes(build), "Nguyen_Van_An_CV.pdf"))
 
 
 def test_image_and_long_pdf_detected():
@@ -85,7 +85,7 @@ def test_image_and_long_pdf_detected():
             one_column(page)
             if p == 0:
                 page.insert_image(fitz.Rect(450, 40, 550, 140), stream=png)
-    r = extract(pdf_bytes(build), "cv.pdf")
+    r = extract(pdf_bytes(build), "Nguyen_Van_An_CV.pdf")
     assert {"images", "too_long"} <= codes(r)
     assert next(i for i in r.ats_issues if i.code == "too_long").severity == "low"
 
@@ -107,7 +107,7 @@ def body(d) -> None:
 
 
 def test_plain_docx_has_no_issues():
-    assert codes(extract(docx_bytes(body), "cv.docx")) == set()
+    assert codes(extract(docx_bytes(body), "Nguyen_Van_An_CV.docx")) == set()
 
 
 def test_docx_table_image_columns_and_header_contact():
@@ -127,7 +127,7 @@ def test_docx_table_image_columns_and_header_contact():
             d.sections[0]._sectPr.append(cols)
         cols.set(qn("w:num"), "2")
 
-    r = extract(docx_bytes(build), "cv.docx")
+    r = extract(docx_bytes(build), "Nguyen_Van_An_CV.docx")
     assert {"tables", "images", "header_footer_contact", "multi_column"} <= codes(r)
     assert next(i for i in r.ats_issues if i.code == "header_footer_contact").severity == "high"
 
@@ -168,6 +168,15 @@ def test_extract_endpoint_returns_ats_issues():
         for i in range(30):
             page.insert_text((40, 60 + i * 22), f"Skill block left side text {i}", fontsize=10)
             page.insert_text((320, 60 + i * 22), f"Experience on the right side column {i}", fontsize=10)
-    r = TestClient(app).post("/api/extract/cv/file", files={"file": ("cv.pdf", pdf_bytes(build), "application/pdf")})
+    r = TestClient(app).post("/api/extract/cv/file", files={"file": ("Nguyen_Van_An_CV.pdf", pdf_bytes(build), "application/pdf")})
     assert r.status_code == 200, r.text
     assert r.json()["ats_issues"][0]["code"] == "multi_column"
+
+
+def test_generic_file_name_is_flagged_for_pdf_and_docx_only():
+    def build(doc):
+        page = doc.new_page()
+        for i in range(12):
+            page.insert_text((50, 60 + i * 22), f"Dòng nội dung CV số {i} đủ dài để đọc được", fontsize=10)
+    assert codes(extract(pdf_bytes(build), "CV_final (1).pdf")) == {"file_name"}
+    assert codes(extract(pdf_bytes(build), "Nguyen_Van_An_CV.pdf")) == set()

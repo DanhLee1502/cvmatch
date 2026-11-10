@@ -17,6 +17,7 @@ const STATUS: Record<Status, { label: string; cls: string }> = {
 };
 const FIT_LABEL = { under: "Thấp hơn yêu cầu", match: "Phù hợp", over: "Cao hơn yêu cầu", unknown: "Chưa xác định" };
 const STATUS_ORDER: Status[] = ["missing", "partial", "met"];
+const GAP_LABEL = { critical: "Nghiêm trọng", major: "Đáng kể", minor: "Nhỏ" };
 
 /** Tên file gợi ý khi lưu PDF (trình duyệt lấy theo tiêu đề trang). */
 function fileTitle(result: AnalysisResult) {
@@ -115,6 +116,32 @@ function PdfReport({ result, createdAt }: { result: AnalysisResult; createdAt: n
         </Section>
       )}
 
+      {(result.recommendation || (result.strengths ?? []).length > 0 || (result.gaps ?? []).length > 0) && (
+        <Section title="Có nên nộp hồ sơ? (gợi ý, không tính điểm)">
+          {result.recommendation && (
+            <p><b>{result.recommendation.title}.</b> {result.recommendation.message}</p>
+          )}
+          {(result.strengths ?? []).length > 0 && (
+            <>
+              <p className="mt-2 font-semibold text-success-700">Điểm mạnh nên làm nổi bật</p>
+              <ul className="list-disc pl-5">{result.strengths!.map((s) => <li key={s}>{s}</li>)}</ul>
+            </>
+          )}
+          {(result.gaps ?? []).length > 0 && (
+            <>
+              <p className="mt-2 font-semibold">Chỗ còn thiếu</p>
+              <ul className="list-disc pl-5">
+                {result.gaps!.map((g, i) => (
+                  <li key={i} className="avoid-break">
+                    <b>{GAP_LABEL[g.severity]}</b> — {g.requirement}: {g.reason}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </Section>
+      )}
+
       <Section title="Điểm theo tiêu chí">
         <table className="w-full border-collapse">
           <thead>
@@ -185,6 +212,16 @@ function PdfReport({ result, createdAt }: { result: AnalysisResult; createdAt: n
           </tbody>
         </table>
       </Section>
+
+      {(result.jd_red_flags ?? []).length > 0 && (
+        <Section title="Dấu hiệu cần cân nhắc trong JD (không tính điểm)">
+          <ul className="list-disc space-y-0.5 pl-5">
+            {result.jd_red_flags!.map((f, i) => (
+              <li key={i} className="avoid-break">{f.phrase && <>“{f.phrase}”: </>}{f.note}</li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       {result.suggestions.length > 0 && (
         <Section title="Gợi ý chỉnh sửa CV">
