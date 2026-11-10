@@ -35,7 +35,7 @@ const CONTEXT_QUESTIONS = [
 
 let nextId = 1;
 
-/** Mục 4 — trợ lý CVMatch: nút nổi góc dưới phải, trả lời dạng chữ chạy dần, biết kết quả phân tích đang xem. */
+/** Mục 4 — "Cú trợ lý" (trợ lý AI của CVMatch): nút nổi góc dưới phải, trả lời dạng chữ chạy dần, biết kết quả phân tích đang xem. */
 export function ChatWidget() {
   const { open, setOpen, attachment, detached, setDetached, takePending, pending } = useChat();
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -131,11 +131,11 @@ export function ChatWidget() {
   return (
     <>
       {!open && (
-        <button ref={launcherRef} type="button" onClick={() => setOpen(true)} aria-label="Mở trợ lý CVMatch" aria-haspopup="dialog"
+        <button ref={launcherRef} type="button" onClick={() => setOpen(true)} aria-label="Mở Cú trợ lý" aria-haspopup="dialog"
           className={`press group animate-launcher-in fixed bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center gap-2 rounded-full bg-cta font-semibold text-brand-950 shadow-lg shadow-brand-500/30 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-500/40 hover:brightness-105 sm:bottom-6 sm:right-6 sm:w-auto sm:pl-2 sm:pr-5 ${focusRing}`}>
           <span aria-hidden className="animate-ping-soft pointer-events-none absolute inset-0 rounded-full bg-brand-400" />
           <AssistantMark className="relative h-11 w-11 drop-shadow-sm transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-12 group-hover:scale-110" />
-          <span className="relative hidden sm:inline">Hỏi trợ lý</span>
+          <span className="relative hidden sm:inline">Hỏi Cú trợ lý</span>
         </button>
       )}
 
@@ -146,7 +146,7 @@ export function ChatWidget() {
           <header className="flex items-center gap-3 border-b border-brand-100 bg-gradient-to-r from-brand-50 to-white px-4 py-3">
             <AssistantMark className="h-10 w-10" />
             <div className="min-w-0 flex-1">
-              <h2 id={titleId} className="font-semibold text-slate-900">Trợ lý CVMatch</h2>
+              <h2 id={titleId} className="font-semibold text-slate-900">Cú trợ lý</h2>
               <p className="truncate text-xs text-slate-500">Hỏi về CV, JD, phỏng vấn, việc làm</p>
             </div>
             {messages.length > 0 && (
@@ -155,7 +155,7 @@ export function ChatWidget() {
                 <RotateCcw className="h-5 w-5 transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:-rotate-180" aria-hidden />
               </button>
             )}
-            <button type="button" onClick={close} aria-label="Đóng trợ lý"
+            <button type="button" onClick={close} aria-label="Đóng Cú trợ lý"
               className={`press group flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-white hover:text-slate-800 ${focusRing}`}>
               <X className="h-5 w-5 transition-transform duration-300 ease-[var(--ease-out-soft)] group-hover:rotate-90" aria-hidden />
             </button>
@@ -184,7 +184,7 @@ export function ChatWidget() {
             {messages.length === 0 && (
               <div className="space-y-3">
                 <p className="animate-msg-in rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2.5 text-sm leading-relaxed text-slate-700 [animation-delay:120ms]">
-                  Xin chào! Mình có thể giúp bạn hiểu kết quả chấm điểm, sửa CV, đọc JD hay chuẩn bị phỏng vấn.
+                  Xin chào! Mình là Cú trợ lý của CVMatch. Mình có thể giúp bạn hiểu kết quả chấm điểm, sửa CV, đọc JD hay chuẩn bị phỏng vấn.
                   {withContext ? " Mình đang xem kết quả phân tích của bạn." : " Phân tích CV trước để mình trả lời sát với hồ sơ của bạn hơn."}
                 </p>
                 <div className="flex flex-col gap-2">
@@ -241,12 +241,12 @@ export function ChatWidget() {
           <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className="border-t border-slate-200 p-3">
             {!agreed && (
               <div className="mb-3 rounded-xl bg-brand-50 p-3 ring-1 ring-brand-200">
-                <p className="mb-1.5 text-sm font-semibold text-slate-900">Đồng ý trước khi hỏi trợ lý</p>
+                <p className="mb-1.5 text-sm font-semibold text-slate-900">Đồng ý trước khi hỏi Cú trợ lý</p>
                 <ConsentCheckbox />
               </div>
             )}
             <div className="flex items-end gap-2">
-              <label htmlFor={`${titleId}-input`} className="sr-only">Câu hỏi cho trợ lý</label>
+              <label htmlFor={`${titleId}-input`} className="sr-only">Câu hỏi cho Cú trợ lý</label>
               <textarea ref={inputRef} id={`${titleId}-input`} rows={1} value={input} maxLength={2000} disabled={!agreed}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(input); } }}
@@ -264,7 +264,7 @@ export function ChatWidget() {
                 </button>
               )}
             </div>
-            <p className="mt-1.5 text-center text-xs text-slate-500">Trợ lý AI có thể sai — hãy kiểm tra lại thông tin quan trọng.</p>
+            <p className="mt-1.5 text-center text-xs text-slate-500">Cú trợ lý là AI, có thể sai — hãy kiểm tra lại thông tin quan trọng.</p>
           </form>
         </div>
       )}

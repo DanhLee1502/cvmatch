@@ -1,20 +1,24 @@
 "use client";
 
 import {
-  ArrowRight, BriefcaseBusiness, CircleCheck, CircleDashed, CircleX, Gauge, ListChecks, MessagesSquare, ShieldCheck,
-  TriangleAlert, Wand2, type LucideIcon,
+  ArrowLeftRight, ArrowRight, AtSign, CalendarDays, CircleCheck, CircleDashed, CircleX, Compass, FileDown, Gauge,
+  Languages, LayoutPanelLeft, ListChecks, Mail, Mic, PenLine, Quote, Scale, Tags, TriangleAlert, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { useHydrated } from "@/lib/hydration";
 
-/** Phần chức năng trang chủ: cuộn tới chức năng nào thì màn hình minh hoạ (dính bên trái) đổi theo.
- *  Trên điện thoại không dính: mỗi chức năng trượt vào khi cuộn tới (cả xuống lẫn lên), kèm minh hoạ ngay bên dưới. */
+/** Phần chức năng trang chủ (nền navy, cùng kiểu mục "Dành cho nhà tuyển dụng"): mỗi chức năng một hàng hai cột —
+ *  chữ + danh sách có biểu tượng một bên, màn hình minh hoạ bên kia, đổi bên xen kẽ. Hàng trượt vào và minh hoạ chạy
+ *  hiệu ứng mỗi lần cuộn tới (cả xuống lẫn lên). Màn hình nhỏ: minh hoạ nằm dưới chữ. */
 
-type Feature = { icon: LucideIcon; title: string; desc: string; points: string[]; href: string; cta: string; preview: () => React.ReactNode };
+type Point = { icon: LucideIcon; text: string };
+type Feature = {
+  label: string; title: string; desc: string; points: Point[]; href: string; cta: string; preview: () => React.ReactNode;
+};
 
-const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white";
+const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-950";
 
 type Place = "in" | "above" | "below";
 
@@ -42,7 +46,7 @@ function usePlace<T extends Element>(rootMargin = "-8% 0px -12% 0px") {
 
 function Window({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-3xl bg-white text-slate-900 shadow-xl shadow-slate-900/10 ring-1 ring-slate-200">
+    <div className="overflow-hidden rounded-3xl bg-white text-slate-900 shadow-2xl shadow-black/40 ring-1 ring-white/10">
       <div className="flex items-center gap-1.5 border-b border-slate-100 bg-slate-50 px-4 py-3">
         <span className="h-2.5 w-2.5 rounded-full bg-danger-200" /><span className="h-2.5 w-2.5 rounded-full bg-warning-200" /><span className="h-2.5 w-2.5 rounded-full bg-success-200" />
         <span className="ml-3 text-xs font-semibold text-slate-500">{title}</span>
@@ -161,154 +165,109 @@ function AtsPreview() {
   );
 }
 
-function RankPreview() {
-  const rows: [string, number][] = [["Ứng viên #07", 88], ["Ứng viên #12", 81], ["Ứng viên #03", 74], ["Ứng viên #21", 62]];
-  return (
-    <Window title="Xếp hạng 24 CV">
-      <ol className="space-y-2.5">
-        {rows.map(([n, v], i) => (
-          <li key={n} className="flex items-center gap-3 rounded-2xl border border-slate-100 p-2.5">
-            <span className={`grid h-8 w-8 place-items-center rounded-full text-sm font-extrabold ${i === 0 ? "bg-brand-700 text-white" : "bg-slate-100 text-slate-700"}`}>{i + 1}</span>
-            <span className="flex-1 text-sm font-semibold">{n}<span className="block text-xs font-normal text-slate-500">Họ tên, SĐT, giới tính đã ẩn</span></span>
-            <b className="text-brand-700">{v}</b>
-          </li>
-        ))}
-      </ol>
-    </Window>
-  );
-}
-
 const FEATURES: Feature[] = [
-  { icon: Gauge, title: "Chấm điểm phù hợp", desc: "Điểm tổng và 6 tiêu chí có trọng số, kèm bằng chứng trích từ chính CV — biết rõ vì sao được điểm đó.", points: ["Điểm 0–100 và nhận xét ngắn", "Kinh nghiệm & cấp bậc so với JD"], href: "/analyze", cta: "Phân tích CV", preview: ScorePreview },
-  { icon: ListChecks, title: "Chỉ ra kỹ năng còn thiếu", desc: "Mỗi yêu cầu trong JD được đánh dấu Đáp ứng, Một phần hay Còn thiếu, kèm câu trích từ CV làm bằng chứng.", points: ["Lọc nhanh theo trạng thái", "Từ khoá ATS đã có / chưa có"], href: "/analyze", cta: "Xem chỗ thiếu", preview: GapPreview },
-  { icon: Wand2, title: "Gợi ý sửa trung thực", desc: "Viết lại gạch đầu dòng rõ ràng, có động từ mạnh. Chỗ cần số liệu để trống cho bạn tự điền — không bịa thành tích.", points: ["Trước / sau đặt cạnh nhau", "Sao chép từng gợi ý"], href: "/analyze", cta: "Nhận gợi ý", preview: RewritePreview },
-  { icon: MessagesSquare, title: "Thư xin việc & phỏng vấn", desc: "Viết thư xin việc theo JD, luyện câu hỏi phỏng vấn có nhận xét, so sánh nhiều JD và dịch CV sang tiếng Anh.", points: ["Chọn giọng văn và ngôn ngữ", "Nhập CV một lần, dùng cho cả 4 công cụ"], href: "/tools", cta: "Mở công cụ", preview: ToolsPreview },
-  { icon: ShieldCheck, title: "Kiểm tra bố cục ATS", desc: "Phát hiện CV nhiều cột, bảng, ảnh hay lỗi font khiến hệ thống lọc CV tự động đọc sai thứ tự hoặc bỏ sót.", points: ["Cảnh báo thiếu email, số điện thoại", "Gợi ý tên mục chuẩn"], href: "/analyze", cta: "Kiểm tra CV", preview: AtsPreview },
-  { icon: BriefcaseBusiness, title: "Cho nhà tuyển dụng", desc: "Xếp hạng tới 30 CV cho một JD. Họ tên, SĐT, giới tính… được ẩn trước khi chấm để giảm thiên kiến.", points: ["Tải nhiều file cùng lúc", "Chỉ để tham khảo, không loại tự động"], href: "/recruiter", cta: "Xếp hạng CV", preview: RankPreview },
+  {
+    label: "Chấm điểm", title: "Biết rõ CV khớp JD tới đâu", href: "/analyze", cta: "Phân tích CV", preview: ScorePreview,
+    desc: "Điểm tổng 0–100 và 6 tiêu chí có trọng số, kèm bằng chứng trích từ chính CV — biết rõ vì sao được điểm đó.",
+    points: [
+      { icon: Gauge, text: "Điểm tổng kèm nhận xét ngắn, đọc là hiểu" },
+      { icon: Scale, text: "6 tiêu chí: kỹ năng bắt buộc, kinh nghiệm, học vấn, từ khoá, trình bày…" },
+      { icon: Quote, text: "Mỗi kết luận đều có câu trích từ CV làm bằng chứng" },
+    ],
+  },
+  {
+    label: "Chỗ còn thiếu", title: "Thấy ngay kỹ năng còn thiếu", href: "/analyze", cta: "Xem chỗ thiếu", preview: GapPreview,
+    desc: "Mỗi yêu cầu trong JD được đánh dấu Đáp ứng, Một phần hay Còn thiếu, kèm mức độ nghiêm trọng của từng chỗ thiếu.",
+    points: [
+      { icon: ListChecks, text: "Lọc nhanh từng yêu cầu theo trạng thái" },
+      { icon: Tags, text: "Từ khoá ATS: JD nhắc mấy lần, CV đã có ở mục nào" },
+      { icon: Compass, text: "Gợi ý có nên nộp hồ sơ và điểm mạnh nên làm nổi bật" },
+    ],
+  },
+  {
+    label: "Sửa CV", title: "Gợi ý sửa trung thực, tải về ngay", href: "/analyze", cta: "Nhận gợi ý", preview: RewritePreview,
+    desc: "Viết lại gạch đầu dòng rõ ràng, có động từ mạnh. Chỗ cần số liệu để trống cho bạn tự điền — không bịa thành tích.",
+    points: [
+      { icon: ArrowLeftRight, text: "Trước / sau đặt cạnh nhau, áp dụng vào CV chỉ một lần bấm" },
+      { icon: PenLine, text: "Sửa trực tiếp trên web, xem trước theo mẫu một cột" },
+      { icon: FileDown, text: "Tải CV đã sửa dạng PDF, Word hoặc .txt" },
+    ],
+  },
+  {
+    label: "Công cụ ứng tuyển", title: "Thư xin việc & luyện phỏng vấn", href: "/tools", cta: "Mở công cụ", preview: ToolsPreview,
+    desc: "Viết thư xin việc theo JD, phỏng vấn thử bằng giọng nói có chấm điểm, so sánh nhiều JD và dịch CV.",
+    points: [
+      { icon: Mail, text: "Thư xin việc theo giọng văn và ngôn ngữ bạn chọn" },
+      { icon: Mic, text: "Phỏng vấn thử: nói câu trả lời, nhận điểm và cách cải thiện" },
+      { icon: Languages, text: "So sánh tới 5 JD, dịch CV Việt ↔ Anh" },
+    ],
+  },
+  {
+    label: "Kiểm tra ATS", title: "CV có qua được máy lọc hồ sơ?", href: "/analyze", cta: "Kiểm tra CV", preview: AtsPreview,
+    desc: "Phát hiện những lỗi khiến hệ thống lọc CV tự động (ATS) đọc sai thứ tự hoặc bỏ sót thông tin của bạn.",
+    points: [
+      { icon: LayoutPanelLeft, text: "Bố cục nhiều cột, bảng, ảnh, chữ trong header/footer" },
+      { icon: AtSign, text: "Thiếu email, số điện thoại, tên mục khó nhận diện" },
+      { icon: CalendarDays, text: "Ngày tháng viết nhiều kiểu, tên file chưa chuyên nghiệp" },
+    ],
+  },
 ];
 
-/** Thẻ một chức năng: trên điện thoại trượt lên khi cuộn tới, trên máy tính sáng lên khi đang xem. */
-function FeatureCard({ on, children }: { on: boolean; children: React.ReactNode }) {
-  const { ref, place } = usePlace<HTMLDivElement>();
-  const offscreen = { in: "", above: "max-lg:-translate-y-14 max-lg:scale-95 max-lg:opacity-0", below: "max-lg:translate-y-14 max-lg:scale-95 max-lg:opacity-0" };
-  return (
-    <div ref={ref} className={`w-full rounded-3xl border p-6 transition duration-700 ease-[var(--ease-out-soft)] sm:p-8 lg:p-10 ${offscreen[place]} ${
-      on ? "border-brand-200 bg-white shadow-xl shadow-slate-900/[0.06]" : "border-slate-200 bg-white/80 lg:opacity-60"}`}>
-      {children}
-    </div>
-  );
-}
+const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Minh hoạ nằm trong thẻ (màn hình nhỏ): chạy hiệu ứng khi chính nó cuộn tới. */
-function InlinePreview({ preview: Preview }: { preview: Feature["preview"] }) {
-  const { ref, place } = usePlace<HTMLDivElement>();
-  const offscreen = { in: "", above: "-translate-y-10 scale-95 opacity-0", below: "translate-y-10 scale-95 opacity-0" };
+/** Một chức năng: chữ một bên, minh hoạ bên kia (đổi bên xen kẽ trên màn hình rộng). */
+function FeatureRow({ f, i }: { f: Feature; i: number }) {
+  const { ref, place } = usePlace<HTMLLIElement>("-8% 0px -15% 0px");
+  const reverse = i % 2 === 1;
+  const off = { in: "", above: "-translate-y-10 opacity-0", below: "translate-y-10 opacity-0" }[place];
   return (
-    <div ref={ref} data-show={place === "in"} aria-hidden
-      className={`preview-stagger mt-6 transition duration-700 ease-[var(--ease-out-soft)] lg:hidden ${offscreen[place]}`}>
-      <Preview />
-    </div>
+    <li ref={ref} className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+      <div className={`transition duration-700 ease-[var(--ease-out-soft)] ${off} ${reverse ? "lg:order-2" : ""}`}>
+        <p className="flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-brand-300">
+          <span className="tabular-nums">{pad(i + 1)}</span>
+          <span aria-hidden className="h-px w-8 bg-brand-300/50" />
+          {f.label}
+        </p>
+        <h3 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl">{f.title}</h3>
+        <p className="mt-4 text-lg leading-relaxed text-brand-100">{f.desc}</p>
+        <ul className="mt-7 space-y-4">
+          {f.points.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-start gap-3 text-brand-50">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-brand-300 ring-1 ring-white/15">
+                <Icon className="h-5 w-5" aria-hidden />
+              </span>
+              <span className="pt-1.5 leading-relaxed">{text}</span>
+            </li>
+          ))}
+        </ul>
+        <Link href={f.href}
+          className={`press group mt-9 inline-flex min-h-14 items-center gap-2 rounded-full bg-white px-8 text-base font-bold text-brand-900 shadow-xl shadow-black/20 hover:-translate-y-1 hover:bg-brand-50 ${ring}`}>
+          {f.cta} <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
+        </Link>
+      </div>
+      <div data-show={place === "in"} aria-hidden
+        className={`preview-stagger transition delay-100 duration-700 ease-[var(--ease-out-soft)] ${off} ${reverse ? "lg:order-1" : ""}`}>
+        <div className="mx-auto max-w-xl">
+          <f.preview />
+        </div>
+      </div>
+    </li>
   );
 }
 
 export function FeatureScroller() {
-  const [active, setActive] = useState(0);
-  const refs = useRef<(HTMLLIElement | null)[]>([]);
-  // Minh hoạ dính chỉ chạy hiệu ứng khi đã thấy được khá rõ trên màn hình
-  const { ref: stage, place } = usePlace<HTMLDivElement>("-10% 0px -35% 0px");
-
-  useEffect(() => {
-    // Chức năng nằm ở giữa màn hình là chức năng đang xem
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => { if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.i)); }),
-      { rootMargin: "-45% 0px -45% 0px" },
-    );
-    refs.current.forEach((el) => el && io.observe(el));
-    return () => io.disconnect();
-  }, []);
-
-  function jump(i: number) {
-    const el = refs.current[i];
-    if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const top = el.getBoundingClientRect().top + window.scrollY + el.offsetHeight / 2 - window.innerHeight / 2;
-    window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
-  }
-
   return (
-    <section aria-labelledby="features-title" className="bg-dot-grid relative overflow-x-clip border-y border-slate-200 text-slate-900">
-      <div className="mx-auto max-w-6xl px-4 pt-20 sm:pt-24 lg:max-w-[92rem] lg:px-10 2xl:max-w-[110rem]">
+    <section aria-labelledby="features-title" className="bg-brand-950 text-white">
+      <div className="mx-auto max-w-6xl px-4 pb-8 pt-20 sm:pt-24">
         <div className="max-w-2xl">
-          <p className="text-sm font-bold uppercase tracking-widest text-brand-700">Chức năng</p>
-          <h2 id="features-title" className="mt-2 text-3xl font-extrabold tracking-tight text-brand-950 sm:text-5xl">Mọi thứ bạn cần để nộp một CV tốt</h2>
-          <p className="mt-4 text-lg text-slate-600 lg:text-xl">Cuộn xuống để xem từng chức năng hoạt động thế nào.</p>
+          <p className="text-sm font-bold uppercase tracking-widest text-brand-300">Chức năng</p>
+          <h2 id="features-title" className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Mọi thứ bạn cần để nộp một CV tốt</h2>
+          <p className="mt-4 text-lg leading-relaxed text-brand-100">
+            Từ chấm điểm, chỉ ra chỗ thiếu, sửa CV đến luyện phỏng vấn — dựa trên chính CV của bạn và JD bạn muốn ứng tuyển.
+          </p>
         </div>
-      </div>
-
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-20 pt-10 sm:pb-28 lg:max-w-[92rem] lg:grid-cols-[1.1fr_1fr] lg:gap-20 lg:px-10 2xl:max-w-[110rem] 2xl:grid-cols-2">
-        {/* Màn hình minh hoạ dính (desktop) */}
-        <div className="hidden lg:block">
-          <div ref={stage} className="sticky top-[calc(50vh-21rem)] 2xl:top-[calc(50vh-24rem)]">
-            <div className="relative h-[38rem] 2xl:h-[44rem]" aria-hidden>
-              {FEATURES.map((f, i) => (
-                <div key={f.title} data-show={place === "in" && i === active}
-                  className={`preview-stagger absolute inset-x-0 top-1/2 [zoom:1.3] 2xl:[zoom:1.45] transition duration-500 ease-out ${
-                    place === "in" && i === active ? "-translate-y-1/2 scale-100 opacity-100"
-                      : i < active || (i === active && place === "above") ? "-translate-y-[60%] scale-95 opacity-0" : "-translate-y-[40%] scale-95 opacity-0"
-                  }`}>
-                  <f.preview />
-                </div>
-              ))}
-            </div>
-            {/* Chấm tiến độ */}
-            <div className="mt-4 flex items-center gap-1">
-              {FEATURES.map((f, i) => (
-                <button key={f.title} type="button" onClick={() => jump(i)} aria-label={`Xem chức năng ${i + 1}: ${f.title}`}
-                  aria-current={i === active ? "step" : undefined}
-                  className={`group grid h-11 place-items-center rounded-full ${ring}`}>
-                  <span className={`block h-2.5 rounded-full transition-all duration-500 ease-[var(--ease-out-soft)] ${
-                    i === active ? "w-10 bg-brand-700" : "w-2.5 bg-slate-300 group-hover:w-5 group-hover:bg-slate-400"}`} />
-                </button>
-              ))}
-              <span className="ml-3 text-base font-semibold tabular-nums text-slate-600">{String(active + 1).padStart(2, "0")} / {String(FEATURES.length).padStart(2, "0")}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Danh sách chức năng */}
-        <ol className="space-y-6 lg:space-y-0">
-          {FEATURES.map((f, i) => {
-            const on = i === active;
-            return (
-              <li key={f.title} data-i={i} ref={(el) => { refs.current[i] = el; }}
-                className="lg:flex lg:min-h-[85vh] lg:items-center">
-                <FeatureCard on={on}>
-                  <div className="flex items-center gap-4 lg:gap-6">
-                    <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl transition-colors duration-500 lg:h-16 lg:w-16 ${on ? "bg-brand-700 text-white" : "bg-brand-50 text-brand-700"}`}>
-                      <f.icon className="h-7 w-7 lg:h-8 lg:w-8" aria-hidden />
-                    </span>
-                    {/* Nhãn số nhỏ thay cho số "01" cỡ lớn */}
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold tabular-nums text-slate-600" aria-hidden>
-                      {String(i + 1).padStart(2, "0")} / {String(FEATURES.length).padStart(2, "0")}
-                    </span>
-                  </div>
-                  <h3 className="mt-5 text-2xl font-extrabold text-brand-950 sm:text-3xl lg:mt-6 lg:text-4xl lg:leading-tight">{f.title}</h3>
-                  <p className="mt-3 text-base leading-relaxed text-slate-600 sm:text-lg lg:mt-4 lg:text-xl lg:leading-relaxed">{f.desc}</p>
-                  <ul className="mt-4 space-y-1.5 lg:mt-6 lg:space-y-3">
-                    {f.points.map((p) => (
-                      <li key={p} className="flex items-start gap-2 text-slate-700 lg:gap-3 lg:text-lg"><CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-600 lg:mt-1" aria-hidden />{p}</li>
-                    ))}
-                  </ul>
-                  <Link href={f.href}
-                    className={`press group mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-brand-950 px-6 font-bold text-white shadow-md hover:-translate-y-0.5 hover:bg-brand-900 hover:shadow-lg lg:mt-8 lg:min-h-14 lg:px-8 lg:text-lg ${ring}`}>
-                    {f.cta} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 lg:h-5 lg:w-5" aria-hidden />
-                  </Link>
-                  {/* Minh hoạ ngay dưới mỗi chức năng trên màn hình nhỏ */}
-                  <InlinePreview preview={f.preview} />
-                </FeatureCard>
-              </li>
-            );
-          })}
+        <ol className="mt-16 space-y-24 sm:mt-20 lg:space-y-32">
+          {FEATURES.map((f, i) => <FeatureRow key={f.title} f={f} i={i} />)}
         </ol>
       </div>
     </section>

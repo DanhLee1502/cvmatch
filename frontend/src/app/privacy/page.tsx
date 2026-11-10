@@ -52,7 +52,7 @@ export default function PrivacyPage() {
 
         <Section icon={BadgeCheck} title="Sự đồng ý của bạn" id="dong-y">
           <ul>
-            <li>CVMatch chỉ gửi CV, JD hay câu hỏi của bạn tới AI <b>sau khi bạn tick ô đồng ý</b> (khi đăng ký, hoặc phía trên khu vực nhập CV / trong trợ lý chat).</li>
+            <li>CVMatch chỉ gửi CV, JD hay câu hỏi của bạn tới AI <b>sau khi bạn tick ô đồng ý</b> (khi đăng ký, hoặc phía trên khu vực nhập CV / trong khung chat của Cú trợ lý).</li>
             <li>Máy chủ ghi lại <b>thời điểm bạn đồng ý lần đầu</b> với từng phiên bản chính sách, kèm mã tài khoản hoặc IP đã băm. Bản ghi của tài khoản bị xoá khi bạn xoá tài khoản; bản ghi của khách tự xoá sau 12 tháng.</li>
             <li><b>Rút lại đồng ý</b> bất cứ lúc nào: bỏ tick ở trang <Link href="/account" className={link}>Tài khoản</Link> hoặc ở ô đồng ý trên trang phân tích. Sau đó CVMatch không gửi dữ liệu của bạn tới AI nữa. Việc rút lại không ảnh hưởng tới các lần xử lý trước đó.</li>
             <li>Khi chính sách thay đổi, bạn sẽ được hỏi đồng ý lại.</li>
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
             <li><b>Hồ sơ tài khoản:</b> tên, ảnh đại diện và phần giới thiệu bản thân, mục tiêu, định hướng nghề nghiệp bạn tự điền được lưu trong tài khoản, chỉ bạn xem được và không gửi tới AI. Ảnh đại diện được cắt vuông, thu nhỏ và mã hoá lại (xoá thông tin kèm theo ảnh như vị trí chụp). Khi đổi email, mã xác nhận được gửi về email cũ qua Brevo; đổi xong, các thiết bị khác bị đăng xuất.</li>
             <li><b>Sửa CV &amp; tải về:</b> việc sửa CV và áp dụng gợi ý diễn ra ngay trên trình duyệt của bạn. Tải PDF và .txt được tạo trên máy bạn; tải Word gửi nội dung CV tới máy chủ CVMatch để dựng file trong bộ nhớ rồi trả về ngay, không lưu lại và không gửi tới AI. Bản đã sửa chỉ được lưu khi bạn bấm &ldquo;Lưu CV vào tài khoản&rdquo;.</li>
             <li><b>Phỏng vấn thử bằng giọng nói:</b> giọng nói được chuyển thành chữ ngay trên trình duyệt (Chrome gửi âm thanh tới Google, Edge tới Microsoft để nhận dạng, theo chính sách của họ). Trình duyệt không hỗ trợ (vd Safari, Firefox) thì đoạn ghi âm của từng câu được gửi tới Groq để chuyển thành chữ; CVMatch không lưu âm thanh. Câu hỏi và chữ câu trả lời được gửi tới AI để chấm, không lưu vào lịch sử. Video (nếu bật camera) chỉ nằm trong trình duyệt của bạn, không gửi đi đâu và mất khi tải lại trang.</li>
-            <li><b>Trợ lý chat:</b> không lưu hội thoại. Câu hỏi của bạn, kèm CV/JD đang xem nếu bạn để nguyên, được gửi tới AI để trả lời.</li>
+            <li><b>Cú trợ lý (chat):</b> không lưu hội thoại. Câu hỏi của bạn, kèm CV/JD đang xem nếu bạn để nguyên, được gửi tới AI để trả lời.</li>
             <li><b>Xếp hạng nhiều CV (nhà tuyển dụng):</b> họ tên và thông tin liên hệ được ẩn trước khi gửi đi chấm điểm. Kết quả xếp hạng không được lưu.</li>
             <li><b>Phản hồi &ldquo;Kết quả có hữu ích không?&rdquo;:</b> lưu lựa chọn, góp ý bạn viết và trang đang mở, không kèm nội dung CV.</li>
           </ul>
@@ -75,7 +75,7 @@ export default function PrivacyPage() {
 
         <Section icon={Bot} title="Dịch vụ AI bên thứ ba">
           <ul>
-            <li><b>Groq:</b> nhà cung cấp chính, dùng cho chấm điểm, gợi ý, công cụ và trợ lý chat.</li>
+            <li><b>Groq:</b> nhà cung cấp chính, dùng cho chấm điểm, gợi ý, công cụ và Cú trợ lý.</li>
             <li><b>Google Gemini:</b> đọc CV dạng ảnh/bản scan, chấm phỏng vấn thử, và thay Groq khi Groq quá tải hoặc hết lượt.</li>
           </ul>
           <p>CVMatch không bán dữ liệu và không gửi dữ liệu cho bên quảng cáo nào.</p>

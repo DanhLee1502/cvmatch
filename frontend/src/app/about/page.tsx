@@ -118,7 +118,7 @@ export default function AboutPage() {
         <Section id="du-an" icon={HandHeart} title="Về dự án">
           <p>
             CVMatch do {owner} xây dựng và vận hành, như một <b>dự án học tập cá nhân</b>. Bạn có thể dùng CVMatch để chấm độ phù hợp
-            giữa CV và JD, nhận gợi ý sửa CV trung thực, viết thư xin việc, luyện phỏng vấn và hỏi trợ lý về việc làm.
+            giữa CV và JD, nhận gợi ý sửa CV trung thực, viết thư xin việc, luyện phỏng vấn và hỏi Cú trợ lý về việc làm.
           </p>
           <ul className="grid gap-2 sm:grid-cols-2">
             {[

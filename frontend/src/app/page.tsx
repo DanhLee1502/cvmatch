@@ -118,6 +118,7 @@ export default function Home() {
 
       {/* ---------- Dành cho nhà tuyển dụng (nền navy, ảnh thật đã chỉnh cùng tông) ---------- */}
       <section aria-labelledby="recruiter-title" className="bg-brand-950 text-white">
+        <div aria-hidden className="mx-auto max-w-6xl px-4"><div className="border-t border-white/10" /></div>
         <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 py-20 sm:py-24 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
           <div>
             <p className="text-sm font-bold uppercase tracking-widest text-brand-300">Dành cho nhà tuyển dụng</p>
@@ -144,18 +145,15 @@ export default function Home() {
             </Link>
           </div>
 
-          {/* Hai ảnh chồng nhau; lớp phủ navy giúp ảnh cùng tông với trang */}
+          {/* Hai ảnh chồng nhau, giữ màu sáng tự nhiên */}
           <div className="relative pb-10 sm:pb-14 lg:pb-0">
             <figure className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-2xl shadow-black/40 ring-1 ring-white/10">
               <Image src={interviewPhoto} alt="Nhà tuyển dụng phỏng vấn ứng viên và xem CV trong văn phòng" fill placeholder="blur"
-                sizes="(min-width: 1024px) 34rem, 100vw" className="object-cover saturate-[0.8]" />
-              <span aria-hidden className="absolute inset-0 bg-brand-900/30 mix-blend-multiply" />
-              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-brand-950/50 via-transparent to-transparent" />
+                sizes="(min-width: 1024px) 34rem, 100vw" className="object-cover brightness-[1.06]" />
             </figure>
             <figure className="absolute -bottom-2 left-4 hidden aspect-[16/10] w-[52%] overflow-hidden rounded-2xl shadow-2xl shadow-black/50 ring-4 ring-brand-950 sm:block lg:-bottom-12 lg:-left-10">
               <Image src={reviewPhoto} alt="Hai đồng nghiệp cùng xem hồ sơ ứng viên" fill placeholder="blur"
-                sizes="(min-width: 1024px) 18rem, 50vw" className="object-cover saturate-[0.8]" />
-              <span aria-hidden className="absolute inset-0 bg-brand-900/30 mix-blend-multiply" />
+                sizes="(min-width: 1024px) 18rem, 50vw" className="object-cover brightness-[1.06]" />
             </figure>
             <div aria-hidden className="absolute -top-5 right-4 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-slate-900 shadow-2xl shadow-black/30 lg:-right-6">
               <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-700 text-sm font-extrabold text-white">1</span>

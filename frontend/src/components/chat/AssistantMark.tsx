@@ -1,4 +1,4 @@
-/** Logo trợ lý CVMatch: linh vật cú (phương án 7). Bản gốc: design-system/cvmatch/brand/cvmatch-assistant-owl.svg.
+/** Logo "Cú trợ lý": linh vật cú (phương án 7). Bản gốc: design-system/cvmatch/brand/cvmatch-assistant-owl.svg.
  *  Kích thước theo `className` (mặc định h-9 w-9) để to theo giao diện; id gradient riêng cho mỗi logo (useId). */
 
 import { useId } from "react";
