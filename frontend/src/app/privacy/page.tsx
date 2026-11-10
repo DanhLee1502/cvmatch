@@ -107,6 +107,7 @@ export default function PrivacyPage() {
           <p>
             CVMatch chỉ dùng một cookie phiên đăng nhập (httpOnly, chỉ gửi qua HTTPS). Không có cookie quảng cáo, không có công cụ theo dõi hay phân tích của bên thứ ba.
             Khi bạn mở công cụ từ trang kết quả, CV/JD được chuyển qua bộ nhớ tạm của tab trình duyệt (sessionStorage) và xoá ngay sau khi đọc.
+            Ở trang &ldquo;Tạo CV&rdquo;, bản nháp được lưu trong trình duyệt của bạn (localStorage) để tải lại trang không mất — không gửi lên máy chủ; bấm &ldquo;Xoá hết&rdquo; để xoá.
           </p>
         </Section>
 

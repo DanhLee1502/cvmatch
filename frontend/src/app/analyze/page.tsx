@@ -22,6 +22,7 @@ import { ExtractPreview } from "@/components/upload/ExtractPreview";
 import { JdInput } from "@/components/upload/JdInput";
 import { SaveCvButton } from "@/components/upload/SavedCvs";
 import { analyze } from "@/lib/api";
+import { takeAnalyzeCv } from "@/lib/cvBuilder";
 import type { AnalysisResult } from "@/types/analysis";
 import type { ExtractionResult } from "@/types/extraction";
 
@@ -130,6 +131,15 @@ export default function AnalyzePage() {
   const [reanalyzing, setReanalyzing] = useState(false);
   const [reanalyzeError, setReanalyzeError] = useState<string | null>(null);
   const elapsed = useElapsed(analyzing);
+
+  // CV vừa tạo ở trang "Tạo CV" (sessionStorage, đọc xong xoá) → điền sẵn bước 1
+  useEffect(() => {
+    const built = takeAnalyzeCv();
+    if (!built) return;
+    /* eslint-disable-next-line react-hooks/set-state-in-effect -- đọc dữ liệu chuyển trang sau khi hydrate */
+    setCv({ text: built, method: "plain_text", char_count: built.length, title: "CV tạo theo mẫu", warnings: [] });
+    setCvText(built);
+  }, []);
 
   const ready = cvText.trim().length > 0 && jdText.trim().length > 0;
   const progress = [...PROGRESS_STEPS].reverse().find((s) => elapsed >= s.after)!.text;
@@ -267,7 +277,15 @@ export default function AnalyzePage() {
                 {cv.method !== "saved" || cvText !== cv.text ? <SaveCvButton cvText={cvText} defaultName={cv.title || cv.source} /> : null}
               </div>
             ) : (
-              <CvInput onExtracted={(r) => { setCv(r); setCvText(r.text); }} />
+              <div className="space-y-3">
+                <CvInput onExtracted={(r) => { setCv(r); setCvText(r.text); }} />
+                <p className="text-sm text-slate-600">
+                  Chưa có CV?{" "}
+                  <Link href="/cv-builder" className="rounded font-semibold text-brand-700 underline underline-offset-4 hover:text-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+                    Tạo CV chuẩn ATS theo mẫu
+                  </Link>
+                </p>
+              </div>
             )}
           </Step>
 

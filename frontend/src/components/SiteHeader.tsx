@@ -1,6 +1,6 @@
 "use client";
 
-import { BriefcaseBusiness, ClipboardList, History, Info, LogIn, LogOut, Menu, ScanSearch, ShieldCheck, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, ClipboardList, FilePlus2, History, Info, LogIn, LogOut, Menu, ScanSearch, ShieldCheck, UserRound, Wrench, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -15,6 +15,7 @@ import { useHydrated } from "@/lib/hydration";
 // mobileOnly: chỉ hiện trong menu di động (bản máy tính đã có trong menu tài khoản — thanh menu không bị chật)
 const NAV: { href: string; label: string; icon: LucideIcon; auth?: boolean; mobileOnly?: boolean }[] = [
   { href: "/analyze", label: "Phân tích CV", icon: ScanSearch },
+  { href: "/cv-builder", label: "Tạo CV", icon: FilePlus2 },
   { href: "/tools", label: "Công cụ", icon: Wrench },
   { href: "/recruiter", label: "Nhà tuyển dụng", icon: BriefcaseBusiness },
   { href: "/about", label: "Giới thiệu", icon: Info },
