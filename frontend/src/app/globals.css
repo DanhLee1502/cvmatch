@@ -12,12 +12,8 @@
    nội dung không bị xê dịch khi chuyển tab. */
 html { scrollbar-gutter: stable; }
 
-/* Màn hình máy tính: phóng to toàn bộ giao diện. Mọi kích thước Tailwind (chữ, nút, khoảng cách, độ rộng khung)
-   tính theo rem nên to lên cùng tỉ lệ; breakpoint (md, lg…) không đổi vì media query luôn tính theo 16px mặc định.
-   Dùng % để vẫn tôn trọng cỡ chữ người dùng tự chỉnh trong trình duyệt. Điện thoại/máy tính bảng giữ 100%. */
-@media screen and (min-width: 1024px) { html { font-size: 112.5%; } }
-@media screen and (min-width: 1280px) { html { font-size: 118.75%; } }
-@media screen and (min-width: 1536px) { html { font-size: 125%; } }
+/* Cỡ chữ gốc giữ mặc định của trình duyệt (100%) trên mọi màn hình. Từng phóng to 112,5–125% trên máy tính
+   (11/2026) do xem web khi trình duyệt đang phóng to — đã bỏ; muốn to hơn thì người dùng tự phóng to trình duyệt. */
 
 @theme inline {
   --color-background: var(--background);

@@ -12,7 +12,7 @@ import { usePlace } from "./usePlace";
 /** Phần chức năng trang chủ: mỗi chức năng một dải ngang hai cột — chữ + danh sách có biểu tượng một bên, màn hình
  *  minh hoạ bên kia, đổi bên xen kẽ. Nền dải xen kẽ xanh nhạt / navy (dải cuối xanh nhạt để nối với mục "Dành cho nhà
  *  tuyển dụng" nền navy). Hàng trượt vào và minh hoạ chạy hiệu ứng mỗi lần cuộn tới (cả xuống lẫn lên) — chỉ đổi
- *  transform/opacity, nền dải đứng yên nên không ảnh hưởng độ mượt. Màn hình rộng: cả phần phóng to ~20% (zoom). */
+ *  transform/opacity, nền dải đứng yên nên không ảnh hưởng độ mượt. */
 
 type Point = { icon: LucideIcon; text: string };
 type Feature = {
@@ -45,8 +45,7 @@ const TONE = {
 /** Dải xanh nhạt ở vị trí chẵn (gồm phần mở đầu + chức năng 01), navy ở vị trí lẻ. */
 const toneOf = (i: number): Tone => (i % 2 === 0 ? "light" : "dark");
 
-/** Khung nội dung: màn hình rộng phóng to 10% (lg) / 20% (xl). zoom làm to cả chữ, khoảng cách lẫn minh hoạ. */
-const frame = "mx-auto max-w-7xl px-4 lg:px-8 lg:[zoom:1.1] xl:[zoom:1.2]";
+const frame = "mx-auto max-w-7xl px-4 lg:px-8";
 
 /* ---------- Màn hình minh hoạ (dữ liệu mẫu, chỉ để trang trí) ---------- */
 
