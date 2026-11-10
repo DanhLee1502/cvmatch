@@ -118,7 +118,7 @@ export function TrafficPanel({ data }: { data: AdminTraffic }) {
 
   return (
     <section aria-labelledby="traffic-title" className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-brand-100 bg-white px-5 py-4 shadow-lg shadow-brand-900/5">
         <div>
           <h2 id="traffic-title" className="text-xl font-bold text-slate-900">Lượt truy cập</h2>
           <p className="text-sm text-slate-600">Ẩn danh: không cookie, không lưu IP. Giờ Việt Nam. Không tính bot và trang quản trị.</p>

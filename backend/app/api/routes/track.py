@@ -56,7 +56,8 @@ async def record_from_request(request: Request, kind: str, body: TrackIn | None 
             path=body.path if body else "", entry=body.entry if body else False,
             referrer=body.referrer if body else "", utm_source=body.utm_source if body else "",
             tz=body.tz if body else "", lang=body.lang if body else "",
-            header_country=request.headers.get("x-vercel-ip-country", ""),
+            # frontend/src/proxy.ts chép quốc gia của Vercel sang x-cvmatch-country (Vercel không tự chuyển tiếp)
+            header_country=request.headers.get("x-cvmatch-country") or request.headers.get("x-vercel-ip-country", ""),
         )
     except Exception:  # noqa: BLE001 — thống kê không được làm hỏng chức năng chính
         log.exception("Không ghi được thống kê truy cập")

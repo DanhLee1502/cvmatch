@@ -65,4 +65,5 @@ def admin_client_ip(request: Request) -> dict:
 
     return {"client_ip": client_ip(request), "x_forwarded_for": request.headers.get("x-forwarded-for", ""),
             "via_frontend_proxy": bool(getattr(request.state, "cvmatch_trusted_proxy", False)),
-            "x_vercel_ip_country": request.headers.get("x-vercel-ip-country", "")}
+            "x_vercel_ip_country": request.headers.get("x-vercel-ip-country", ""),
+            "x_cvmatch_country": request.headers.get("x-cvmatch-country", "")}

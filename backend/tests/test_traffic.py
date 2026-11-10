@@ -90,6 +90,10 @@ def test_track_endpoint_and_admin(monkeypatch):
     assert body["totals"] == {"views": 1, "visitors": 1}
     assert body["pages"] == [{"path": "/tools", "views": 1, "visitors": 1}]
     assert body["sources"] == [{"name": "Zalo", "visitors": 1}]
+    # Quốc gia do frontend/src/proxy.ts chép từ Vercel được ưu tiên hơn đoán theo múi giờ
+    c.post("/api/track", json={"path": "/", "tz": "Asia/Tokyo"}, headers={"x-cvmatch-country": "vn"})
+    r = c.get("/api/admin/traffic?days=1", headers={"Authorization": "Bearer " + "t" * 32})
+    assert {"code": "VN", "visitors": 1} in r.json()["countries"]
 
 
 def test_disabled(monkeypatch):
