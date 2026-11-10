@@ -10,6 +10,9 @@ export function SiteFooter() {
       {/* pr lớn để chữ không nằm dưới nút trợ lý chat cố định ở góc phải */}
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 pr-40 text-sm text-slate-500">
         <span>© CVMatch · Dự án cá nhân, phi lợi nhuận</span>
+        <Link href="/cam-nang" className={`inline-flex min-h-11 items-center rounded font-medium text-slate-600 hover:text-brand-700 ${focusRing}`}>
+          Cẩm nang
+        </Link>
         <Link href="/about" className={`inline-flex min-h-11 items-center rounded font-medium text-slate-600 hover:text-brand-700 ${focusRing}`}>
           Giới thiệu
         </Link>
