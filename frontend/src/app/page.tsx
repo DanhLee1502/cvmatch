@@ -19,7 +19,7 @@ const heroRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:
 function MiniRing() {
   const r = 30, c = 2 * Math.PI * r;
   return (
-    <span className="relative grid h-[68px] w-[68px] shrink-0 place-items-center">
+    <span className="relative grid h-[4.25rem] w-[4.25rem] shrink-0 place-items-center">
       <svg width="68" height="68" viewBox="0 0 68 68" className="absolute inset-0" aria-hidden>
         <circle cx="34" cy="34" r={r} fill="none" className="stroke-brand-100" strokeWidth="6" />
         <circle cx="34" cy="34" r={r} fill="none" className="stroke-brand-600" strokeWidth="6" strokeLinecap="round"
@@ -27,7 +27,7 @@ function MiniRing() {
       </svg>
       <span className="text-center leading-none">
         <b className="block text-base font-extrabold text-brand-900">78</b>
-        <span className="text-[11px] text-slate-500">/100</span>
+        <span className="text-[0.6875rem] text-slate-500">/100</span>
       </span>
     </span>
   );

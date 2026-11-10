@@ -147,7 +147,7 @@ function KeywordRow({ d }: { d: KeywordDetail }) {
     <li className="grid gap-1 py-3 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className={`font-semibold ${found ? "text-slate-900" : "text-danger-700"}`}>{d.keyword}</span>
-        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${IMPORTANCE[d.importance].cls}`}>
+        <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${IMPORTANCE[d.importance].cls}`}>
           {IMPORTANCE[d.importance].label}
         </span>
       </div>

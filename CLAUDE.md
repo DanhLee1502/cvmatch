@@ -95,6 +95,7 @@ Việc người dùng tự làm: đổi `PROXY_PATH_SECRET` trên Render và Ver
 - Kiểm tra: `npm run lint` + `npx tsc --noEmit` + `npm run build` (frontend), `.venv/Scripts/python.exe -m pytest -q` (backend).
 - Tailwind 4: `translate`/`scale`/`rotate` là thuộc tính CSS riêng, không nằm trong `transform` — khi viết `transition-[...]` phải liệt kê chúng, nếu không chuyển động sẽ giật. Hiệu ứng nên chỉ dùng opacity/translate/scale.
 - Next giữ trang đã rời ở dạng ẩn (Activity, `display:none`) và **giữ nguyên state**: menu/popup phải tự đóng khi trang bị ẩn; không dùng CSS dò phần tử của trang khác trong DOM; id gradient SVG phải duy nhất (`useId`).
+- Màn hình máy tính phóng to toàn trang bằng cỡ chữ gốc (`globals.css`: 112,5% từ 1024px, 118,75% từ 1280px, 125% từ 1536px). Kích thước mới nên dùng rem (`text-[0.8125rem]`, không `text-[13px]`) để to theo; chỉ bản in (PdfReport) giữ px. Header: menu đầy đủ từ `lg`, dưới `lg` dùng menu thu gọn; 1024–1279px ẩn biểu tượng menu và tên người dùng cho vừa.
 - `overflow-hidden` làm hỏng `sticky` — dùng `overflow-x-clip`.
 - Backend: không `raise` bên trong `with db()` khi cần giữ lại dữ liệu đã ghi (sẽ bị rollback).
 - Thử giao diện không cần key AI: `D:\DevCache\claude-tmp\e2e_cvmatch\fake_backend.py` (backend thật + LLM giả, CSDL tạm) + `next dev`, rồi `node e2e.mjs`.

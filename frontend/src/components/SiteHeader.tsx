@@ -68,7 +68,7 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
   /* Trên nền màu: chữ trắng, focus ring trắng */
   const heroRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-700";
   const deskLink = (href: string) => hero
-    ? `press inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold text-white hover:bg-white/15 ${heroRing}`
+    ? `press inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-[0.9375rem] font-semibold text-white hover:bg-white/15 ${heroRing}`
     : linkCls(href);
   const ring = hero ? heroRing : focusRing;
 
@@ -79,15 +79,15 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
           <Logo size={hero ? 36 : 34} light={hero} textClass={hero ? "text-xl" : "text-lg"} />
         </Link>
 
-        <nav aria-label="Điều hướng chính" className={`hidden items-center gap-1 md:flex ${hero ? "ml-auto" : "ml-4"}`}>
+        <nav aria-label="Điều hướng chính" className={`hidden items-center gap-1 lg:flex ${hero ? "ml-auto" : "ml-4"}`}>
           {items.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href} className={deskLink(href)} aria-current={active(href) ? "page" : undefined}>
-              {!hero && <Icon className="h-4 w-4" aria-hidden />} {label}
+            <Link key={href} href={href} className={`${deskLink(href)} whitespace-nowrap`} aria-current={active(href) ? "page" : undefined}>
+              {!hero && <Icon className="h-4 w-4 max-xl:hidden" aria-hidden />} {label}
             </Link>
           ))}
         </nav>
 
-        <div className={`flex items-center gap-2 ${hero ? "ml-auto md:ml-3" : "ml-auto"}`}>
+        <div className={`flex items-center gap-2 ${hero ? "ml-auto lg:ml-3" : "ml-auto"}`}>
           {loading && !slow ? (
             <span className={`h-9 w-24 animate-pulse rounded-xl ${hero ? "bg-white/20" : "bg-slate-100"}`} aria-hidden />
           ) : user ? (
@@ -95,7 +95,7 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
               <button type="button" onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu}
                 className={`press inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-medium ${hero ? "text-white hover:bg-white/15" : "text-slate-700 hover:bg-slate-100"} ${ring}`}>
                 <UserAvatar user={user} size="sm" />
-                <span className="hidden max-w-[10rem] truncate sm:inline">{user.name || user.email}</span>
+                <span className="hidden max-w-[10rem] truncate sm:inline lg:hidden xl:inline">{user.name || user.email}</span>
               </button>
               {menu && (
                 <div role="menu" className="absolute right-0 mt-2 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">
@@ -140,7 +140,7 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
             </>
           )}
           <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Đóng menu" : "Mở menu"} aria-expanded={open}
-            className={`press flex h-11 w-11 items-center justify-center rounded-xl md:hidden ${hero ? "text-white hover:bg-white/15" : "text-slate-700 hover:bg-slate-100"} ${ring}`}>
+            className={`press flex h-11 w-11 items-center justify-center rounded-xl lg:hidden ${hero ? "text-white hover:bg-white/15" : "text-slate-700 hover:bg-slate-100"} ${ring}`}>
             {open ? <X className="animate-launcher-in h-5 w-5" aria-hidden /> : <Menu className="animate-launcher-in h-5 w-5" aria-hidden />}
           </button>
         </div>
@@ -149,7 +149,7 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
       {/* Luôn nằm trong DOM để trượt xuống / thu lên mượt; đóng thì ẩn hẳn (không focus được) */}
       {/* Hiệu ứng ở .drop-menu (globals.css): chỉ dùng opacity/translate/scale nên chạy trên GPU */}
       <nav aria-label="Điều hướng chính (di động)" aria-hidden={!open} data-open={open}
-        className="drop-menu absolute inset-x-3 top-full z-50 rounded-2xl border border-brand-100 bg-white p-2 shadow-xl shadow-brand-950/15 md:hidden">
+        className="drop-menu absolute inset-x-3 top-full z-50 rounded-2xl border border-brand-100 bg-white p-2 shadow-xl shadow-brand-950/15 lg:hidden">
         {items.map(({ href, label, icon: Icon }, i) => (
           <div key={href} style={{ "--i": i } as React.CSSProperties}>
             <Link href={href} onClick={() => setOpen(false)} className={`${linkCls(href)} w-full`}

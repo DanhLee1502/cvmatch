@@ -19,7 +19,7 @@ const inputCls = (bad: boolean) =>
   `min-h-12 w-full rounded-xl border-2 bg-white px-3.5 text-base text-slate-900 transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-2 ${
     bad ? "border-danger-600 focus:ring-danger-200" : "border-slate-300 focus:border-brand-600 focus:ring-brand-200"
   }`;
-const labelCls = "block text-[15px] font-semibold text-slate-800";
+const labelCls = "block text-[0.9375rem] font-semibold text-slate-800";
 const hintCls = "text-sm";
 const mainButton = "min-h-12 w-full !text-base [&_svg]:h-5 [&_svg]:w-5"; // ! vì Button có sẵn text-sm, cùng cấp ưu tiên
 const textLink = `rounded font-semibold text-brand-700 hover:underline ${focusRing}`;
@@ -44,8 +44,8 @@ function RecoveryShell({ icon: Icon, title, desc, step, children }: {
         <span className="grid h-15 w-15 place-items-center rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-brand-100">
           <Icon className="h-8 w-8" aria-hidden />
         </span>
-        <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-brand-950 sm:text-[27px]">{title}</h1>
-        <div className="mb-6 mt-2 text-[15px] leading-relaxed text-slate-600">{desc}</div>
+        <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-brand-950 sm:text-[1.6875rem]">{title}</h1>
+        <div className="mb-6 mt-2 text-[0.9375rem] leading-relaxed text-slate-600">{desc}</div>
         {children}
       </section>
     </main>

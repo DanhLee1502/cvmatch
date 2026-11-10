@@ -28,7 +28,7 @@ function group(blocks: CvBlock[]): (CvBlock | CvBlock[])[] {
 /** Bản CV theo mẫu một cột của CVMatch — dùng cho xem trước và bản in PDF (cùng một giao diện). */
 export function CvDocument({ blocks, markPlaceholders = false }: { blocks: CvBlock[]; markPlaceholders?: boolean }) {
   return (
-    <div className="cv-doc font-sans text-[13px] leading-relaxed text-slate-900">
+    <div className="cv-doc font-sans text-[0.8125rem] leading-relaxed text-slate-900">
       {group(blocks).map((g, i) => {
         if (Array.isArray(g)) {
           return (
@@ -40,12 +40,12 @@ export function CvDocument({ blocks, markPlaceholders = false }: { blocks: CvBlo
         const t = withMarks(g.text, markPlaceholders);
         switch (g.type) {
           case "name":
-            return <h1 key={i} className="text-[22px] font-extrabold leading-tight text-brand-950">{t}</h1>;
+            return <h1 key={i} className="text-[1.375rem] font-extrabold leading-tight text-brand-950">{t}</h1>;
           case "contact":
-            return <p key={i} className="text-[12px] text-slate-600">{t}</p>;
+            return <p key={i} className="text-[0.75rem] text-slate-600">{t}</p>;
           case "heading":
             return (
-              <h2 key={i} className="mt-4 mb-1.5 border-b border-brand-700 pb-0.5 text-[13px] font-bold uppercase tracking-wide text-brand-800">
+              <h2 key={i} className="mt-4 mb-1.5 border-b border-brand-700 pb-0.5 text-[0.8125rem] font-bold uppercase tracking-wide text-brand-800">
                 {t}
               </h2>
             );

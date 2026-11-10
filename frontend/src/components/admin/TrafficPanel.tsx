@@ -52,7 +52,7 @@ function ColumnChart({ data, label }: {
           ))}
         </div>
       </div>
-      <div className="flex gap-[2px] text-[11px] tabular-nums text-slate-500" aria-hidden>
+      <div className="flex gap-[2px] text-[0.6875rem] tabular-nums text-slate-500" aria-hidden>
         {data.map((d, i) => <span key={d.key} className="min-w-0 flex-1 overflow-visible whitespace-nowrap text-center">{i % step === 0 ? d.tick : ""}</span>)}
       </div>
     </figure>

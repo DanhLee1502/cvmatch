@@ -141,7 +141,7 @@ export function ChatWidget() {
 
       {open && (
         <div role="dialog" aria-labelledby={titleId}
-          className={`fixed inset-0 z-50 flex origin-bottom-right flex-col bg-white sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(680px,calc(100vh-6rem))] sm:w-[420px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-brand-100 sm:shadow-2xl sm:shadow-brand-900/20 ${
+          className={`fixed inset-0 z-50 flex origin-bottom-right flex-col bg-white sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(42.5rem,calc(100vh-6rem))] sm:w-[26.25rem] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-brand-100 sm:shadow-2xl sm:shadow-brand-900/20 ${
             closing ? "animate-pop-out" : "animate-pop-in"}`}>
           <header className="flex items-center gap-3 border-b border-brand-100 bg-gradient-to-r from-brand-50 to-white px-4 py-3">
             <LogoMark size={36} />

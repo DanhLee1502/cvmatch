@@ -63,7 +63,7 @@ export function AnswerPractice({ question, cvText, jdText }: { question: Intervi
           <div className="flex items-center gap-3">
             <span className={`flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-slate-50 ring-1 ring-slate-200 ${tone.text}`}>
               <span className="text-xl font-extrabold leading-none">{feedback.score}</span>
-              <span className="text-[11px] font-medium text-slate-500">/ 10</span>
+              <span className="text-[0.6875rem] font-medium text-slate-500">/ 10</span>
             </span>
             <p className="font-medium leading-relaxed text-slate-900">{feedback.verdict}</p>
           </div>
