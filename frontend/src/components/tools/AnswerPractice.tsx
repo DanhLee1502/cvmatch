@@ -9,9 +9,11 @@ import { gradeInterviewAnswer } from "@/lib/api";
 import type { InterviewAnswerFeedback, InterviewQuestion } from "@/types/career";
 
 /** 5.2b — Người dùng viết câu trả lời cho một câu hỏi phỏng vấn, AI chấm 0–10 và nhận xét, kèm bản viết lại. */
-export function AnswerPractice({ question, cvText, jdText }: { question: InterviewQuestion; cvText: string; jdText: string }) {
+export function AnswerPractice({ question, cvText, jdText, initialAnswer = "" }: {
+  question: InterviewQuestion; cvText: string; jdText: string; initialAnswer?: string;
+}) {
   const id = useId();
-  const [answer, setAnswer] = useState("");
+  const [answer, setAnswer] = useState(initialAnswer);
   const [feedback, setFeedback] = useState<InterviewAnswerFeedback | null>(null);
   const [gradedAnswer, setGradedAnswer] = useState("");
   const [loading, setLoading] = useState(false);

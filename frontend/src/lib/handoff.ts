@@ -1,6 +1,6 @@
 /** Chuyển CV/JD từ trang kết quả sang trang công cụ (sessionStorage, chỉ trong tab hiện tại, đọc xong xoá). */
 
-export type ToolId = "cover-letter" | "interview" | "compare" | "translate";
+export type ToolId = "cover-letter" | "interview" | "mock-interview" | "compare" | "translate";
 
 export interface Handoff {
   cvText: string;

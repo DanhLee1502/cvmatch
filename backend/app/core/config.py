@@ -108,6 +108,17 @@ class Settings(BaseSettings):
     admin_emails: list[str] = []
     feedback_per_hour: int = 20           # số phản hồi tối đa mỗi giờ / người gửi
 
+    # Phỏng vấn thử bằng giọng nói: chấm cả phiên trong MỘT lần gọi AI (ưu tiên Gemini — hạn mức token/phút rộng
+    # hơn Groq gói miễn phí). Giọng nói → chữ: mặc định do trình duyệt làm; máy chủ (Groq Whisper) chỉ dùng cho
+    # trình duyệt không hỗ trợ, nên giới hạn riêng.
+    mock_interview_provider: str = "gemini"
+    mock_sessions_per_day: int = 2          # số phiên được chấm / 24 giờ cho khách
+    mock_sessions_per_day_user: int = 6     # ... cho người đã đăng nhập
+    transcribe_per_day: int = 25            # số đoạn ghi âm máy chủ chuyển thành chữ / 24 giờ cho khách
+    transcribe_per_day_user: int = 80
+    transcribe_max_mb: float = 4.0          # ~2-3 phút âm thanh nén; dưới giới hạn 4,5MB của proxy Vercel
+    whisper_model: str = "whisper-large-v3-turbo"
+
 
 settings = Settings()
 

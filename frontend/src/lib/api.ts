@@ -8,6 +8,7 @@ import type {
 import type { RankingReport } from "@/types/ranking";
 import type { ExtractionResult } from "@/types/extraction";
 import type { CvBlock } from "@/lib/cvDocument";
+import type { InterviewQuota, SessionAnswerIn, SessionGradeResponse } from "@/types/interview";
 import { API_URL, ensureAwake, isGatewayError, markAlive, markSuspect } from "@/lib/backend";
 import { consentHeaders, setConsent } from "@/lib/consent";
 import { shrinkImage } from "@/lib/image";
@@ -180,6 +181,21 @@ export const translateCv = (cvText: string, targetLanguage: Language) =>
 export async function exportCvDocx(blocks: CvBlock[], title: string): Promise<Blob> {
   const res = await send("/api/export/cv-docx", json({ blocks, title }));
   return res.blob();
+}
+
+// ---- Phỏng vấn thử bằng giọng nói ----
+
+export const getInterviewQuota = () => request<InterviewQuota>("/api/interview/quota");
+/** Chấm cả phiên trong một lần gọi AI (tiết kiệm hạn mức miễn phí). */
+export const gradeInterviewSession = (body: { answers: SessionAnswerIn[]; jd_text: string | null; cv_text: string | null }) =>
+  request<SessionGradeResponse>("/api/interview/grade", json(body));
+/** Dự phòng khi trình duyệt không tự nhận giọng nói: gửi đoạn ghi âm lên máy chủ (không lưu lại). */
+export async function transcribeAudio(audio: Blob, language: "vi" | "en"): Promise<{ text: string; duration_s: number | null }> {
+  const form = new FormData();
+  const ext = audio.type.includes("mp4") ? "m4a" : audio.type.includes("ogg") ? "ogg" : "webm";
+  form.append("file", audio, `answer.${ext}`);
+  form.append("language", language);
+  return upload("/api/interview/transcribe", form);
 }
 
 // ---- Mục 7: Nhà tuyển dụng ----

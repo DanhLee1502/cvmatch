@@ -1,11 +1,12 @@
 "use client";
 
-import { FileText, GitCompareArrows, Languages, Mail, MessagesSquare, PencilLine, Wand2, type LucideIcon } from "lucide-react";
+import { FileText, GitCompareArrows, Languages, Mail, MessagesSquare, Mic, PencilLine, Wand2, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { CompareTool } from "@/components/tools/CompareTool";
 import { CoverLetterTool } from "@/components/tools/CoverLetterTool";
 import { InterviewTool } from "@/components/tools/InterviewTool";
+import { MockInterviewTool } from "@/components/tools/MockInterviewTool";
 import { TranslateTool } from "@/components/tools/TranslateTool";
 import { PageHero } from "@/components/PageHero";
 import { Card, cardSurface, focusRing } from "@/components/ui";
@@ -17,6 +18,7 @@ import { ConsentGate } from "@/components/consent/ConsentGate";
 const TOOLS: { id: ToolId; label: string; icon: LucideIcon }[] = [
   { id: "cover-letter", label: "Thư xin việc", icon: Mail },
   { id: "interview", label: "Câu hỏi phỏng vấn", icon: MessagesSquare },
+  { id: "mock-interview", label: "Phỏng vấn thử", icon: Mic },
   { id: "compare", label: "So sánh JD", icon: GitCompareArrows },
   { id: "translate", label: "Dịch CV", icon: Languages },
 ];
@@ -48,7 +50,7 @@ export default function ToolsPage() {
       eyebrow="Công cụ ứng tuyển"
       icon={Wand2}
       title={<>Chuẩn bị hồ sơ <span className="text-gradient">trọn vẹn</span></>}
-      desc="Viết thư xin việc, luyện phỏng vấn, so sánh nhiều JD và dịch CV — dựa trên chính CV của bạn. Nhập CV một lần, dùng cho cả 4 công cụ."
+      desc="Viết thư xin việc, luyện phỏng vấn (cả phỏng vấn thử bằng giọng nói), so sánh nhiều JD và dịch CV — dựa trên chính CV của bạn. Nhập CV một lần, dùng cho cả 5 công cụ."
     >
       <ConsentGate>
       <div className="space-y-6">
@@ -86,7 +88,7 @@ export default function ToolsPage() {
           )}
         </Card>
 
-        <nav role="tablist" aria-label="Chọn công cụ" className={`${cardSurface} grid grid-cols-2 gap-1.5 p-1.5 sm:grid-cols-4`}>
+        <nav role="tablist" aria-label="Chọn công cụ" className={`${cardSurface} grid grid-cols-2 gap-1.5 p-1.5 sm:grid-cols-3 lg:grid-cols-5`}>
           {TOOLS.map(({ id, label, icon: Icon }) => (
             <button key={id} type="button" role="tab" aria-selected={tool === id} onClick={() => setTool(id)}
               className={`press group flex min-h-13 items-center justify-center gap-2 rounded-2xl px-3 text-sm font-semibold ${focusRing} ${
@@ -104,6 +106,7 @@ export default function ToolsPage() {
           {/* Giữ trạng thái từng công cụ khi chuyển tab: ẩn thay vì huỷ */}
           <div hidden={tool !== "cover-letter"} className="animate-fade-up"><CoverLetterTool cvText={cvText} jdText={jdText} onJdChange={setJdText} /></div>
           <div hidden={tool !== "interview"} className="animate-fade-up"><InterviewTool cvText={cvText} jdText={jdText} onJdChange={setJdText} /></div>
+          <div hidden={tool !== "mock-interview"} className="animate-fade-up"><MockInterviewTool cvText={cvText} jdText={jdText} onJdChange={setJdText} /></div>
           <div hidden={tool !== "compare"} className="animate-fade-up"><CompareTool key={compareKey} cvText={cvText} initialJd={jdText} /></div>
           <div hidden={tool !== "translate"} className="animate-fade-up"><TranslateTool cvText={cvText} /></div>
         </div>

@@ -1,12 +1,12 @@
 import { scoreTone } from "./scoreColor";
 
-export function ScoreRing({ score, size = 140 }: { score: number; size?: number }) {
+export function ScoreRing({ score, size = 140, label = "Điểm phù hợp" }: { score: number; size?: number; label?: string }) {
   const stroke = 12;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const tone = scoreTone(score);
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`Điểm phù hợp ${Math.round(score)} trên 100`}>
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${label} ${Math.round(score)} trên 100`}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" className="stroke-slate-200" strokeWidth={stroke} />
         <circle

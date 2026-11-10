@@ -80,10 +80,13 @@ _cooldown: dict[str, float] = {}
 FALLBACK_STATUSES = {502, 503, 504}  # lỗi phía dịch vụ; 422 (nội dung bị từ chối) không chuyển
 
 
-def providers() -> list[str]:
+def providers(prefer: str | None = None) -> list[str]:
     """Thứ tự thử: nhà cung cấp chính rồi các nhà cung cấp dự phòng có key, bỏ qua cái đang tạm nghỉ
-    (nếu tất cả đang nghỉ thì vẫn thử nhà cung cấp chính)."""
+    (nếu tất cả đang nghỉ thì vẫn thử nhà cung cấp chính). `prefer` (có key) được thử trước nhà cung cấp chính."""
     order = [provider()]
+    prefer = (prefer or "").strip().lower()
+    if prefer in _MODEL_PREFIX and prefer != order[0] and has_key(prefer):
+        order.insert(0, prefer)
     for p in settings.llm_fallback_providers:
         p = p.strip().lower()
         if p in _MODEL_PREFIX and p not in order and has_key(p):
@@ -165,10 +168,11 @@ async def complete_json(
     model: str | None = None,
     effort: str = "medium",
     max_tokens: int = 16000,
+    prefer: str | None = None,
 ) -> T:
     """Gọi LLM với structured output, trả về object đã validate theo schema. Nhà cung cấp chính lỗi phía dịch vụ
-    → thử nhà cung cấp dự phòng (model riêng của nhà cung cấp đó)."""
-    order = providers()
+    → thử nhà cung cấp dự phòng (model riêng của nhà cung cấp đó). `prefer`: thử nhà cung cấp này trước."""
+    order = providers(prefer)
     for i, p in enumerate(order):
         try:
             return await _complete_json_with(p, system=system, user=user, schema=schema,

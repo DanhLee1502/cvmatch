@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import admin, analyze, auth, career, chat, cvs, export, extract, feedback, health, history, rank, suggest, track
+from app.api.routes import admin, analyze, auth, career, chat, cvs, export, extract, feedback, health, history, interview, rank, suggest, track
 from app.core.config import check_production, is_production, settings
 from app.core.proxy_path import ProxyPathMiddleware
 from app.core.rate_limit import rate_limit
@@ -66,6 +66,8 @@ app.include_router(suggest.router, prefix="/api/suggest", tags=["suggest"],
                    dependencies=[Depends(rate_limit("suggest"))])
 app.include_router(career.router, prefix="/api/career", tags=["career"],
                    dependencies=[Depends(rate_limit("career"))])
+# Phỏng vấn thử bằng giọng nói — hạn mức riêng đặt trên từng route
+app.include_router(interview.router, prefix="/api/interview", tags=["interview"])
 app.include_router(rank.router, prefix="/api/rank", tags=["rank"])  # giới hạn đặt trên từng route
 app.include_router(chat.router, prefix="/api/chat", tags=["chat"], dependencies=[Depends(rate_limit("chat"))])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"])

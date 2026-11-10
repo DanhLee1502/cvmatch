@@ -13,7 +13,7 @@ import { compact, fmtDate, type AdminOverview, type AdminTraffic, type AdminUsag
 
 const FEATURE_LABEL: Record<string, string> = {
   analyze: "Phân tích CV", suggest: "Gợi ý chỉnh sửa", career: "Công cụ ứng tuyển", rank: "Xếp hạng CV",
-  extract_file: "Đọc file CV", chat: "Chatbot",
+  extract_file: "Đọc file CV", chat: "Chatbot", interview: "Phỏng vấn thử (chấm)", interview_stt: "Phỏng vấn thử (giọng nói)",
 };
 const PERIODS = [
   { value: "1", label: "24 giờ" }, { value: "7", label: "7 ngày" }, { value: "30", label: "30 ngày" }, { value: "90", label: "90 ngày" },
