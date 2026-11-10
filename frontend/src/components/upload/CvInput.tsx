@@ -74,7 +74,7 @@ export function CvInput({ onExtracted }: Props) {
           {loading ? (
             <>
               <LoaderCircle className="h-8 w-8 animate-spin text-brand-700" aria-hidden />
-              <p className="text-sm text-slate-600">Đang đọc CV… (CV dạng ảnh/scan có thể mất 10–30 giây)</p>
+              <p className="text-sm text-slate-600">Đang gửi và đọc CV… (CV dạng ảnh/scan có thể mất 10–30 giây)</p>
             </>
           ) : (
             <>
@@ -83,6 +83,7 @@ export function CvInput({ onExtracted }: Props) {
               </span>
               <p className="font-medium text-slate-800">Kéo thả CV vào đây hoặc bấm để chọn file</p>
               <p className="text-sm text-slate-500">PDF, DOCX, PNG, JPG, WEBP — tối đa {MAX_MB}MB</p>
+              <p className="text-xs text-slate-500">Chụp ảnh: đủ sáng, chụp thẳng và lấy trọn trang CV</p>
             </>
           )}
           <input

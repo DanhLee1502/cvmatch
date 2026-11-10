@@ -5,6 +5,7 @@ import type { RankingReport } from "@/types/ranking";
 import type { ExtractionResult } from "@/types/extraction";
 import { API_URL, ensureAwake, isGatewayError, markAlive, markSuspect } from "@/lib/backend";
 import { consentHeaders, setConsent } from "@/lib/consent";
+import { shrinkImage } from "@/lib/image";
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
@@ -86,10 +87,23 @@ const json = (body: unknown): RequestInit => ({
 
 // ---- Mục 1: Nhập dữ liệu ----
 
-export function extractCvFile(file: File): Promise<ExtractionResult> {
+/** Tải file lên: lỗi cổng ở đây thường do mạng chậm khiến proxy cắt request, không phải máy chủ khởi động lại. */
+async function upload<T>(path: string, form: FormData): Promise<T> {
+  try {
+    return await request<T>(path, { method: "POST", body: form });
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 502 || e.status === 504 || e.status === 0)) {
+      throw new ApiError("Tải file lên không thành công (mạng chậm hoặc bị ngắt giữa chừng). Hãy thử lại khi sóng ổn định hơn, "
+        + "hoặc dùng mục Dán text.", e.status);
+    }
+    throw e;
+  }
+}
+
+export async function extractCvFile(file: File): Promise<ExtractionResult> {
   const form = new FormData();
-  form.append("file", file);
-  return request("/api/extract/cv/file", { method: "POST", body: form });
+  form.append("file", await shrinkImage(file));
+  return upload("/api/extract/cv/file", form);
 }
 
 export const extractCvText = (text: string) => request<ExtractionResult>("/api/extract/cv/text", json({ text }));
@@ -123,11 +137,11 @@ export const translateCv = (cvText: string, targetLanguage: Language) =>
 
 // ---- Mục 7: Nhà tuyển dụng ----
 
-export function rankFiles(jdText: string, files: File[]): Promise<RankingReport> {
+export async function rankFiles(jdText: string, files: File[]): Promise<RankingReport> {
   const form = new FormData();
   form.append("jd_text", jdText);
-  for (const f of files) form.append("files", f);
-  return request("/api/rank/files", { method: "POST", body: form });
+  for (const f of files) form.append("files", await shrinkImage(f));
+  return upload("/api/rank/files", form);
 }
 
 export const rankingMarkdown = (report: RankingReport) =>
