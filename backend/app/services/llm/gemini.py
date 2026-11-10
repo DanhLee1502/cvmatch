@@ -209,7 +209,9 @@ async def complete_json(*, system: str, user: str, schema: type[T], model: str |
     try:
         return schema.model_validate_json(text)
     except ValidationError as e:
-        log.error("Gemini output invalid (finish_reason=%s): %s", reason, e)
+        # Không ghi chi tiết lỗi (chứa giá trị đầu vào = câu trích từ CV) — chỉ số lỗi và loại lỗi
+        log.error("Gemini output invalid (finish_reason=%s): %d errors, types=%s", reason, e.error_count(),
+                  sorted({err["type"] for err in e.errors()}))
         raise LLMError("Kết quả phân tích bị lỗi, vui lòng thử lại.", 502) from e
 
 

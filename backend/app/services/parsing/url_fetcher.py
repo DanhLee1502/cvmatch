@@ -20,6 +20,7 @@ from app.services.parsing.errors import ExtractionError
 
 MAX_BYTES = 3 * 1024 * 1024
 MAX_REDIRECTS = 5
+TOTAL_TIMEOUT_S = 30  # hạn chung cho cả lần tải: máy chủ gửi nhỏ giọt (1 byte / 14 giây) không giữ request mãi
 MIN_JD_CHARS = 200
 TIMEOUT = httpx.Timeout(15.0, connect=5.0)
 HEADERS = {
@@ -112,17 +113,20 @@ async def fetch_jd_from_url(url: str) -> ExtractionResult:
         raise ExtractionError(_NOT_READABLE)
 
     try:
-        html, final_url = await _download(url)
-    except httpx.TimeoutException as e:
+        async with asyncio.timeout(TOTAL_TIMEOUT_S):
+            html, final_url = await _download(url)
+    except (httpx.TimeoutException, TimeoutError) as e:
         raise ExtractionError("Trang phản hồi quá chậm. Hãy thử lại hoặc dán nội dung JD.") from e
     except httpx.HTTPError as e:
         raise ExtractionError("Không kết nối được tới trang này. Hãy dán nội dung JD.") from e
 
-    text = trafilatura.extract(html, url=final_url, include_tables=True, include_comments=False, favor_recall=True)
+    # Tách chữ từ HTML (tới 3MB) tốn CPU → luồng phụ, không chặn các request khác
+    text = await asyncio.to_thread(trafilatura.extract, html, url=final_url, include_tables=True,
+                                   include_comments=False, favor_recall=True)
     if not text or len(text) < MIN_JD_CHARS:
         raise ExtractionError(_NOT_READABLE)
 
-    meta = trafilatura.extract_metadata(html, default_url=final_url)
+    meta = await asyncio.to_thread(trafilatura.extract_metadata, html, default_url=final_url)
     return ExtractionResult(
         text=text,
         method="web",

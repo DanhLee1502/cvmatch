@@ -2,9 +2,10 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.analysis import AnalysisResult, Suggestion
+from app.schemas.limits import clamp_model
 
 SuggestionKind = Literal["rewrite_bullet", "clarify_partial", "add_keyword", "missing_requirement"]
 
@@ -31,6 +32,11 @@ class SuggestionOutput(BaseModel):
 class SuggestRequest(BaseModel):
     cv_text: str = Field(..., min_length=1, max_length=50_000)
     analysis: AnalysisResult
+
+    @field_validator("analysis")
+    @classmethod
+    def _limit_analysis(cls, v: AnalysisResult) -> AnalysisResult:
+        return clamp_model(v)
 
 
 class SuggestResponse(BaseModel):

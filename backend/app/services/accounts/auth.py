@@ -127,8 +127,10 @@ def reset_password_with_code(email: str, code: str, new_password: str) -> None:
         consumed = conn.execute("DELETE FROM password_reset_codes WHERE user_id = ? AND code_hash = ?",
                                 (row["user_id"], row["code_hash"])).rowcount == 1
         if consumed:
-            conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (pw_hash, row["user_id"]))
+            # Turso chạy từng câu riêng (không gộp giao dịch): xoá phiên TRƯỚC — lỗi mạng giữa chừng thì cùng lắm
+            # người dùng phải đăng nhập lại, không bao giờ để mật khẩu mới đi kèm phiên cũ còn sống.
             conn.execute("DELETE FROM sessions WHERE user_id = ?", (row["user_id"],))
+            conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (pw_hash, row["user_id"]))
     if not consumed:
         raise _invalid_code()
 
@@ -147,28 +149,24 @@ def _hash_email_code(user_id: int, new_email: str, code: str) -> str:
     return hmac.new(settings.usage_ip_salt.encode(), f"email:{user_id}:{new_email}:{code}".encode(), hashlib.sha256).hexdigest()
 
 
-def create_email_change_code(user: User, password: str, new_email: str) -> tuple[str, str]:
-    """Kiểm tra mật khẩu và email mới, tạo mã 6 số (thay yêu cầu cũ). Trả về (email mới đã chuẩn hoá, mã gốc).
-    Sai mật khẩu → AuthError 401."""
+def create_email_change_code(user: User, password: str, new_email: str) -> tuple[str, str, bool]:
+    """Kiểm tra mật khẩu và email mới, tạo mã 6 số (thay yêu cầu cũ). Trả về (email mới, mã gốc, email mới đã có tài
+    khoản?). Mã phải gửi tới EMAIL MỚI để chứng minh người dùng sở hữu nó. Email mới đã có tài khoản: vẫn tạo yêu cầu
+    như thường (trả lời giống hệt, không dò được email nào đã đăng ký) nhưng nơi gọi KHÔNG gửi mã. Sai mật khẩu → 401."""
     new_email = _check_email(new_email)
     authenticate(user.email, password)
     if new_email == user.email:
         raise AuthError("Email mới phải khác email hiện tại.")
     now = time.time()
+    code = _new_code()
     with db() as conn:
-        if conn.execute("SELECT 1 FROM users WHERE email = ?", (new_email,)).fetchone():
-            taken = True
-        else:
-            taken = False
-            code = f"{secrets.randbelow(1_000_000):06d}"
-            conn.execute("DELETE FROM email_change_codes WHERE user_id = ? OR expires_at < ?", (user.id, now))
-            conn.execute("INSERT INTO email_change_codes(user_id, new_email, code_hash, attempts, created_at, expires_at) "
-                         "VALUES (?, ?, ?, 0, ?, ?)",
-                         (user.id, new_email, _hash_email_code(user.id, new_email, code), now,
-                          now + settings.password_reset_ttl_min * 60))
-    if taken:
-        raise AuthError("Email này đã được dùng cho một tài khoản khác.", 409)
-    return new_email, code
+        taken = conn.execute("SELECT 1 FROM users WHERE email = ?", (new_email,)).fetchone() is not None
+        conn.execute("DELETE FROM email_change_codes WHERE user_id = ? OR expires_at < ?", (user.id, now))
+        conn.execute("INSERT INTO email_change_codes(user_id, new_email, code_hash, attempts, created_at, expires_at) "
+                     "VALUES (?, ?, ?, 0, ?, ?)",
+                     (user.id, new_email, _hash_email_code(user.id, new_email, code), now,
+                      now + settings.password_reset_ttl_min * 60))
+    return new_email, code, taken
 
 
 def pending_email_change(user_id: int) -> str | None:
@@ -245,6 +243,12 @@ def _new_code() -> str:
     return f"{secrets.randbelow(1_000_000):06d}"
 
 
+def check_registration_input(email: str, password: str) -> str:
+    email = _check_email(email)
+    _check_password(password, email)
+    return email
+
+
 def start_registration(email: str, password: str, name: str = "") -> tuple[str, str | None]:
     """Bước 1: kiểm tra dữ liệu, lưu yêu cầu chờ xác minh. Trả về (email chuẩn hoá, mã gốc) — mã là None nếu email đã có
     tài khoản (nơi gọi gửi thư "bạn đã có tài khoản" thay vì mã; người gọi API không phân biệt được hai trường hợp)."""
@@ -280,8 +284,10 @@ def renew_registration_code(email: str) -> tuple[str, str | None]:
     return email, code
 
 
-def complete_registration(email: str, code: str) -> User:
-    """Bước 2: đúng mã → tạo tài khoản. Sai mã / hết hạn / quá số lần → AuthError 401 (cùng một thông báo)."""
+def complete_registration(email: str, code: str, password: str) -> User:
+    """Bước 2: đúng mã VÀ đúng mật khẩu đã nhập ở bước 1 → tạo tài khoản. Sai / hết hạn / quá số lần → AuthError 401.
+    Phải kèm mật khẩu: nếu không, người khác gửi đăng ký trùng email (mật khẩu của họ) sẽ thay yêu cầu chờ; chủ email
+    nhập mã mới thì tài khoản được tạo với mật khẩu của kẻ kia (chiếm tài khoản trước khi nó tồn tại)."""
     email = normalize_email(email)
     code = code.strip()
     invalid = AuthError("Mã xác nhận không đúng hoặc đã hết hạn. Hãy kiểm tra lại hoặc bấm \"Gửi lại mã\".", 401)
@@ -301,6 +307,9 @@ def complete_registration(email: str, code: str) -> User:
             conn.execute("DELETE FROM pending_registrations WHERE email = ?", (email,))
     if not reserved or not hmac.compare_digest(row["code_hash"], _reg_code_hash(email, code)):
         raise invalid
+    if not verify_password(password, row["password_hash"]):
+        raise AuthError("Mật khẩu không khớp với mật khẩu bạn vừa đặt khi đăng ký. Hãy quay lại bước trước và đăng ký "
+                        "lại nếu bạn đã quên.", 401)
     try:
         with db() as conn:
             cur = conn.execute("INSERT INTO users(email, password_hash, name, created_at) VALUES (?, ?, ?, ?)",
@@ -369,4 +378,8 @@ def delete_account(user_id: int) -> None:
         conn.execute("DELETE FROM analyses WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM saved_cvs WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM consents WHERE subject = ?", (f"user:{user_id}",))
+        conn.execute("DELETE FROM feedback WHERE user_id = ?", (user_id,))
+        row = conn.execute("SELECT email FROM users WHERE id = ?", (user_id,)).fetchone()
+        if row:
+            conn.execute("DELETE FROM pending_registrations WHERE email = ?", (row["email"],))
         conn.execute("DELETE FROM users WHERE id = ?", (user_id,))

@@ -12,7 +12,7 @@ import pymupdf as fitz
 from app.schemas.extraction import AtsIssue
 
 MAX_PAGES_OK = 2
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]{1,64}+@[\w-]{1,63}+(?:\.[\w-]{1,63}+)++")  # possessive + có giới hạn: tránh chạy chậm O(n²) (ReDoS) với chuỗi dài không có @
 _PHONE = re.compile(r"(?<![\w/])(?:\+?84|0)(?:[\s.\-()]*\d){8,10}(?![\w/])")
 
 # Tiêu đề mục chuẩn — so khớp trên dòng ngắn, không phân biệt hoa thường

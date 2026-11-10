@@ -85,7 +85,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   if (pending) {
     return (
-      <RegisterCodeStep email={pending.email} ttlMin={pending.ttlMin}
+      <RegisterCodeStep email={pending.email} password={password} ttlMin={pending.ttlMin}
         onBack={() => { setPending(null); setError(null); }} onDone={() => router.push("/analyze")} />
     );
   }

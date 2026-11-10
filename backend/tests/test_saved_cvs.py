@@ -70,6 +70,6 @@ def test_limit_and_validation(monkeypatch):
 def test_delete_account_removes_saved_cvs():
     c = logged_in("an@example.com")
     c.post("/api/cvs", json={"name": "CV", "cv_text": "abc"})
-    assert c.delete("/api/auth/me").status_code == 204
+    assert c.post("/api/auth/me/delete", json={"password": "mat-khau-du-dai-1"}).status_code == 204
     c2 = logged_in("an@example.com")  # đăng ký lại cùng email → không thấy CV cũ
     assert c2.get("/api/cvs").json() == []

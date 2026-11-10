@@ -28,8 +28,8 @@ COPY --from=caddy:2 /usr/bin/caddy /usr/local/bin/caddy
 RUN useradd -m -u 1000 user
 WORKDIR /home/user/app
 
-COPY backend/requirements.txt backend/requirements.txt
-RUN pip install -r backend/requirements.txt
+COPY backend/requirements.txt backend/constraints.txt backend/
+RUN pip install -r backend/requirements.txt -c backend/constraints.txt
 
 COPY --chown=user backend/app backend/app
 COPY --chown=user backend/knowledge_base backend/knowledge_base

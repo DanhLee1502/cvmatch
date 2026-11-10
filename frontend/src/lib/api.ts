@@ -68,8 +68,9 @@ export const getMe = () => request<User | null>("/api/auth/me");
 /** Đăng ký: máy chủ bật xác minh email → trả về RegisterPending (nhập mã ở bước sau); tắt → tạo tài khoản ngay. */
 export const register = (email: string, password: string, name: string, acceptTerms: boolean) =>
   request<User | RegisterPending>("/api/auth/register", json({ email, password, name, accept_terms: acceptTerms }));
-export const verifyRegistration = (email: string, code: string) =>
-  request<User>("/api/auth/register/verify", json({ email, code }));
+/** Kèm mật khẩu đã đặt ở bước 1: người khác gửi đăng ký trùng email không chiếm được tài khoản. */
+export const verifyRegistration = (email: string, code: string, password: string) =>
+  request<User>("/api/auth/register/verify", json({ email, code, password }));
 export const resendRegistrationCode = (email: string) =>
   request<{ ok: boolean }>("/api/auth/register/resend", json({ email }));
 export const login = (email: string, password: string) => request<User>("/api/auth/login", json({ email, password }));
@@ -81,7 +82,8 @@ export const verifyResetCode = (email: string, code: string) =>
   request<void>("/api/auth/verify-reset-code", json({ email, code }));
 export const resetPassword = (email: string, code: string, newPassword: string) =>
   request<void>("/api/auth/reset-password", json({ email, code, new_password: newPassword }));
-export const deleteAccount = () => request<void>("/api/auth/me", { method: "DELETE" });
+/** Xoá tài khoản — cần nhập lại mật khẩu. */
+export const deleteAccount = (password: string) => request<void>("/api/auth/me/delete", json({ password }));
 
 export const getProfile = () => request<Profile>("/api/auth/profile");
 export const updateProfile = (body: { name: string; about: string; goals: string; career_direction: string }) =>

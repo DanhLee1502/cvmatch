@@ -83,8 +83,10 @@ def test_rank_costs_more_units(limits, monkeypatch):
     monkeypatch.setattr(settings, "rate_limit_per_minute", 100)
     user = store.hash_ip("4.4.4.4")
     store.record_request(user, "analyze", 1)  # đã dùng 1/5
-    r = post(ip="4.4.4.4", path="/api/rank", body={"jd_text": "JD", "candidates": [{"label": "a", "cv_text": "x"}]})
-    assert r.status_code == 429  # xếp hạng tốn 5 đơn vị > 4 còn lại
+    # Phí theo số CV: 12 CV = 1 (JD) + 4 (cứ 3 CV một đơn vị) > 4 đơn vị còn lại
+    many = [{"label": f"cv{i}", "cv_text": "x"} for i in range(12)]
+    r = post(ip="4.4.4.4", path="/api/rank", body={"jd_text": "JD", "candidates": many})
+    assert r.status_code == 429
 
 
 def test_disabled_limit_still_records(fake_groq_ok):

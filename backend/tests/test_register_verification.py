@@ -35,12 +35,12 @@ def test_account_created_only_after_correct_code(mails):
     kind, to, code = mails[-1]
     assert kind == "code" and to == "an@example.com" and len(code) == 6
     wrong = "000000" if code != "000000" else "111111"
-    assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": wrong}).status_code == 400
-    r = c.post("/api/auth/register/verify", json={"email": "AN@example.com", "code": code})
+    assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": wrong, "password": PW}).status_code == 400
+    r = c.post("/api/auth/register/verify", json={"email": "AN@example.com", "code": code, "password": PW})
     assert r.status_code == 201 and r.json()["email"] == "an@example.com" and r.json()["name"] == "An"
     assert c.get("/api/auth/me").json()["email"] == "an@example.com"     # đã đăng nhập
     # mã chỉ dùng được một lần; mật khẩu đăng ký dùng để đăng nhập được
-    assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": code}).status_code == 400
+    assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": code, "password": PW}).status_code == 400
     assert TestClient(app).post("/api/auth/login", json={"email": "an@example.com", "password": PW}).status_code == 200
 
 
@@ -48,7 +48,7 @@ def test_existing_email_looks_the_same_but_gets_a_notice_instead_of_a_code(mails
     c = TestClient(app)
     new = reg(c, email="moi@example.com")
     code = mails[-1][2]
-    c.post("/api/auth/register/verify", json={"email": "moi@example.com", "code": code})
+    c.post("/api/auth/register/verify", json={"email": "moi@example.com", "code": code, "password": PW})
     mails.clear()
     again = reg(TestClient(app), email="moi@example.com", password="KhacHoanToan#1")
     fresh = reg(TestClient(app), email="chua-co@example.com")
@@ -57,7 +57,7 @@ def test_existing_email_looks_the_same_but_gets_a_notice_instead_of_a_code(mails
     assert ("existing", "moi@example.com", None) in mails                 # chủ email được báo, không có mã
     for guess in ("123456", "654321"):
         assert TestClient(app).post("/api/auth/register/verify",
-                                    json={"email": "moi@example.com", "code": guess}).status_code == 400
+                                    json={"email": "moi@example.com", "code": guess, "password": PW}).status_code == 400
     # mật khẩu cũ vẫn đúng: đăng ký lại không ghi đè tài khoản có sẵn
     assert TestClient(app).post("/api/auth/login", json={"email": "moi@example.com", "password": PW}).status_code == 200
 
@@ -70,8 +70,8 @@ def test_too_many_wrong_codes_cancels_the_request(mails, monkeypatch):
     code = mails[-1][2]
     wrong = "000000" if code != "000000" else "111111"
     for _ in range(3):
-        assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": wrong}).status_code == 400
-    assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": code}).status_code == 400
+        assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": wrong, "password": PW}).status_code == 400
+    assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": code, "password": PW}).status_code == 400
     assert not auth.email_registered("an@example.com")
 
 
@@ -79,7 +79,7 @@ def test_expired_code_rejected(mails, monkeypatch):
     monkeypatch.setattr(settings, "register_code_ttl_min", 0)
     c = TestClient(app)
     reg(c)
-    assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": mails[-1][2]}).status_code == 400
+    assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": mails[-1][2], "password": PW}).status_code == 400
 
 
 def test_resend_replaces_code(mails):
@@ -90,8 +90,8 @@ def test_resend_replaces_code(mails):
     new = mails[-1][2]
     assert mails[-1][0] == "code"
     if new != old:
-        assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": old}).status_code == 400
-    assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": new}).status_code == 201
+        assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": old, "password": PW}).status_code == 400
+    assert c.post("/api/auth/register/verify", json={"email": "an@example.com", "code": new, "password": PW}).status_code == 201
 
 
 def test_resend_for_unknown_or_existing_email(mails):
@@ -100,7 +100,7 @@ def test_resend_for_unknown_or_existing_email(mails):
     assert c.post("/api/auth/register/resend", json={"email": "khong-ai@example.com"}).status_code == 202
     assert mails == []                                                       # không có yêu cầu nào → không gửi gì
     reg(c, email="co@example.com")
-    c.post("/api/auth/register/verify", json={"email": "co@example.com", "code": mails[-1][2]})
+    c.post("/api/auth/register/verify", json={"email": "co@example.com", "code": mails[-1][2], "password": PW})
     assert c.post("/api/auth/register/resend", json={"email": "co@example.com"}).status_code == 202
     assert mails[-1] == ("existing", "co@example.com", None)
 

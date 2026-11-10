@@ -53,6 +53,11 @@ def _reencode(data: bytes) -> bytes:
         raise AuthError("Ảnh tối đa 5MB.")
     if not (data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")):
         raise AuthError("Chỉ nhận ảnh JPG, PNG hoặc WEBP.")
+    from app.services.image_guard import image_size
+
+    size = image_size(data)  # đọc từ header, chưa giải mã: chặn ảnh "bom" trước khi PyMuPDF cấp phát bộ nhớ
+    if size is None or size[0] * size[1] > AVATAR_MAX_SOURCE_PIXELS or min(size) < 16:
+        raise AuthError("Kích thước ảnh không phù hợp (tối đa khoảng 25 megapixel).")
     try:
         pix = pymupdf.Pixmap(data)
         if pix.width * pix.height > AVATAR_MAX_SOURCE_PIXELS or min(pix.width, pix.height) < 16:

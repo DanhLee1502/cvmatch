@@ -77,11 +77,10 @@ def enforce(key: str, limit: int, window_s: float, message: str) -> None:
     if not settings.rate_limit_enabled:
         return
     now = time.time()
-    used, oldest = store.used_since(key, now - window_s)
-    if used >= limit:
+    row, _, oldest = store.reserve(key, key.split(":", 1)[0], 1, [(limit, now - window_s)])
+    if row is None:
         wait = _retry_after(oldest, window_s, now)
         raise HTTPException(429, message.format(minutes=max(1, math.ceil(wait / 60))), headers={"Retry-After": str(wait)})
-    store.record_request(key, key.split(":", 1)[0], 1)
 
 
 def window_limit(name: str, limit_setting: str, window_s: float, message: str):
@@ -94,20 +93,35 @@ def window_limit(name: str, limit_setting: str, window_s: float, message: str):
     return dependency
 
 
-def _check_and_record(user: str, feature: str, cost: int, logged_in: bool) -> None:
+async def charge(request: Request, feature: str, cost: int) -> None:
+    """Tính thêm đơn vị trong route khi chi phí phụ thuộc dữ liệu (vd xếp hạng N CV gọi AI N lần). Cùng hạn mức với
+    rate_limit(); không kiểm tra lại ô đồng ý (dependency của route đã làm)."""
+    if cost <= 0:
+        return
+    account = await run_in_threadpool(current_user, request)
+    user = f"user:{account.id}" if account else store.hash_ip(client_ip(request))
+    await run_in_threadpool(_check_and_record, user, feature, cost, account is not None, False)
+
+
+def _check_and_record(user: str, feature: str, cost: int, logged_in: bool, per_minute: bool = True) -> None:
     per_day = settings.rate_limit_per_day_user if logged_in else settings.rate_limit_per_day
     if not settings.rate_limit_enabled:
         store.record_request(user, feature, cost)
         return
     now = time.time()
-    used_min, oldest_min = store.used_since(user, now - 60)
-    if used_min + cost > settings.rate_limit_per_minute:
-        wait = _retry_after(oldest_min, 60, now)
+    # Một lần kiểm tra + ghi nguyên tử cho cả hai khung (phút, ngày): request song song không lọt qua được
+    windows = [(per_day, now - 86400)]
+    if per_minute:
+        windows.insert(0, (max(settings.rate_limit_per_minute, cost), now - 60))
+    row, failed, oldest = store.reserve(user, feature, cost, windows)
+    if row is not None:
+        return
+    if per_minute and failed == 0:
+        wait = _retry_after(oldest, 60, now)
         raise HTTPException(429, f"Bạn thao tác hơi nhanh. Vui lòng thử lại sau {wait} giây.",
                             headers={"Retry-After": str(wait)})
-    used_day, oldest_day = store.used_since(user, now - 86400)
-    if used_day + cost > per_day:
-        wait = _retry_after(oldest_day, 86400, now)
+    if True:
+        wait = _retry_after(oldest, 86400, now)
         hours = max(1, round(wait / 3600))
         hint = "" if logged_in else " Đăng nhập để có hạn mức cao hơn."
         raise HTTPException(
@@ -116,4 +130,3 @@ def _check_and_record(user: str, feature: str, cost: int, logged_in: bool) -> No
             f"Vui lòng quay lại sau khoảng {hours} giờ.{hint}",
             headers={"Retry-After": str(wait)},
         )
-    store.record_request(user, feature, cost)

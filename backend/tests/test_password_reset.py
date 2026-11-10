@@ -245,7 +245,7 @@ def test_production_without_mail_config_says_unavailable(sent, monkeypatch):
 def test_delete_account_removes_codes(sent):
     c = register()
     forgot()
-    assert c.delete("/api/auth/me").status_code == 204
+    assert c.post("/api/auth/me/delete", json={"password": "mat-khau-du-dai-1"}).status_code == 204
     with sqlite3.connect(settings.app_db_path) as db:
         assert db.execute("SELECT COUNT(*) FROM password_reset_codes").fetchone()[0] == 0
 

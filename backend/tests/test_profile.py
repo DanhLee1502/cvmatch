@@ -14,9 +14,14 @@ NEW = "an.moi@example.com"
 
 @pytest.fixture
 def mails(monkeypatch):
-    sent: list[tuple[str, str, str]] = []
-    monkeypatch.setattr(mailer, "send_email_change_code", lambda to, code, new: sent.append((to, code, new)))
+    sent: list[tuple[str, str]] = []
+    monkeypatch.setattr(mailer, "send_email_change_code", lambda to, code: sent.append((to, code)))
+    sent_notices.clear()  # thư báo gửi tới email cũ (xem test_change_email_flow)
+    monkeypatch.setattr(mailer, "send_email_change_notice", lambda to, new: sent_notices.append((to, new)))
     return sent
+
+
+sent_notices: list[tuple[str, str]] = []
 
 
 def logged_in(email: str = OLD) -> TestClient:
@@ -111,7 +116,8 @@ def test_change_email_flow(mails):
     r = c.post("/api/auth/email/request", json={"new_email": " An.Moi@Example.com ", "password": PASSWORD})
     assert r.status_code == 200, r.text
     assert r.json()["pending_email"] == NEW
-    assert len(mails) == 1 and mails[0][0] == OLD and mails[0][2] == NEW  # mã gửi về email CŨ
+    assert mails == [(NEW, mails[0][1])]                 # mã gửi tới email MỚI (chứng minh sở hữu)
+    assert sent_notices == [(OLD, NEW)]                  # email cũ chỉ nhận thư báo, không có mã
     code = mails[0][1]
 
     wrong = "000000" if code != "000000" else "111111"
@@ -138,8 +144,13 @@ def test_change_email_checks(mails):
     assert req(NEW, "sai-mat-khau-123").status_code == 400
     assert req("khong-hop-le").status_code == 400
     assert req(OLD).status_code == 400
-    assert req("binh@example.com").status_code == 409
     assert mails == []
+    # Email mới đã có tài khoản: trả lời y hệt email chưa dùng (không dò được) nhưng không gửi mã; xác nhận không được
+    taken = req("binh@example.com")
+    assert taken.status_code == 200 and taken.json()["pending_email"] == "binh@example.com" and mails == []
+    for guess in ("123456", "654321"):
+        assert c.post("/api/auth/email/confirm", json={"code": guess}).status_code == 400
+    assert c.get("/api/auth/me").json()["email"] == OLD
 
 
 def test_change_email_code_attempts_limited(mails):
@@ -182,7 +193,7 @@ def test_delete_account_removes_profile(mails):
     c.put("/api/auth/profile", json={"name": "An", "about": "abc"})
     c.put("/api/auth/avatar", files={"file": ("a.png", _image("png"), "image/png")})
     c.post("/api/auth/email/request", json={"new_email": NEW, "password": PASSWORD})
-    assert c.delete("/api/auth/me").status_code == 204
+    assert c.post("/api/auth/me/delete", json={"password": "mat-khau-du-dai-1"}).status_code == 204
     c2 = logged_in()  # đăng ký lại cùng email → hồ sơ trống
     assert c2.get("/api/auth/profile").json()["about"] == ""
     assert c2.get("/api/auth/avatar").status_code == 404

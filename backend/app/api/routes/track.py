@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.core.rate_limit import client_ip
-from app.services.usage import traffic
+from app.services.usage import store, traffic
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -48,7 +48,8 @@ class TrackIn(BaseModel):
 async def record_from_request(request: Request, kind: str, body: TrackIn | None = None) -> None:
     ip = client_ip(request)
     ua = request.headers.get("user-agent", "")[:400]
-    if not _allow(f"{ip}:{ua}"):
+    # Đếm theo mạng (IPv6 gộp /64), không theo User-Agent: đổi User-Agent / địa chỉ trong dải không bơm số liệu được
+    if not _allow(store.limit_subject(ip)):
         return
     try:
         await run_in_threadpool(

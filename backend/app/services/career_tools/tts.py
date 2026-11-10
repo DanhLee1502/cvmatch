@@ -137,20 +137,30 @@ def _gemini_client():
     return _tts_client
 
 
-def _gemini_quota_left() -> bool:
+def _gemini_reserve() -> int | None:
     from app.services.usage import store
-    used, _ = store.used_since(GEMINI_GLOBAL_KEY, time.time() - DAY_S)
-    return used < settings.tts_gemini_per_day
+    row, _, _ = store.reserve(GEMINI_GLOBAL_KEY, "tts_gemini", 1, [(settings.tts_gemini_per_day, time.time() - DAY_S)])
+    return row
 
 
 async def _gemini(text: str, language: str) -> tuple[bytes, str]:
+    from app.services.usage import store
+
+    reserved = await asyncio.to_thread(_gemini_reserve)  # giữ chỗ trong trần chung (nguyên tử)
+    if reserved is None:
+        raise LLMError("Đã hết lượt đọc câu hỏi bằng Gemini của hôm nay.", 503)
+    try:
+        return await _gemini_call(text)
+    except BaseException:
+        await asyncio.to_thread(store.release, reserved)
+        raise
+
+
+async def _gemini_call(text: str) -> tuple[bytes, str]:
     from google.genai import types
 
     from app.services.llm import gemini
-    from app.services.usage import store
 
-    if not await asyncio.to_thread(_gemini_quota_left):
-        raise LLMError("Đã hết lượt đọc câu hỏi bằng Gemini của hôm nay.", 503)
     # Chỉ gửi đúng câu hỏi: đã thử thêm câu dẫn kiểu "Đọc chậm rãi: …" thì model đọc to luôn cả câu dẫn.
     # Ngôn ngữ do model tự nhận từ chữ.
     config = types.GenerateContentConfig(
@@ -175,7 +185,6 @@ async def _gemini(text: str, language: str) -> tuple[bytes, str]:
         if part is None:
             last = RuntimeError("Gemini TTS returned no audio")
             continue
-        await asyncio.to_thread(store.record_request, GEMINI_GLOBAL_KEY, "tts_gemini", 1)
         data, mime = part.inline_data.data, (part.inline_data.mime_type or "").lower()
         if "wav" in mime or "mpeg" in mime or "mp3" in mime or "ogg" in mime:
             return data, mime.split(";")[0]

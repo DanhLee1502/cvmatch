@@ -73,7 +73,7 @@ def test_delete_account_removes_consents(consent_on):
     c = TestClient(app)
     c.post("/api/auth/register", json={"email": "c@example.com", "password": PW, "accept_terms": True})
     assert consents()
-    assert c.delete("/api/auth/me").status_code == 204
+    assert c.post("/api/auth/me/delete", json={"password": "mat-khau-du-dai-1"}).status_code == 204
     assert consents() == []
 
 

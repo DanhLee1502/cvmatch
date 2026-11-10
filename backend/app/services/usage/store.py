@@ -7,6 +7,7 @@ Ngữ cảnh (người dùng, chức năng) được truyền xuống tầng g�
 """
 
 import hashlib
+import ipaddress
 import logging
 import threading
 import time
@@ -36,7 +37,10 @@ class UsageContext:
 current: ContextVar[UsageContext | None] = ContextVar("usage_context", default=None)
 
 # Bộ đếm dùng chung bảng requests nhưng không phải chức năng AI (loại khỏi thống kê quản trị)
-NON_AI_FEATURES = ("feedback", "login_fail")
+# Bộ đếm chống lạm dụng (không phải lượt dùng AI) — trang quản trị không tính vào thống kê sử dụng
+NON_AI_FEATURES = ("feedback", "login_fail", "register", "register_code", "register_mail", "register_code_fail",
+                   "regresend", "password_reset", "password_reset_mail", "password_reset_fail", "email_change_mail",
+                   "email_change_fail", "export", "jd_url", "tts_min", "avatar")
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS requests (
@@ -79,8 +83,23 @@ CREATE TABLE IF NOT EXISTS traffic_salts (
 """
 
 
+def limit_subject(value: str) -> str:
+    """Chuẩn hoá trước khi băm để đếm lượt: một thiết bị/mạng IPv6 thường được cấp cả dải /64 (hàng tỉ tỉ địa chỉ) —
+    tính theo từng địa chỉ thì chỉ cần đổi địa chỉ là vượt mọi giới hạn theo IP. Gộp IPv6 theo /64; IPv4 dạng IPv6
+    (::ffff:1.2.3.4) về IPv4. Chuỗi không phải IP (vd email) giữ nguyên."""
+    try:
+        addr = ipaddress.ip_address(value.strip().split("%")[0])
+    except ValueError:
+        return value
+    if addr.version == 6:
+        if addr.ipv4_mapped:
+            return str(addr.ipv4_mapped)
+        return f"{ipaddress.ip_network(f'{addr}/64', strict=False).network_address}/64"
+    return str(addr)
+
+
 def hash_ip(ip: str) -> str:
-    return hashlib.sha256(f"{settings.usage_ip_salt}:{ip}".encode()).hexdigest()[:24]
+    return hashlib.sha256(f"{settings.usage_ip_salt}:{limit_subject(ip)}".encode()).hexdigest()[:24]
 
 
 def _db():
@@ -119,6 +138,41 @@ def record_request(user: str, feature: str, cost: int, ts: float | None = None) 
             purge_old()
         except Exception:  # noqa: BLE001
             log.warning("Could not purge old usage rows", exc_info=True)
+
+
+def reserve(user: str, feature: str, cost: int, windows: list[tuple[int, float]]) -> tuple[int | None, int, float | None]:
+    """Kiểm tra mọi khung (giới hạn, từ thời điểm) rồi ghi lượt — trong CÙNG một khoá. Tách "kiểm tra" và "ghi" ra hai
+    bước thì N request song song cùng đọc được số cũ và cùng lọt qua. Trả về (id dòng vừa ghi, -, -) nếu cho qua;
+    (None, chỉ số khung bị vượt, thời điểm cũ nhất của khung đó) nếu vượt. Dùng release(id) để trả lại khi lỗi."""
+    with _lock:
+        db = _db()
+        for i, (limit, since) in enumerate(windows):
+            row = db.execute("SELECT COALESCE(SUM(cost), 0), MIN(ts) FROM requests WHERE user = ? AND ts >= ?",
+                             (user, since)).fetchone()
+            if int(row[0]) + cost > limit:
+                return None, i, row[1]
+        cur = db.execute("INSERT INTO requests(ts, user, feature, cost) VALUES (?, ?, ?, ?)",
+                         (time.time(), user, feature, cost))
+        db.commit()
+        return cur.lastrowid, -1, None
+
+
+def release(row_id: int | None) -> None:
+    """Trả lại lượt đã giữ chỗ (lời gọi AI lỗi → không trừ lượt của người dùng)."""
+    if row_id is None:
+        return
+    try:
+        with _lock:
+            db = _db()
+            db.execute("DELETE FROM requests WHERE id = ?", (row_id,))
+            db.commit()
+    except Exception:  # noqa: BLE001
+        log.warning("Could not release reserved usage row", exc_info=True)
+
+
+def llm_calls_since(since: float) -> int:
+    with _lock:
+        return int(_db().execute("SELECT COUNT(*) FROM llm_calls WHERE ts >= ?", (since,)).fetchone()[0])
 
 
 def used_since(user: str, since: float) -> tuple[int, float | None]:

@@ -2,9 +2,10 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.analysis import AnalysisResult
+from app.schemas.limits import clamp_model
 
 MAX_MESSAGE = 2000
 MAX_TURNS = 20
@@ -21,6 +22,11 @@ class ChatContext(BaseModel):
     cv_text: str = Field("", max_length=50_000)
     jd_text: str = Field("", max_length=50_000)
     analysis: AnalysisResult | None = None
+
+    @field_validator("analysis")
+    @classmethod
+    def _limit_analysis(cls, v: AnalysisResult | None) -> AnalysisResult | None:
+        return clamp_model(v)
 
 
 class ChatRequest(BaseModel):

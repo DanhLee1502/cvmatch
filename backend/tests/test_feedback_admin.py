@@ -26,8 +26,11 @@ def fake_llm(monkeypatch):
 
 
 def user_client(email: str) -> TestClient:
+    """Tạo tài khoản ở tầng dịch vụ (email quản trị không đăng ký thẳng qua API được khi tắt xác minh email)."""
+    from app.services.accounts import auth as auth_service
+    auth_service.register(email, PASSWORD)
     c = TestClient(app)
-    assert c.post("/api/auth/register", json={"email": email, "password": PASSWORD}).status_code == 201
+    assert c.post("/api/auth/login", json={"email": email, "password": PASSWORD}).status_code == 200
     return c
 
 

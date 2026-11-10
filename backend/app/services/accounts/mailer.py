@@ -62,19 +62,32 @@ def send_register_existing(to: str) -> None:
     _post(to, "Bạn đã có tài khoản CVMatch", _wrap("Bạn đã có tài khoản", html), text)
 
 
-def send_email_change_code(to: str, code: str, new_email: str) -> None:
-    """Gửi mã xác nhận đổi email tới email HIỆN TẠI (chủ tài khoản xác nhận trước khi đổi)."""
-    safe_new = html_escape(new_email)
+def send_email_change_code(to: str, code: str) -> None:
+    """Gửi mã xác nhận tới EMAIL MỚI: nhập đúng mã chứng minh người dùng sở hữu địa chỉ này."""
     _send_code(
         to, code, kind="đổi email",
-        subject="Mã xác nhận đổi email CVMatch",
-        heading="Xác nhận đổi email",
-        intro=f"Tài khoản CVMatch của bạn vừa yêu cầu đổi email đăng nhập sang <b>{safe_new}</b>. "
+        subject="Mã xác nhận email mới cho CVMatch",
+        heading="Xác nhận email mới",
+        intro="Một tài khoản CVMatch vừa yêu cầu dùng email này làm email đăng nhập. "
               "Nếu đúng là bạn, hãy nhập mã sau trên trang Tài khoản:",
-        intro_text=f"Tài khoản CVMatch của bạn vừa yêu cầu đổi email đăng nhập sang {new_email}. "
-                   "Nếu đúng là bạn, hãy nhập mã sau trên trang Tài khoản:",
-        footer="Nếu không phải bạn yêu cầu, hãy bỏ qua email này và đổi mật khẩu ngay — email đăng nhập sẽ không thay đổi.",
+        footer="Nếu không phải bạn yêu cầu, hãy bỏ qua email này — email này sẽ không được gắn vào tài khoản nào.",
     )
+
+
+def send_email_change_notice(to: str, new_email: str) -> None:
+    """Báo cho email HIỆN TẠI biết tài khoản đang yêu cầu đổi email (phát hiện sớm nếu bị chiếm phiên đăng nhập)."""
+    safe_new = html_escape(new_email)
+    text = (f"Tài khoản CVMatch của bạn vừa yêu cầu đổi email đăng nhập sang {new_email}. Việc đổi chỉ hoàn tất khi "
+            "mã gửi tới email mới được nhập đúng.\n\nNếu không phải bạn, hãy đăng nhập và đổi mật khẩu ngay, hoặc "
+            "dùng \"Quên mật khẩu\".")
+    html = (f"<p>Tài khoản CVMatch của bạn vừa yêu cầu đổi email đăng nhập sang <b>{safe_new}</b>. Việc đổi chỉ hoàn "
+            "tất khi mã gửi tới email mới được nhập đúng.</p>"
+            '<p style="color:#475569;font-size:14px">Nếu không phải bạn, hãy đăng nhập và đổi mật khẩu ngay, hoặc dùng '
+            "&quot;Quên mật khẩu&quot;.</p>")
+    if not configured():
+        log.warning("Chưa cấu hình BREVO_API_KEY — thư báo đổi email tới %s không được gửi (dev)", to)
+        return
+    _post(to, "Tài khoản CVMatch đang được đổi email", _wrap("Yêu cầu đổi email", html), text)
 
 
 def _send_code(to: str, code: str, *, kind: str, subject: str, heading: str, intro: str, footer: str,

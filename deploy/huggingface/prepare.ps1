@@ -22,6 +22,7 @@ function Copy-Tree($src, $dst, [string[]]$excludeDirs, [string[]]$excludeFiles) 
 Copy-Tree "backend\app" "backend\app" @("__pycache__")
 Copy-Tree "backend\knowledge_base" "backend\knowledge_base"
 Copy-Item "$Root\backend\requirements.txt" "$Out\backend\"
+Copy-Item "$Root\backend\constraints.txt" "$Out\backend\"
 Copy-Tree "frontend" "frontend" @("node_modules", ".next") @(".env*", "tsconfig.tsbuildinfo", "Dockerfile", ".dockerignore")
 foreach ($f in "Dockerfile", "start.sh", "Caddyfile", "README.md", ".gitattributes") {
     Copy-Item "$PSScriptRoot\$f" "$Out\"
@@ -29,7 +30,7 @@ foreach ($f in "Dockerfile", "start.sh", "Caddyfile", "README.md", ".gitattribut
 
 # Kiểm tra an toàn: không được có file .env hay chuỗi giống API key
 $leak = Get-ChildItem -Recurse -Force -File $Out | Where-Object { $_.FullName -notmatch "\\.git\\" } |
-    Select-String -Pattern "gsk_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|sk-ant-[A-Za-z0-9_-]{20,}" -List
+    Select-String -Pattern "gsk_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|sk-ant-[A-Za-z0-9_-]{20,}|xkeysib-[A-Za-z0-9-]{20,}|eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}" -List
 if ($leak -or (Get-ChildItem -Recurse -Force -File $Out -Filter ".env*" | Where-Object Name -ne ".env.example")) {
     throw "Phát hiện file .env hoặc API key trong $Out — dừng lại, không đẩy lên."
 }

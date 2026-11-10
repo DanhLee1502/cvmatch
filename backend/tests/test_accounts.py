@@ -158,7 +158,7 @@ def test_delete_account_removes_history_and_sessions():
     c = new_client()
     register(c)
     c.post("/api/analyze", json=BODY)
-    assert c.delete("/api/auth/me").status_code == 204
+    assert c.post("/api/auth/me/delete", json={"password": "mat-khau-du-dai-1"}).status_code == 204
     assert c.get("/api/auth/me").json() is None
     with sqlite3.connect(settings.app_db_path) as db:
         counts = [db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("users", "sessions", "analyses")]

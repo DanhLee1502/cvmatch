@@ -12,7 +12,7 @@ EMAIL_TOKEN = "[email đã ẩn]"
 PHONE_TOKEN = "[SĐT đã ẩn]"
 FIELD_TOKEN = "[đã ẩn]"
 
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]{1,64}+@[\w-]{1,63}+(?:\.[\w-]{1,63}+)++")  # possessive + có giới hạn: tránh chạy chậm O(n²) (ReDoS) với chuỗi dài không có @
 
 # Chuỗi số có thể là SĐT: bắt đầu bằng + hoặc chữ số, cho phép khoảng trắng . - ( ) ở giữa
 _PHONE_CANDIDATE = re.compile(r"(?<![\w+/])\+?\(?\d[\d\s.\-()]{6,18}\d(?![\w/])")

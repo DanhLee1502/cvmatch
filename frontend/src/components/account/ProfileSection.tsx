@@ -181,7 +181,7 @@ function EmailRow({ user, profile, onProfile }: { user: User; profile: Profile |
     if (profile) onProfile({ ...profile, pending_email: null });
   });
 
-  // Bước 2: đã gửi mã về email hiện tại → nhập mã
+  // Bước 2: đã gửi mã tới email mới → nhập mã
   if (pending && !form) {
     return (
       <Row label="Email" htmlFor={`${id}-code`}>
@@ -191,9 +191,9 @@ function EmailRow({ user, profile, onProfile }: { user: User; profile: Profile |
             <p className="flex items-start gap-2">
               <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
               <span>
-                Đã gửi mã 6 số tới <b className="break-all text-slate-900">{user.email}</b> (email hiện tại). Nhập mã để đổi
-                sang <b className="break-all text-slate-900">{pending}</b>. Mã có hiệu lực 10 phút; không thấy thì xem thư
-                mục Spam.
+                Đã gửi mã 6 số tới email mới <b className="break-all text-slate-900">{pending}</b>. Nhập mã để xác nhận
+                email này là của bạn. Mã có hiệu lực 10 phút; không thấy thì xem thư mục Spam. Email hiện tại cũng nhận một
+                thư báo về yêu cầu này.
               </span>
             </p>
           </div>
@@ -236,8 +236,8 @@ function EmailRow({ user, profile, onProfile }: { user: User; profile: Profile |
             </div>
           </div>
           <p className="text-xs leading-relaxed text-slate-500">
-            Mã xác nhận sẽ được gửi về <b>email hiện tại</b> để chắc chắn đúng là bạn. Đổi xong, các lần đăng nhập sau dùng
-            email mới và các thiết bị khác sẽ bị đăng xuất.
+            Mã xác nhận sẽ được gửi tới <b>email mới</b> để chắc chắn email đó là của bạn; email hiện tại nhận thư báo.
+            Đổi xong, các lần đăng nhập sau dùng email mới và các thiết bị khác sẽ bị đăng xuất.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button icon={Mail} loading={busy} disabled={!newEmail.trim() || !password} onClick={send}>Gửi mã xác nhận</Button>
@@ -281,7 +281,7 @@ function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; ch
   );
 }
 
-/** Thẻ thông tin tài khoản: ảnh đại diện, tên, email (đổi email bằng mã gửi về email cũ). */
+/** Thẻ thông tin tài khoản: ảnh đại diện, tên, email (đổi email bằng mã gửi tới email mới). */
 export function AccountInfo({ user, profile, onProfile, actions }: {
   user: User; profile: Profile | null; onProfile: (p: Profile) => void; actions: React.ReactNode;
 }) {

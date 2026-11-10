@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { ChangePasswordForm } from "@/components/account/ChangePasswordForm";
-import { ConfirmButton } from "@/components/account/ConfirmButton";
+import { DeleteAccount } from "@/components/account/DeleteAccount";
 import { AboutSection, AccountInfo } from "@/components/account/ProfileSection";
 import { ConsentCheckbox } from "@/components/consent/ConsentGate";
 import { RequireLogin } from "@/components/account/RequireLogin";
@@ -29,7 +29,7 @@ export default function AccountPage() {
 }
 
 function Account() {
-  const { user, logout, deleteAccount } = useAuth();
+  const { user, logout } = useAuth();
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -89,8 +89,7 @@ function Account() {
           Xoá vĩnh viễn tài khoản cùng <b className="text-slate-800">toàn bộ lịch sử phân tích và CV đã lưu</b> (gồm nội dung CV và JD).
           Không thể hoàn tác.
         </p>
-        <ConfirmButton label="Xoá tài khoản" confirmLabel="Xoá vĩnh viễn" question="Chắc chắn xoá tài khoản?" icon={UserX}
-          onConfirm={async () => { await deleteAccount(); router.push("/"); }} />
+        <DeleteAccount />
       </Card>
     </div>
   );

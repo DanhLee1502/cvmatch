@@ -287,7 +287,8 @@ async def complete_json(*, system: str, user: str, schema: type[T], model: str |
         try:
             return schema.model_validate_json(text)
         except ValidationError as e:
-            log.warning("Output invalid (attempt %d, finish=%s): %s", attempt + 1, finish, e)
+            log.warning("Output invalid (attempt %d, finish=%s): %d errors, types=%s", attempt + 1, finish,
+                        e.error_count(), sorted({err["type"] for err in e.errors()}))
             if attempt == 1 or finish == "length":
                 raise LLMError("Kết quả phân tích bị lỗi, vui lòng thử lại.", 502) from e
             # Cho model sửa đúng 1 lần, kèm lỗi validate (không lặp lại dữ liệu người dùng)

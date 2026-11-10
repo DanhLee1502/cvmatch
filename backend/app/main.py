@@ -16,7 +16,9 @@ for _w in check_production():
 
 # Chạy thật: tắt trang tài liệu API (/docs, /redoc, /openapi.json)
 _docs = {} if not is_production() else {"docs_url": None, "redoc_url": None, "openapi_url": None}
-app = FastAPI(title="CVMatch API", version="0.1.0", **_docs)
+# redirect_slashes=False: /api/history/ (thừa dấu /) không bị chuyển hướng 307 sang http://<máy chủ backend>/...
+# (uvicorn tắt proxy headers nên địa chỉ chuyển hướng là http và lộ tên máy chủ Render)
+app = FastAPI(title="CVMatch API", version="0.1.0", redirect_slashes=False, **_docs)
 
 
 @app.middleware("http")

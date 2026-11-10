@@ -1,12 +1,14 @@
 """Mục 7 — Nhà tuyển dụng: xếp hạng nhiều CV theo một JD (mount tại /api/rank)."""
 
 import asyncio
+import math
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 
 from app.core.config import settings
-from app.core.rate_limit import rate_limit
+from app.core.rate_limit import charge, rate_limit, window_limit
 from app.schemas.ranking import (
+    RankingReportIn,
     MAX_CANDIDATES,
     MAX_TEXT_CHARS,
     CandidateInput,
@@ -25,17 +27,24 @@ router = APIRouter()
 EXTRACT_CONCURRENCY = 3
 
 
-RANK_COST = 5  # xếp hạng gọi AI cho từng CV → tính 5 đơn vị thay vì 1
+RANK_BASE_COST = 1  # phân tích JD; mỗi CV gọi AI thêm một lần → tính thêm theo số CV (xem _extra_cost)
 
 
-@router.post("", response_model=RankingReport, dependencies=[Depends(rate_limit("rank", RANK_COST))])
-async def rank_texts(req: RankRequest) -> RankingReport:
+def _extra_cost(n: int, per: int) -> int:
+    """Thêm 1 đơn vị cho mỗi `per` CV (30 CV dạng chữ = 1 + 10 đơn vị; file có thể cần OCR nên per nhỏ hơn)."""
+    return math.ceil(n / per)
+
+
+@router.post("", response_model=RankingReport, dependencies=[Depends(rate_limit("rank", RANK_BASE_COST))])
+async def rank_texts(req: RankRequest, request: Request) -> RankingReport:
     """7.1: xếp hạng 1–30 CV (text đã trích xuất) theo một JD."""
+    await charge(request, "rank", _extra_cost(len(req.candidates), 3))
     return await rank_candidates(req.jd_text, req.candidates)
 
 
-@router.post("/files", response_model=RankingReport, dependencies=[Depends(rate_limit("rank", RANK_COST))])
+@router.post("/files", response_model=RankingReport, dependencies=[Depends(rate_limit("rank", RANK_BASE_COST))])
 async def rank_files(
+    request: Request,
     jd_text: str = Form(..., min_length=1, max_length=MAX_TEXT_CHARS),
     files: list[UploadFile] = File(..., description="1–30 CV: PDF, DOCX, PNG, JPG, WEBP"),
 ) -> RankingReport:
@@ -44,6 +53,7 @@ async def rank_files(
         raise RankingInputError("Cần ít nhất 1 CV để xếp hạng.")
     if len(files) > MAX_CANDIDATES:
         raise RankingInputError(f"Tối đa {MAX_CANDIDATES} CV mỗi lần xếp hạng.")
+    await charge(request, "rank", _extra_cost(len(files), 2))  # file ảnh/PDF scan còn cần OCR
 
     sem = asyncio.Semaphore(EXTRACT_CONCURRENCY)
     max_read = settings.max_upload_mb * 1024 * 1024 + 1
@@ -67,7 +77,8 @@ async def rank_files(
     return await rank_candidates(jd_text, candidates, prefailed=failed)
 
 
-@router.post("/report", response_model=MarkdownReport)
-async def ranking_report(report: RankingReport) -> MarkdownReport:
+@router.post("/report", response_model=MarkdownReport, dependencies=[Depends(window_limit(
+    "export", "export_per_hour", 3600, "Bạn đã xuất báo cáo nhiều lần. Vui lòng thử lại sau {minutes} phút."))])
+async def ranking_report(report: RankingReportIn) -> MarkdownReport:
     """7.2: xuất báo cáo xếp hạng dạng Markdown."""
     return MarkdownReport(markdown=render_ranking_markdown(report))

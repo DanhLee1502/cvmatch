@@ -115,7 +115,7 @@ def test_account_flow_on_turso(turso):
     assert c.post("/api/auth/login", json=body).status_code == 200
     assert c.get("/api/history").json()["total"] == 0
     assert c.post("/api/feedback", json={"rating": "helpful"}).status_code in (200, 201)
-    assert c.delete("/api/auth/me").status_code in (200, 204)
+    assert c.post("/api/auth/me/delete", json={"password": "mat-khau-du-dai-1"}).status_code in (200, 204)
     assert c.post("/api/auth/login", json=body).status_code == 401
 
 

@@ -1,7 +1,10 @@
 """Mục 6 — tài khoản: đăng ký, đăng nhập, đăng xuất, thông tin, xoá tài khoản (mount tại /api/auth)."""
 
 import logging
+import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
@@ -9,7 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import SESSION_COOKIE, clear_session_cookie, current_user, require_user, set_session_cookie
 from app.core.config import settings
-from app.core.rate_limit import client_ip, enforce
+from app.core.rate_limit import client_ip, enforce, window_limit
 from app.services.accounts import auth, consent, mailer, profile
 from app.services.accounts.auth import AuthError, User
 from app.services.usage import store
@@ -20,6 +23,50 @@ LOGIN_WINDOW_S = 15 * 60
 RESET_WINDOW_S = 60 * 60
 
 log = logging.getLogger("cvmatch.auth")
+
+# Kiểm tra số lần sai → kiểm mật khẩu (scrypt, chậm) → ghi lần sai là ba bước tách rời: gửi 40 request song song thì
+# cả 40 đều qua bước kiểm tra trước khi lần sai đầu tiên kịp ghi. Khoá theo từng khoá đếm (IP, tài khoản) để chạy lần lượt.
+_serial_locks: dict[str, threading.Lock] = {}
+_serial_guard = threading.Lock()
+
+
+@contextmanager
+def _serial(*keys: str) -> Iterator[None]:
+    with _serial_guard:
+        if len(_serial_locks) > 20_000:  # dọn khoá không ai giữ (bộ nhớ không tăng mãi)
+            for k in [k for k, lock in _serial_locks.items() if not lock.locked()]:
+                _serial_locks.pop(k, None)
+        locks = [_serial_locks.setdefault(k, threading.Lock()) for k in sorted(set(keys))]
+    for lock in locks:
+        lock.acquire()
+    try:
+        yield
+    finally:
+        for lock in reversed(locks):
+            lock.release()
+
+
+def _check_failures(keys_limits: tuple[tuple[str, int], ...], message: str) -> None:
+    for key, limit in keys_limits:
+        failures, oldest = store.used_since(key, time.time() - LOGIN_WINDOW_S)
+        if failures >= limit:
+            wait = max(60, int((oldest or time.time()) + LOGIN_WINDOW_S - time.time()))
+            raise HTTPException(429, message.format(minutes=max(1, wait // 60)), headers={"Retry-After": str(wait)})
+
+
+PW_LOCKED = "Nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau {minutes} phút, hoặc dùng \"Quên mật khẩu\"."
+
+
+def _password_keys(request: Request, email: str) -> tuple[tuple[str, int], ...]:
+    """Kiểm mật khẩu khi đã đăng nhập (đổi mật khẩu, đổi email, xoá tài khoản): khoá cả theo IP lẫn theo tài khoản —
+    người cầm phiên bị đánh cắp không đổi IP liên tục để dò mật khẩu được."""
+    return ((_fail_key(request), settings.login_max_failures),
+            (_account_fail_key(email), settings.login_max_failures_per_account))
+
+
+def _record_failure(keys_limits: tuple[tuple[str, int], ...]) -> None:
+    for key, _ in keys_limits:
+        store.record_request(key, "login_fail", 1)
 
 
 class RegisterRequest(BaseModel):
@@ -96,6 +143,11 @@ class RegisterPending(BaseModel):
 class RegisterVerifyRequest(BaseModel):
     email: str = Field(..., max_length=254)
     code: str = Field(..., max_length=12)
+    password: str = Field(..., max_length=auth.MAX_PASSWORD)  # phải khớp mật khẩu đã đặt ở bước 1
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str = Field(..., max_length=auth.MAX_PASSWORD)
 
 
 class RegisterResendRequest(BaseModel):
@@ -154,12 +206,21 @@ def register(body: RegisterRequest, request: Request, response: Response,
         raise HTTPException(400, "Bạn cần xác nhận đủ 16 tuổi và đồng ý Điều khoản sử dụng, Chính sách quyền riêng tư.")
     if _verification_on():
         try:
-            email, code = auth.start_registration(body.email, body.password, body.name)
+            email = auth.check_registration_input(body.email, body.password)
+            # Mỗi lần tạo mã mới có thêm 5 lượt đoán → giới hạn số mã cho MỘT email (đổi IP không tạo thêm được)
+            issue_key = "regcode:" + store.hash_ip(email)
+            issued, _ = store.used_since(issue_key, time.time() - RESET_WINDOW_S)
+            if issued < settings.register_codes_per_hour_email:
+                store.record_request(issue_key, "register_code", 1)
+                email, code = auth.start_registration(body.email, body.password, body.name)
+                background.add_task(_send_register_email, email, code)
         except AuthError as e:
             raise HTTPException(e.status_code, e.message) from e
-        background.add_task(_send_register_email, email, code)
         response.status_code = 202
         return RegisterPending(email=email, code_ttl_min=settings.register_code_ttl_min)
+    if auth.normalize_email(body.email) in {e.strip().lower() for e in settings.admin_emails}:
+        # Đăng ký thẳng không kiểm tra quyền sở hữu email → không cho tạo tài khoản mang email quản trị theo cách này
+        raise HTTPException(400, "Không tạo được tài khoản với email này.")
     try:
         user = auth.register(body.email, body.password, body.name)
     except AuthError as e:
@@ -174,7 +235,7 @@ def verify_register(body: RegisterVerifyRequest, request: Request, response: Res
     """Nhập đúng mã → tạo tài khoản và đăng nhập. Nhập sai tính theo IP (như mã quên mật khẩu) và theo từng mã."""
     key = _check_code_limit(request)
     try:
-        user = auth.complete_registration(body.email, body.code)
+        user = auth.complete_registration(body.email, body.code, body.password)
     except AuthError as e:
         if e.status_code == 401:
             store.record_request(key, "register_code_fail", 1)
@@ -192,7 +253,13 @@ def resend_register_code(body: RegisterResendRequest, request: Request, backgrou
         raise HTTPException(404, "Not Found")
     enforce("regresend:" + store.hash_ip(client_ip(request)), settings.register_resend_per_hour_ip, RESET_WINDOW_S,
             "Bạn đã yêu cầu gửi lại mã nhiều lần. Vui lòng thử lại sau {minutes} phút.")
-    email, code = auth.renew_registration_code(body.email)
+    email = auth.normalize_email(body.email)
+    issue_key = "regcode:" + store.hash_ip(email)
+    issued, _ = store.used_since(issue_key, time.time() - RESET_WINDOW_S)
+    if issued >= settings.register_codes_per_hour_email:
+        return {"ok": True}  # trả lời như thường nhưng không tạo mã mới
+    store.record_request(issue_key, "register_code", 1)
+    email, code = auth.renew_registration_code(email)
     if code is not None:
         background.add_task(_send_register_email, email, code)
     elif auth.email_registered(email):
@@ -202,20 +269,15 @@ def resend_register_code(body: RegisterResendRequest, request: Request, backgrou
 
 @router.post("/login", response_model=UserOut)
 def login(body: LoginRequest, request: Request, response: Response) -> UserOut:
-    key = _fail_key(request)
-    account_key = _account_fail_key(body.email)
-    for k, limit in ((key, settings.login_max_failures), (account_key, settings.login_max_failures_per_account)):
-        failures, oldest = store.used_since(k, time.time() - LOGIN_WINDOW_S)
-        if failures >= limit:
-            wait = max(60, int((oldest or time.time()) + LOGIN_WINDOW_S - time.time()))
-            raise HTTPException(429, f"Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau {max(1, wait // 60)} phút, "
-                                     "hoặc dùng \"Quên mật khẩu\".", headers={"Retry-After": str(wait)})
-    try:
-        user = auth.authenticate(body.email, body.password)
-    except AuthError as e:
-        store.record_request(key, "login_fail", 1)
-        store.record_request(account_key, "login_fail", 1)
-        raise HTTPException(e.status_code, e.message) from e
+    keys = _password_keys(request, body.email)
+    with _serial(*(k for k, _ in keys)):
+        _check_failures(keys, "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau {minutes} phút, hoặc dùng "
+                              "\"Quên mật khẩu\".")
+        try:
+            user = auth.authenticate(body.email, body.password)
+        except AuthError as e:
+            _record_failure(keys)
+            raise HTTPException(e.status_code, e.message) from e
     _start_session(response, user)
     return _out(user)
 
@@ -238,19 +300,16 @@ def me(user: User | None = Depends(current_user)) -> UserOut | None:
 def change_password(body: ChangePasswordRequest, request: Request, response: Response,
                     user: User = Depends(require_user)) -> Response:
     """Đổi mật khẩu, đăng xuất mọi thiết bị khác. Nhập sai mật khẩu hiện tại tính như đăng nhập sai."""
-    key = _fail_key(request)
-    failures, oldest = store.used_since(key, time.time() - LOGIN_WINDOW_S)
-    if failures >= settings.login_max_failures:
-        wait = max(60, int((oldest or time.time()) + LOGIN_WINDOW_S - time.time()))
-        raise HTTPException(429, f"Nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau {max(1, wait // 60)} phút.",
-                            headers={"Retry-After": str(wait)})
-    try:
-        auth.change_password(user, body.current_password, body.new_password, request.cookies.get(SESSION_COOKIE))
-    except AuthError as e:
-        if e.status_code == 401:
-            store.record_request(key, "login_fail", 1)
-            raise HTTPException(400, "Mật khẩu hiện tại không đúng.") from e
-        raise HTTPException(e.status_code, e.message) from e
+    keys = _password_keys(request, user.email)
+    with _serial(*(k for k, _ in keys)):
+        _check_failures(keys, PW_LOCKED)
+        try:
+            auth.change_password(user, body.current_password, body.new_password, request.cookies.get(SESSION_COOKIE))
+        except AuthError as e:
+            if e.status_code == 401:
+                _record_failure(keys)
+                raise HTTPException(400, "Mật khẩu hiện tại không đúng.") from e
+            raise HTTPException(e.status_code, e.message) from e
     response.status_code = 204
     return response
 
@@ -355,7 +414,8 @@ def update_profile(body: ProfileIn, user: User = Depends(require_user)) -> Profi
     return _profile_out(user.id, values)
 
 
-@router.put("/avatar", response_model=UserOut)
+@router.put("/avatar", response_model=UserOut, dependencies=[Depends(window_limit(
+    "avatar", "avatar_per_hour", 3600, "Bạn đổi ảnh đại diện nhiều lần. Vui lòng thử lại sau {minutes} phút."))])
 async def upload_avatar(file: UploadFile = File(...), user: User = Depends(require_user)) -> UserOut:
     data = await file.read(profile.AVATAR_MAX_UPLOAD + 1)
     try:
@@ -383,38 +443,51 @@ def get_avatar(user: User = Depends(require_user)) -> Response:
     })
 
 
-# ---------- Đổi email: mã gửi về email hiện tại ----------
+# ---------- Đổi email: mã gửi tới email MỚI (chứng minh sở hữu), email hiện tại chỉ nhận thư báo ----------
 
 EMAIL_CHANGE_WINDOW_S = 60 * 60
 
 
+def _notify_email_change(old_email: str, new_email: str) -> None:
+    try:
+        mailer.send_email_change_notice(old_email, new_email)
+    except Exception:  # noqa: BLE001
+        log.exception("Không gửi được thư báo đổi email")
+
+
 @router.post("/email/request", response_model=ProfileOut)
-def request_email_change(body: EmailChangeRequest, request: Request, user: User = Depends(require_user)) -> ProfileOut:
-    """Kiểm tra mật khẩu, gửi mã 6 số tới email HIỆN TẠI. Nhập đúng mã ở /email/confirm thì mới đổi."""
+def request_email_change(body: EmailChangeRequest, request: Request, background: BackgroundTasks,
+                         user: User = Depends(require_user)) -> ProfileOut:
+    """Kiểm tra mật khẩu, gửi mã 6 số tới EMAIL MỚI. Nhập đúng mã ở /email/confirm thì mới đổi. Trước đây mã gửi về
+    email cũ nên không ai kiểm tra người dùng có sở hữu email mới không (đổi sang email quản trị / email người khác).
+    Email mới đã có tài khoản: trả lời y hệt nhưng không gửi mã (không dò được email nào đã đăng ký)."""
     if not mailer.available():
         raise HTTPException(503, "Chức năng đổi email tạm thời chưa hoạt động. Vui lòng liên hệ quản trị viên.")
-    fail_key = _fail_key(request)
-    _too_many(fail_key, LOGIN_WINDOW_S, "Nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau {minutes} phút.")
+    keys = _password_keys(request, user.email)
     mail_key = f"emailchange-mail:user:{user.id}"
     sent, oldest = store.used_since(mail_key, time.time() - EMAIL_CHANGE_WINDOW_S)
     if sent >= settings.password_reset_per_hour_email:
         wait = max(60, int((oldest or time.time()) + EMAIL_CHANGE_WINDOW_S - time.time()))
         raise HTTPException(429, f"Bạn đã yêu cầu gửi mã quá nhiều lần. Vui lòng thử lại sau {max(1, wait // 60)} phút.",
                             headers={"Retry-After": str(wait)})
-    try:
-        new_email, code = auth.create_email_change_code(user, body.password, body.new_email)
-    except AuthError as e:
-        if e.status_code == 401:
-            store.record_request(fail_key, "login_fail", 1)
-            raise HTTPException(400, "Mật khẩu hiện tại không đúng.") from e
-        raise HTTPException(e.status_code, e.message) from e
-    store.record_request(mail_key, "email_change_mail", 1)
-    try:
-        mailer.send_email_change_code(user.email, code, new_email)
-    except Exception as e:
-        log.exception("Không gửi được email mã đổi email")
-        auth.cancel_email_change(user.id)
-        raise HTTPException(502, "Chưa gửi được email chứa mã. Vui lòng thử lại sau ít phút.") from e
+    with _serial(*(k for k, _ in keys)):
+        _check_failures(keys, PW_LOCKED)
+        try:
+            new_email, code, taken = auth.create_email_change_code(user, body.password, body.new_email)
+        except AuthError as e:
+            if e.status_code == 401:
+                _record_failure(keys)
+                raise HTTPException(400, "Mật khẩu hiện tại không đúng.") from e
+            raise HTTPException(e.status_code, e.message) from e
+    store.record_request(mail_key, "email_change_mail", 1)  # mọi yêu cầu đều tính (kể cả email đã có tài khoản)
+    if not taken:
+        try:
+            mailer.send_email_change_code(new_email, code)
+        except Exception as e:
+            log.exception("Không gửi được email mã đổi email")
+            auth.cancel_email_change(user.id)
+            raise HTTPException(502, "Chưa gửi được email chứa mã. Vui lòng thử lại sau ít phút.") from e
+    background.add_task(_notify_email_change, user.email, new_email)
     return _profile_out(user.id)
 
 
@@ -440,9 +513,19 @@ def confirm_email_change(body: EmailChangeConfirm, request: Request, user: User 
     return _out(updated)
 
 
-@router.delete("/me", status_code=204)
-def delete_me(response: Response, user: User = Depends(require_user)) -> Response:
-    """Xoá tài khoản cùng toàn bộ lịch sử phân tích."""
+@router.post("/me/delete", status_code=204)
+def delete_me(body: DeleteAccountRequest, request: Request, response: Response,
+              user: User = Depends(require_user)) -> Response:
+    """Xoá tài khoản cùng toàn bộ lịch sử phân tích. Cần nhập lại mật khẩu: người cầm phiên đăng nhập (máy dùng chung,
+    phiên bị đánh cắp) không xoá được tài khoản của người khác."""
+    keys = _password_keys(request, user.email)
+    with _serial(*(k for k, _ in keys)):
+        _check_failures(keys, PW_LOCKED)
+        try:
+            auth.authenticate(user.email, body.password)
+        except AuthError as e:
+            _record_failure(keys)
+            raise HTTPException(400, "Mật khẩu không đúng.") from e
     auth.delete_account(user.id)
     clear_session_cookie(response)
     response.status_code = 204

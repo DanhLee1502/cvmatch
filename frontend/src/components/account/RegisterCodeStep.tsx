@@ -11,8 +11,8 @@ const CODE_LENGTH = 6;
 const RESEND_WAIT_S = 60;
 
 /** Bước 2 của đăng ký: nhập mã 6 số gửi tới email. Đúng mã thì tài khoản mới được tạo và đăng nhập. */
-export function RegisterCodeStep({ email, ttlMin, onBack, onDone }: {
-  email: string; ttlMin: number; onBack: () => void; onDone: () => void;
+export function RegisterCodeStep({ email, password, ttlMin, onBack, onDone }: {
+  email: string; password: string; ttlMin: number; onBack: () => void; onDone: () => void;
 }) {
   const id = useId();
   const { verifyRegistration } = useAuth();
@@ -40,7 +40,7 @@ export function RegisterCodeStep({ email, ttlMin, onBack, onDone }: {
     setResent(false);
     setLoading(true);
     try {
-      await verifyRegistration(email, code);
+      await verifyRegistration(email, code, password);
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Có lỗi xảy ra.");

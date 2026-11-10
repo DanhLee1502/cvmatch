@@ -15,9 +15,9 @@ interface AuthState {
   login: (email: string, password: string) => Promise<User>;
   /** Trả về RegisterPending khi phải nhập mã gửi tới email (chưa đăng nhập), User khi tạo tài khoản ngay. */
   register: (email: string, password: string, name: string, acceptTerms: boolean) => Promise<User | RegisterPending>;
-  verifyRegistration: (email: string, code: string) => Promise<User>;
+  verifyRegistration: (email: string, code: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
-  deleteAccount: () => Promise<void>;
+  deleteAccount: (password: string) => Promise<void>;
   /** Cập nhật thông tin người dùng sau khi đổi tên, email, ảnh đại diện. */
   updateUser: (u: User) => void;
 }
@@ -55,8 +55,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(r);
     return r;
   }, []);
-  const verifyRegistration = useCallback(async (email: string, code: string) => {
-    const u = await api.verifyRegistration(email, code);
+  const verifyRegistration = useCallback(async (email: string, code: string, password: string) => {
+    const u = await api.verifyRegistration(email, code, password);
     changed.current = true;
     setUser(u);
     return u;
@@ -66,8 +66,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     changed.current = true;
     setUser(null);
   }, []);
-  const deleteAccount = useCallback(async () => {
-    await api.deleteAccount();
+  const deleteAccount = useCallback(async (password: string) => {
+    await api.deleteAccount(password);
     changed.current = true;
     setUser(null);
   }, []);

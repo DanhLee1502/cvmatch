@@ -6,6 +6,7 @@ cung cấp chính hết lượt/quá tải/lỗi kết nối, yêu cầu đượ
 """
 
 import logging
+import asyncio
 import os
 import time
 from collections.abc import Iterator
@@ -160,6 +161,26 @@ def wrap_data(tag: str, text: str) -> str:
     return f"<{tag}>\n{safe}\n</{tag}>"
 
 
+_budget_cache: tuple[float, int] = (0.0, 0)
+
+
+def _check_daily_budget() -> None:
+    """Trần chung số lần gọi AI / 24 giờ (đếm từ bảng llm_calls, nhớ 30 giây để không truy vấn mỗi lần gọi)."""
+    global _budget_cache
+    limit = settings.llm_calls_per_day
+    if limit <= 0:
+        return
+    from app.services.usage import store
+    now = time.monotonic()
+    if now - _budget_cache[0] > 30:
+        try:
+            _budget_cache = (now, store.llm_calls_since(time.time() - 86400))
+        except Exception:  # noqa: BLE001 — không đếm được thì không chặn
+            return
+    if _budget_cache[1] >= limit:
+        raise LLMError("CVMatch đã dùng hết hạn mức AI miễn phí của hôm nay. Vui lòng quay lại sau vài giờ.", 503)
+
+
 async def complete_json(
     *,
     system: str,
@@ -172,6 +193,7 @@ async def complete_json(
 ) -> T:
     """Gọi LLM với structured output, trả về object đã validate theo schema. Nhà cung cấp chính lỗi phía dịch vụ
     → thử nhà cung cấp dự phòng (model riêng của nhà cung cấp đó). `prefer`: thử nhà cung cấp này trước."""
+    await asyncio.to_thread(_check_daily_budget)
     order = providers(prefer)
     for i, p in enumerate(order):
         try:
@@ -220,6 +242,7 @@ async def embed(texts: list[str]) -> list[list[float]]:
 async def stream_text(system: str, messages: list[dict], max_tokens: int = 2000):
     """Mục 4 — trả lời hội thoại dạng stream. messages: [{"role", "content"}]. Chỉ chuyển nhà cung cấp dự phòng
     khi chưa phát ra chữ nào (không trộn hai câu trả lời)."""
+    await asyncio.to_thread(_check_daily_budget)
     order = providers()
     for i, p in enumerate(order):
         started = False

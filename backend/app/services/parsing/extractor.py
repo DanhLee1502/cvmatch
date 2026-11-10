@@ -1,5 +1,6 @@
 """① Trích xuất text từ CV (PDF/DOCX/ảnh) và chuẩn hoá text dán vào (chức năng 1.1–1.4)."""
 
+import asyncio
 import io
 import zipfile
 
@@ -24,6 +25,23 @@ _IMAGE_TYPES = {
 }
 
 
+# "Bom giải nén": DOCX là file zip — file 400KB có thể chứa phần giải nén ra hàng trăm MB (python-docx đọc hết vào RAM,
+# máy chủ 512MB bị tắt). Kiểm tra kích thước khai báo của từng phần TRƯỚC khi mở.
+ZIP_MAX_TOTAL = 40 * 1024 * 1024
+ZIP_MAX_MEMBERS = 1000
+ZIP_MAX_RATIO = 150          # tỉ lệ nén bất thường (XML thật thường < 20)
+ZIP_RATIO_MIN_SIZE = 1024 * 1024
+
+
+def _check_zip(z: zipfile.ZipFile) -> None:
+    infos = z.infolist()
+    if len(infos) > ZIP_MAX_MEMBERS or sum(i.file_size for i in infos) > ZIP_MAX_TOTAL:
+        raise ExtractionError("File DOCX quá lớn hoặc có cấu trúc bất thường.", 413)
+    for i in infos:
+        if i.file_size > ZIP_RATIO_MIN_SIZE and i.file_size > ZIP_MAX_RATIO * max(i.compress_size, 1):
+            raise ExtractionError("File DOCX có cấu trúc bất thường, không xử lý được.", 413)
+
+
 def detect_file_type(content: bytes, filename: str) -> str:
     """Xác định loại file bằng magic bytes (không tin đuôi file)."""
     if content.startswith(b"%PDF"):
@@ -37,6 +55,7 @@ def detect_file_type(content: bytes, filename: str) -> str:
         try:
             with zipfile.ZipFile(io.BytesIO(content)) as z:
                 if "word/document.xml" in z.namelist():
+                    _check_zip(z)
                     return "docx"
         except zipfile.BadZipFile:
             pass
@@ -56,7 +75,7 @@ async def extract_cv_file(content: bytes, filename: str) -> ExtractionResult:
     if kind == "application/pdf":
         result = await _extract_pdf(content)
     elif kind == "docx":
-        result = _extract_docx(content)
+        result = await asyncio.to_thread(_extract_docx, content)  # tốn CPU: không chặn các request khác
     else:
         result = await _extract_image(content, kind)
 
@@ -135,7 +154,8 @@ def _pdf_visible_text(doc: fitz.Document) -> tuple[str, int]:
     return "\n".join(pages_text), hidden_chars
 
 
-async def _extract_pdf(content: bytes) -> ExtractionResult:
+def _parse_pdf(content: bytes) -> tuple[str, int, int, list]:
+    """Phần tốn CPU (đọc chữ, đo bố cục) — chạy ở luồng phụ để không chặn các request khác."""
     try:
         doc = fitz.open(stream=content, filetype="pdf")
     except Exception as e:
@@ -149,6 +169,11 @@ async def _extract_pdf(content: bytes) -> ExtractionResult:
             raise ExtractionError(f"CV dài {page_count} trang, vượt giới hạn {MAX_PDF_PAGES} trang.")
         text, hidden_chars = _pdf_visible_text(doc)
         issues = ats_layout.pdf_issues(doc)
+    return text, hidden_chars, page_count, issues
+
+
+async def _extract_pdf(content: bytes) -> ExtractionResult:
+    text, hidden_chars, page_count, issues = await asyncio.to_thread(_parse_pdf, content)
 
     warnings: list[str] = []
     if hidden_chars > 20:

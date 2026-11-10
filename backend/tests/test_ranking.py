@@ -238,7 +238,7 @@ def test_markdown_report():
     assert "| Hạng | Ứng viên | Điểm | Mức độ | Kỹ năng bắt buộc |" in md
     assert "| 1 | a\\|b.pdf | 82.5 | Rất phù hợp | 3/3 |" in md
     assert "| 2 | c.pdf | 40 | Chưa phù hợp | 1/3 |" in md
-    assert "### 1. a|b.pdf — 82.5 điểm (Rất phù hợp)" in md
+    assert "### 1. a\\|b.pdf — 82.5 điểm (Rất phù hợp)" in md   # ký tự Markdown đặc biệt được thoát
     assert "Docker, PostgreSQL (một phần)" in md
     assert "## CV không xử lý được" in md and "- **scan.png**: Không đọc được file." in md
     assert md.index("Bảng xếp hạng") < md.index("Chi tiết") < md.index("không xử lý được")
@@ -348,3 +348,15 @@ def test_report_endpoint(client):
     assert r.status_code == 200, r.text
     md = r.json()["markdown"]
     assert "| Hạng | Ứng viên | Điểm | Mức độ | Kỹ năng bắt buộc |" in md and "| 1 | x.pdf | 70 | Khá phù hợp | 2/3 |" in md
+
+
+def test_markdown_report_cannot_inject_links_or_images():
+    from app.services.ranking.report import render_ranking_markdown
+    report = RankingReport(job_title="Dev", total=1, ranked=[RankedCandidate(
+        rank=1, label="![x](https://evil.example/t.png)", overall_score=50, verdict="Ok", required_coverage="1/2",
+        summary="Xem [mẫu CV](https://evil.example/?d=cv)\n# Tiêu đề giả", strengths=["<img src=x>"],
+        missing_required=[])])
+    md = render_ranking_markdown(report)
+    assert r"\!\[x\]" in md and r"\[mẫu CV\]" in md and r"\<img" in md   # ký tự tạo link/ảnh/HTML bị thoát
+    assert "](https://evil" not in md.replace(r"\]", "x")                  # không còn cú pháp link hợp lệ
+    assert "\n# Tiêu đề giả" not in md                                     # xuống dòng bị gộp → không tạo tiêu đề giả

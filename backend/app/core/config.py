@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -113,6 +114,11 @@ class Settings(BaseSettings):
     register_code_ttl_min: int = 15
     register_mail_per_hour_email: int = 3    # số email đăng ký gửi tới một địa chỉ / giờ (chống spam hộp thư người khác)
     register_resend_per_hour_ip: int = 10    # số lần bấm "Gửi lại mã" / giờ / IP
+    register_codes_per_hour_email: int = 3   # số mã đăng ký được tạo cho MỘT email / giờ (chặn dò mã qua nhiều IP)
+    avatar_per_hour: int = 20                # số lần đổi ảnh đại diện / giờ
+    # Trần số lần gọi AI / 24 giờ cho CẢ máy chủ: một người đổi IP liên tục cũng không làm cạn hạn mức miễn phí của
+    # mọi người quá mức này. 0 = không giới hạn.
+    llm_calls_per_day: int = 3000
     password_reset_ttl_min: int = 10
     password_reset_max_attempts: int = 5     # nhập sai bấy nhiêu lần thì mã bị huỷ
     password_reset_per_hour_ip: int = 10     # số lần yêu cầu mỗi giờ / IP
@@ -156,7 +162,15 @@ def check_production() -> list[str]:
     if settings.usage_ip_salt in ("", "cvmatch-dev") or len(settings.usage_ip_salt) < 16:
         raise RuntimeError("APP_ENV=production cần USAGE_IP_SALT là chuỗi ngẫu nhiên ≥ 16 ký tự "
                            "(tạo bằng: python -c \"import secrets; print(secrets.token_hex(32))\").")
+    # Render: frontend Vercel gọi qua đường dẫn bí mật. Thiếu khoá thì /api mở cho mọi người gọi thẳng (bỏ qua frontend,
+    # và mọi người dùng chung một bộ đếm lượt) → không cho chạy. Khoá ngắn: chỉ cảnh báo (không làm sập bản đang chạy).
+    secret = settings.proxy_path_secret.strip().strip("/")
+    if os.environ.get("RENDER") and not secret:
+        raise RuntimeError("Chạy trên Render cần PROXY_PATH_SECRET (chuỗi ngẫu nhiên ≥ 32 ký tự, tạo bằng: "
+                           "python -c \"import secrets; print(secrets.token_urlsafe(32))\").")
     warnings = []
+    if os.environ.get("RENDER") and len(secret) < 32:
+        warnings.append("PROXY_PATH_SECRET ngắn hơn 32 ký tự — nên đổi sang chuỗi ngẫu nhiên dài hơn (Render + Vercel).")
     if not settings.session_cookie_secure:
         warnings.append("SESSION_COOKIE_SECURE=false — khi chạy HTTPS nên đặt true.")
     if not settings.rate_limit_enabled:
