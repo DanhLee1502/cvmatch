@@ -7,6 +7,8 @@ from app.schemas.career import (
     CompareJobsResponse,
     CoverLetter,
     CoverLetterRequest,
+    InterviewAnswerFeedback,
+    InterviewAnswerRequest,
     InterviewQuestionsRequest,
     InterviewQuestionsResponse,
     TranslateCVRequest,
@@ -28,6 +30,13 @@ async def cover_letter(req: CoverLetterRequest) -> CoverLetter:
 async def interview_questions(req: InterviewQuestionsRequest) -> InterviewQuestionsResponse:
     questions = await career_tools.generate_interview_questions(req.jd_text, req.cv_text, req.count)
     return InterviewQuestionsResponse(questions=questions)
+
+
+@router.post("/interview-feedback", response_model=InterviewAnswerFeedback)
+async def interview_feedback(req: InterviewAnswerRequest) -> InterviewAnswerFeedback:
+    return await career_tools.grade_interview_answer(
+        req.question, req.answer, category=req.category, jd_text=req.jd_text, cv_text=req.cv_text
+    )
 
 
 @router.post("/compare-jobs", response_model=CompareJobsResponse)

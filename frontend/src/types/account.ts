@@ -25,6 +25,19 @@ export interface HistoryDetail {
   result: AnalysisResult;
 }
 
+// CV đã lưu trong tài khoản — khớp với backend/app/api/routes/cvs.py
+export interface SavedCvItem {
+  id: number;
+  name: string;
+  char_count: number;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface SavedCv extends SavedCvItem {
+  cv_text: string;
+}
+
 // Mục 8 — khớp với backend/app/api/routes/admin.py
 export interface AdminOverview {
   users_total: number;

@@ -201,5 +201,6 @@ def delete_account(user_id: int) -> None:
         conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM password_reset_codes WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM analyses WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM saved_cvs WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM consents WHERE subject = ?", (f"user:{user_id}",))
         conn.execute("DELETE FROM users WHERE id = ?", (user_id,))

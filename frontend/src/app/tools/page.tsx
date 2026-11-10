@@ -10,6 +10,7 @@ import { TranslateTool } from "@/components/tools/TranslateTool";
 import { PageHero } from "@/components/PageHero";
 import { Card, cardSurface, focusRing } from "@/components/ui";
 import { CvInput } from "@/components/upload/CvInput";
+import { SaveCvButton } from "@/components/upload/SavedCvs";
 import { takeHandoff, type ToolId } from "@/lib/handoff";
 import { ConsentGate } from "@/components/consent/ConsentGate";
 
@@ -24,6 +25,7 @@ const TOOLS: { id: ToolId; label: string; icon: LucideIcon }[] = [
 export default function ToolsPage() {
   const [cvText, setCvText] = useState("");
   const [cvSource, setCvSource] = useState<string | null>(null);
+  const [cvSaved, setCvSaved] = useState(false); // chọn từ "CV đã lưu" thì không cần nút lưu lại
   const [editing, setEditing] = useState(false);
   const [jdText, setJdText] = useState("");
   const [tool, setTool] = useState<ToolId>("cover-letter");
@@ -61,6 +63,7 @@ export default function ToolsPage() {
                 className={`ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 ${focusRing}`}>
                 <PencilLine className="h-4 w-4" aria-hidden /> Xem / sửa CV
               </button>
+              {!cvSaved && <div className="w-full"><SaveCvButton cvText={cvText} defaultName={cvSource} /></div>}
             </div>
           ) : cvText && editing ? (
             <div className="space-y-3">
@@ -68,14 +71,18 @@ export default function ToolsPage() {
               <textarea id="tools-cv" rows={12} value={cvText} onChange={(e) => setCvText(e.target.value)}
                 className="w-full resize-y rounded-xl border border-slate-300 p-3 font-mono text-sm leading-relaxed focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200" />
               <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={() => setEditing(false)}
+                <button type="button" onClick={() => { setEditing(false); setCvSaved(false); }}
                   className={`min-h-11 rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 ${focusRing}`}>Xong</button>
                 <button type="button" onClick={() => { setCvText(""); setCvSource(null); setEditing(false); }}
                   className={`min-h-11 rounded-xl px-4 text-sm font-medium text-slate-600 hover:bg-danger-50 hover:text-danger-700 ${focusRing}`}>Chọn CV khác</button>
               </div>
             </div>
           ) : (
-            <CvInput onExtracted={(r) => { setCvText(r.text); setCvSource(r.source ?? "CV dán vào"); }} />
+            <CvInput onExtracted={(r) => {
+              setCvText(r.text);
+              setCvSource(r.method === "saved" ? `CV đã lưu: ${r.source}` : r.source ?? "CV dán vào");
+              setCvSaved(r.method === "saved");
+            }} />
           )}
         </Card>
 

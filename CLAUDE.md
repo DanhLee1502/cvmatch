@@ -1,6 +1,6 @@
 # CVMatch — tóm tắt dự án
 
-Cập nhật: 10/11/2026.
+Cập nhật: 10/11/2026 (chiều: thêm 4 chức năng + sửa ô góp ý).
 
 ## Mục tiêu
 
@@ -61,6 +61,11 @@ CVMatch/
 - **Tài khoản**: đăng ký/đăng nhập, lịch sử, đổi mật khẩu, xoá tài khoản, **quên mật khẩu bằng mã 6 số** qua email (3 bước: email → nhập mã → mật khẩu mới).
 - **Vận hành**: giới hạn lượt dùng, log token, trang `/admin`, đồng ý xử lý dữ liệu, CSP, xử lý Render ngủ (`lib/backend.ts` chờ `/health` trước khi gọi API, thông báo "đang khởi động").
 - **Giao diện**: thiết kế lại theo Mẫu 5 (gradient xanh da trời), phần chức năng trang chủ cuộn có minh hoạ dính, hiệu ứng chạy lại khi cuộn lên/xuống; menu điện thoại có hiệu ứng và tự đóng khi rời trang; trên điện thoại header chỉ có nút Đăng nhập; thanh 3 bước ở `/analyze` bấm được; hiệu ứng trang đăng nhập/đăng ký.
+- **Luyện phỏng vấn có nhận xét**: mỗi câu hỏi ở `/tools` có ô "Luyện trả lời" → `POST /api/career/interview-feedback` (prompt `interview_feedback.md`), chấm 0–10, làm tốt / cần cải thiện / bản viết lại; số liệu bịa bị cảnh báo bằng code.
+- **Tải PDF**: `components/result/PdfReport.tsx` — portal `#print-report` + class `printing-report` trên `<html>` + CSS `@media print` trong globals.css, rồi `window.print()`. Không dùng thư viện PDF.
+- **So sánh 2 lần phân tích**: tick 2 mục ở `/history` → `/history/compare?a=&b=` (`lib/compare.ts`, chạy ở trình duyệt, ghép yêu cầu theo chữ đã chuẩn hoá).
+- **CV đã lưu**: bảng `saved_cvs`, `/api/cvs` (tối đa 10, tên trùng ghi đè), tab "CV đã lưu" trong `CvInput`, nút lưu (`components/upload/SavedCvs.tsx`), quản lý ở `/account`; trang quyền riêng tư đã cập nhật.
+- **Góp ý**: chọn "Hữu ích" cũng mở ô góp ý (trước đây chỉ "Chưa đúng").
 - **Ảnh chụp từ điện thoại**: ảnh được thu nhỏ trong trình duyệt (cạnh dài 2000px, JPEG) trước khi gửi, vì ảnh 3–8MB trên mạng di động bị proxy Vercel cắt (502 `ROUTER_EXTERNAL_TARGET_ERROR`).
 
 ## Đang làm dở / chưa xác nhận
@@ -72,11 +77,8 @@ CVMatch/
 
 ## Bước tiếp theo (đề xuất, chưa ai yêu cầu làm)
 
-1. **Chấm câu trả lời phỏng vấn**: trang chủ đang ghi "luyện câu hỏi phỏng vấn có nhận xét" nhưng công cụ chỉ tạo câu hỏi — hoặc làm chức năng nhận xét câu trả lời, hoặc sửa lại câu chữ trên trang chủ.
-2. Tải kết quả phân tích ra PDF.
-3. So sánh hai lần phân tích của cùng một CV (dữ liệu đã có trong lịch sử).
-4. Lưu CV vào tài khoản để dùng lại (cần cập nhật trang quyền riêng tư).
-5. UptimeRobot ping `https://cvmatch-api-iwqp.onrender.com/health` mỗi 5 phút để Render không ngủ (người dùng tự làm).
+1. Thử 4 chức năng mới với AI thật (mới thử bằng AI giả trên Edge headless: `D:\DevCache\claude-tmp\e2e_cvmatch\`) và trên điện thoại thật (hộp thoại in/PDF trên iOS/Android).
+2. UptimeRobot ping `https://cvmatch-api-iwqp.onrender.com/health` mỗi 5 phút để Render không ngủ (người dùng tự làm).
 
 Việc người dùng tự làm: đổi `PROXY_PATH_SECRET` trên Render và Vercel; cập nhật key Groq/Gemini trong `backend/.env` để chạy local (key local hiện lỗi); dùng thử quên mật khẩu khoảng 2 tháng/lần để key Brevo không hết hạn, tạo key mới trước 11/2027.
 
@@ -91,4 +93,5 @@ Việc người dùng tự làm: đổi `PROXY_PATH_SECRET` trên Render và Ver
 - Next giữ trang đã rời ở dạng ẩn (Activity, `display:none`) và **giữ nguyên state**: menu/popup phải tự đóng khi trang bị ẩn; không dùng CSS dò phần tử của trang khác trong DOM; id gradient SVG phải duy nhất (`useId`).
 - `overflow-hidden` làm hỏng `sticky` — dùng `overflow-x-clip`.
 - Backend: không `raise` bên trong `with db()` khi cần giữ lại dữ liệu đã ghi (sẽ bị rollback).
+- Thử giao diện không cần key AI: `D:\DevCache\claude-tmp\e2e_cvmatch\fake_backend.py` (backend thật + LLM giả, CSDL tạm) + `next dev`, rồi `node e2e.mjs`.
 - Khung trình duyệt trong app thường bị ẩn nên IntersectionObserver/hiệu ứng không chạy — đo bằng Edge headless qua CDP (script mẫu trong `D:\DevCache\claude-tmp\*.mjs`).

@@ -1,6 +1,6 @@
 // Khớp với backend/app/schemas/extraction.py
 
-export type ExtractMethod = "pdf_text" | "docx" | "ocr" | "plain_text" | "web";
+export type ExtractMethod = "pdf_text" | "docx" | "ocr" | "plain_text" | "web" | "saved"; // saved: chỉ ở frontend
 
 export interface ExtractionResult {
   text: string;
@@ -28,4 +28,5 @@ export const METHOD_LABEL: Record<ExtractMethod, string> = {
   ocr: "Đọc bằng OCR",
   plain_text: "Text dán vào",
   web: "Lấy từ trang web",
+  saved: "CV đã lưu",
 };

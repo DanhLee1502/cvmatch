@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, History, ScanSearch } from "lucide-react";
+import { Check, ChevronRight, GitCompareArrows, History, ScanSearch } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -20,7 +20,7 @@ export default function HistoryPage() {
   return (
     <PageHero eyebrow="Lịch sử" icon={History}
       title={<>Lịch sử <span className="text-gradient">phân tích</span></>}
-      desc="Mỗi lần phân tích khi đã đăng nhập được lưu tự động. Bạn có thể xoá bất cứ lúc nào.">
+      desc="Mỗi lần phân tích khi đã đăng nhập được lưu tự động. Chọn 2 lần để so sánh trước và sau khi sửa CV.">
       <RequireLogin what="lịch sử phân tích"><HistoryList /></RequireLogin>
     </PageHero>
   );
@@ -32,6 +32,11 @@ function HistoryList() {
   const [total, setTotal] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<number[]>([]); // tối đa 2 lần để so sánh
+
+  function toggle(id: number) {
+    setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id].slice(-2)));
+  }
 
   const load = useCallback(async (offset: number) => {
     const res = await listHistory(PAGE, offset);
@@ -58,12 +63,14 @@ function HistoryList() {
     await deleteHistory(id);
     setItems((xs) => xs?.filter((x) => x.id !== id) ?? null);
     setTotal((t) => t - 1);
+    setSelected((cur) => cur.filter((x) => x !== id));
   }
 
   async function removeAll() {
     await deleteAllHistory();
     setItems([]);
     setTotal(0);
+    setSelected([]);
   }
 
   if (error) return <ErrorAlert message={error} />;
@@ -88,11 +95,37 @@ function HistoryList() {
         <p className="text-sm text-slate-600">{total} lần phân tích</p>
         <ConfirmButton label="Xoá tất cả" confirmLabel="Xoá tất cả" question={`Xoá cả ${total} lần phân tích?`} onConfirm={removeAll} />
       </div>
+      {items.length >= 2 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-brand-50/70 p-3 ring-1 ring-brand-100">
+          <GitCompareArrows className="h-5 w-5 shrink-0 text-brand-700" aria-hidden />
+          <p className="min-w-[12rem] flex-1 text-sm text-slate-700" aria-live="polite">
+            {selected.length === 2 ? "Đã chọn 2 lần phân tích." : `Tick chọn 2 lần phân tích để so sánh (đã chọn ${selected.length}/2).`}
+          </p>
+          {selected.length === 2 ? (
+            <Link href={`/history/compare?a=${selected[0]}&b=${selected[1]}`}
+              className={`bg-cta inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-brand-950 shadow-md hover:brightness-105 ${focusRing}`}>
+              <GitCompareArrows className="h-4 w-4" aria-hidden /> So sánh
+            </Link>
+          ) : null}
+          {selected.length > 0 && (
+            <button type="button" onClick={() => setSelected([])}
+              className={`min-h-11 rounded-xl px-3 text-sm font-medium text-slate-600 hover:bg-white ${focusRing}`}>Bỏ chọn</button>
+          )}
+        </div>
+      )}
       <ul className="space-y-3">
         {items.map((it) => {
           const tone = scoreTone(it.overall_score);
+          const checked = selected.includes(it.id);
           return (
-            <li key={it.id} className="flex items-center gap-2 rounded-2xl border border-brand-100 bg-white p-2 pl-3 transition hover:border-brand-200 hover:bg-brand-50/40 sm:pl-4">
+            <li key={it.id} className={`flex items-center gap-2 rounded-2xl border bg-white p-2 transition hover:border-brand-200 hover:bg-brand-50/40 ${checked ? "border-brand-300 ring-2 ring-brand-100" : "border-brand-100"}`}>
+              <label className={`relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl hover:bg-brand-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600`}>
+                <input type="checkbox" checked={checked} onChange={() => toggle(it.id)} className="peer sr-only"
+                  aria-label={`Chọn để so sánh: ${it.job_title || "lần phân tích"} lúc ${fmtDate(it.created_at)}`} />
+                <span className="flex h-5 w-5 items-center justify-center rounded-md border-2 border-slate-300 bg-white text-white peer-checked:border-brand-600 peer-checked:bg-brand-600">
+                  <Check className="h-3.5 w-3.5" aria-hidden />
+                </span>
+              </label>
               <Link href={`/history/${it.id}`} className={`flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl ${focusRing}`}>
                 <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-lg font-bold ring-1 ring-slate-200 ${tone.text}`}>
                   {Math.round(it.overall_score)}

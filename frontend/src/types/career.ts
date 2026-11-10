@@ -17,6 +17,15 @@ export interface InterviewQuestion {
   answer_tips: string;
 }
 
+export interface InterviewAnswerFeedback {
+  score: number; // 0-10
+  verdict: string;
+  strengths: string[];
+  improvements: string[];
+  improved_answer: string;
+  warnings: string[];
+}
+
 export interface JobComparison {
   index: number; // vị trí ban đầu trong danh sách JD gửi lên
   job_title: string;

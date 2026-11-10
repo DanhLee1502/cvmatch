@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button, Card, ErrorAlert, TextArea, useElapsed } from "@/components/ui";
 import { generateInterviewQuestions } from "@/lib/api";
+import { AnswerPractice } from "./AnswerPractice";
 import { QUESTION_CATEGORY_LABEL, type InterviewQuestion, type QuestionCategory } from "@/types/career";
 
 const CATEGORY_STYLE: Record<QuestionCategory, string> = {
@@ -14,10 +15,11 @@ const CATEGORY_STYLE: Record<QuestionCategory, string> = {
   gap: "bg-warning-50 text-warning-800 ring-warning-200",
 };
 
-/** 5.2 — Câu hỏi phỏng vấn dự kiến, kèm lý do hỏi và gợi ý trả lời dựa trên CV. */
+/** 5.2 — Câu hỏi phỏng vấn dự kiến, kèm lý do hỏi, gợi ý trả lời dựa trên CV và ô luyện trả lời có nhận xét (5.2b). */
 export function InterviewTool({ cvText, jdText, onJdChange }: { cvText: string; jdText: string; onJdChange: (t: string) => void }) {
   const [count, setCount] = useState(10);
   const [items, setItems] = useState<InterviewQuestion[] | null>(null);
+  const [batch, setBatch] = useState(0); // đổi bộ câu hỏi → xoá câu trả lời đang luyện của bộ cũ
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const elapsed = useElapsed(loading);
@@ -28,6 +30,7 @@ export function InterviewTool({ cvText, jdText, onJdChange }: { cvText: string; 
     try {
       const { questions } = await generateInterviewQuestions({ jd_text: jdText, cv_text: cvText.trim() || null, count });
       setItems(questions);
+      setBatch((b) => b + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Có lỗi xảy ra.");
     } finally {
@@ -62,9 +65,10 @@ export function InterviewTool({ cvText, jdText, onJdChange }: { cvText: string; 
 
       {items && (
         <Card title={`${items.length} câu hỏi`}>
+          <p className="-mt-2 mb-4 text-sm text-slate-600">Mở từng câu để xem gợi ý và tự viết câu trả lời — AI sẽ chấm điểm và nhận xét.</p>
           <ol className="space-y-3">
             {items.map((q, i) => (
-              <li key={i}>
+              <li key={`${batch}-${i}`}>
                 <details className="group rounded-xl border border-slate-200 bg-white open:border-brand-200 open:shadow-sm">
                   <summary className="flex min-h-11 cursor-pointer list-none items-start gap-3 rounded-xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 [&::-webkit-details-marker]:hidden">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-700">{i + 1}</span>
@@ -85,6 +89,7 @@ export function InterviewTool({ cvText, jdText, onJdChange }: { cvText: string; 
                       <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-warning-700" aria-hidden />
                       <span><span className="font-medium text-slate-900">Gợi ý trả lời: </span>{q.answer_tips}</span>
                     </p>
+                    <AnswerPractice question={q} cvText={cvText} jdText={jdText} />
                   </div>
                 </details>
               </li>

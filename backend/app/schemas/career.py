@@ -28,6 +28,15 @@ class InterviewQuestionsOutput(BaseModel):
     questions: list[InterviewQuestion]
 
 
+class InterviewAnswerOutput(BaseModel):
+    score: int = Field(description="Điểm câu trả lời trên thang 0-10")
+    verdict: str = Field(description="Nhận xét tổng quát ngắn (một câu)")
+    strengths: list[str] = Field(description="Điểm làm tốt, mỗi ý một câu")
+    improvements: list[str] = Field(description="Điều cần cải thiện, mỗi ý một câu, cụ thể và làm được")
+    improved_answer: str = Field(description="Câu trả lời mẫu viết lại từ chính thông tin của ứng viên; thiếu "
+                                             "thông tin thì để chỗ trống trong ngoặc vuông")
+
+
 class TranslationOutput(BaseModel):
     text: str = Field(description="Bản dịch đầy đủ của CV")
 
@@ -47,6 +56,15 @@ class JobComparison(BaseModel):
     verdict: str = ""
     missing_required: list[str] = Field(default_factory=list)
     error: str | None = None
+
+
+class InterviewAnswerFeedback(BaseModel):
+    score: int  # 0-10
+    verdict: str
+    strengths: list[str] = Field(default_factory=list)
+    improvements: list[str] = Field(default_factory=list)
+    improved_answer: str = ""
+    warnings: list[str] = Field(default_factory=list)
 
 
 class TranslatedCV(BaseModel):
@@ -72,6 +90,14 @@ class InterviewQuestionsRequest(BaseModel):
 
 class InterviewQuestionsResponse(BaseModel):
     questions: list[InterviewQuestion]
+
+
+class InterviewAnswerRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=1000)
+    answer: str = Field(..., min_length=1, max_length=6000)
+    category: QuestionCategory | None = None
+    jd_text: str | None = Field(None, max_length=MAX_TEXT)
+    cv_text: str | None = Field(None, max_length=MAX_TEXT)
 
 
 class CompareJobsRequest(BaseModel):

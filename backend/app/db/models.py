@@ -44,6 +44,17 @@ CREATE TABLE IF NOT EXISTS analyses (
 );
 CREATE INDEX IF NOT EXISTS idx_analyses_user_time ON analyses(user_id, created_at DESC);
 
+-- CV người dùng chủ động lưu để dùng lại (chỉ lưu chữ, không lưu file gốc). Tên trùng → ghi đè bản cũ.
+CREATE TABLE IF NOT EXISTS saved_cvs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    cv_text TEXT NOT NULL,
+    created_at REAL NOT NULL,
+    updated_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_saved_cvs_user ON saved_cvs(user_id, updated_at DESC);
+
 -- Ghi nhận sự đồng ý (Luật Bảo vệ dữ liệu cá nhân): ai (tài khoản hoặc IP đã băm), đồng ý gì, phiên bản điều khoản,
 -- thời điểm đồng ý lần đầu. kind: register (khi đăng ký) | submit_cv (trước khi gửi CV/câu hỏi tới AI).
 CREATE TABLE IF NOT EXISTS consents (

@@ -63,6 +63,7 @@ export default function PrivacyPage() {
           <ul>
             <li><b>Khi chưa đăng nhập:</b> file CV chỉ được đọc trong bộ nhớ để lấy chữ, không lưu xuống máy chủ. Sau khi trả kết quả, CVMatch không giữ lại CV, JD hay kết quả.</li>
             <li><b>Khi đã đăng nhập:</b> mỗi lần phân tích được lưu vào <Link href="/history" className={link}>lịch sử</Link> gồm chữ của CV, JD và kết quả (tối đa 200 lần gần nhất), để bạn xem lại. Bạn có thể xoá từng mục hoặc xoá tất cả.</li>
+            <li><b>CV đã lưu:</b> chỉ khi bạn bấm &ldquo;Lưu CV vào tài khoản&rdquo;, CVMatch lưu phần chữ của CV (không lưu file gốc) cùng tên bạn đặt, tối đa 10 CV, để bạn chọn lại lần sau. Xoá từng CV ở trang <Link href="/account" className={link}>Tài khoản</Link>.</li>
             <li><b>Trợ lý chat:</b> không lưu hội thoại. Câu hỏi của bạn, kèm CV/JD đang xem nếu bạn để nguyên, được gửi tới AI để trả lời.</li>
             <li><b>Xếp hạng nhiều CV (nhà tuyển dụng):</b> họ tên và thông tin liên hệ được ẩn trước khi gửi đi chấm điểm. Kết quả xếp hạng không được lưu.</li>
             <li><b>Phản hồi &ldquo;Kết quả có hữu ích không?&rdquo;:</b> lưu lựa chọn, góp ý bạn viết và trang đang mở, không kèm nội dung CV.</li>
@@ -82,7 +83,7 @@ export default function PrivacyPage() {
           <ul>
             <li><b>Vercel</b>: hiển thị trang web và chuyển tiếp yêu cầu tới máy chủ xử lý.</li>
             <li><b>Render</b> (Singapore): máy chủ xử lý CV, JD và câu hỏi.</li>
-            <li><b>Turso</b>: cơ sở dữ liệu lưu tài khoản, lịch sử phân tích (khi bạn đăng nhập) và nhật ký sử dụng.</li>
+            <li><b>Turso</b>: cơ sở dữ liệu lưu tài khoản, lịch sử phân tích, CV bạn chủ động lưu (khi bạn đăng nhập) và nhật ký sử dụng.</li>
             <li><b>Groq</b> (Mỹ), <b>Google</b>: dịch vụ AI phân tích nội dung (xem mục bên dưới).</li>
             <li><b>Brevo</b>: chỉ nhận <b>địa chỉ email</b> của bạn để gửi mã đặt lại mật khẩu khi bạn dùng chức năng &quot;Quên mật khẩu&quot;.</li>
           </ul>
@@ -107,7 +108,7 @@ export default function PrivacyPage() {
         <Section icon={Trash2} title="Xoá dữ liệu của bạn">
           <ul>
             <li>Xoá từng lần phân tích hoặc toàn bộ lịch sử ở trang <Link href="/history" className={link}>Lịch sử</Link>.</li>
-            <li>Xoá tài khoản ở trang <Link href="/account" className={link}>Tài khoản</Link>. Thao tác này xoá vĩnh viễn tài khoản cùng toàn bộ lịch sử.</li>
+            <li>Xoá tài khoản ở trang <Link href="/account" className={link}>Tài khoản</Link>. Thao tác này xoá vĩnh viễn tài khoản cùng toàn bộ lịch sử và CV đã lưu.</li>
             <li>Dữ liệu đã gửi tới Groq/Google nằm ngoài quyền kiểm soát của CVMatch và tuân theo chính sách của các nhà cung cấp đó.</li>
           </ul>
         </Section>

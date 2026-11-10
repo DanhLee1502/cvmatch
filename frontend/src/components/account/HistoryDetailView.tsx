@@ -10,6 +10,7 @@ import { RequireLogin } from "@/components/account/RequireLogin";
 import { AskAssistant, attachmentFor } from "@/components/chat/AskAssistant";
 import { FeedbackWidget } from "@/components/result/FeedbackWidget";
 import { NextSteps } from "@/components/result/NextSteps";
+import { DownloadPdfButton } from "@/components/result/PdfReport";
 import { ResultView } from "@/components/result/ResultView";
 import { SuggestionPanel } from "@/components/suggest/SuggestionPanel";
 import { ErrorAlert, focusRing } from "@/components/ui";
@@ -54,6 +55,7 @@ function Detail() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {back}
+          <DownloadPdfButton result={item.result} createdAt={item.created_at} />
           <ConfirmButton label="Xoá" confirmLabel="Xoá" question="Xoá lần phân tích này?"
             onConfirm={async () => { await deleteHistory(item.id); router.push("/history"); }} />
         </div>

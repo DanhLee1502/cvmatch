@@ -90,6 +90,7 @@ class Settings(BaseSettings):
     session_cookie_samesite: str = "lax"  # "none" nếu frontend và backend khác tên miền (cần HTTPS)
     login_max_failures: int = 10          # số lần đăng nhập sai / 15 phút / IP trước khi tạm khoá
     history_max_per_user: int = 200       # giữ tối đa bấy nhiêu lần phân tích gần nhất
+    saved_cvs_max_per_user: int = 10      # số CV tối đa người dùng lưu vào tài khoản để dùng lại
 
     # Quên mật khẩu — email gửi qua API HTTPS của Brevo (Render miễn phí chặn cổng SMTP).
     # email_from phải là địa chỉ đã xác minh trong Brevo; public_app_url để lấy ảnh logo trong email.

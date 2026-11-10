@@ -1,6 +1,6 @@
 "use client";
 
-import { History, KeyRound, LogOut, ShieldCheck, UserRound, UserX } from "lucide-react";
+import { FileText, History, KeyRound, LogOut, ShieldCheck, UserRound, UserX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -9,6 +9,7 @@ import { ConfirmButton } from "@/components/account/ConfirmButton";
 import { ConsentCheckbox } from "@/components/consent/ConsentGate";
 import { RequireLogin } from "@/components/account/RequireLogin";
 import { PageHero } from "@/components/PageHero";
+import { SavedCvManager } from "@/components/upload/SavedCvs";
 import { Button, Card, focusRing } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/types/account";
@@ -18,7 +19,7 @@ export default function AccountPage() {
   return (
     <PageHero width="md" eyebrow="Tài khoản" icon={UserRound}
       title={<>Quản lý <span className="text-gradient">tài khoản</span></>}
-      desc="Đổi mật khẩu, quản lý sự đồng ý xử lý dữ liệu, xem lịch sử hoặc xoá tài khoản.">
+      desc="Quản lý CV đã lưu, đổi mật khẩu, quản lý sự đồng ý xử lý dữ liệu, xem lịch sử hoặc xoá tài khoản.">
       <RequireLogin what="tài khoản"><Account /></RequireLogin>
     </PageHero>
   );
@@ -53,6 +54,10 @@ function Account() {
         </div>
       </Card>
 
+      <Card title="CV đã lưu" icon={FileText}>
+        <SavedCvManager />
+      </Card>
+
       <Card title="Đổi mật khẩu" icon={KeyRound}>
         <ChangePasswordForm />
       </Card>
@@ -68,7 +73,7 @@ function Account() {
 
       <Card title="Xoá tài khoản" icon={UserX} className="border-danger-200">
         <p className="mb-4 text-sm leading-relaxed text-slate-600">
-          Xoá vĩnh viễn tài khoản cùng <b className="text-slate-800">toàn bộ lịch sử phân tích</b> (gồm nội dung CV và JD đã lưu).
+          Xoá vĩnh viễn tài khoản cùng <b className="text-slate-800">toàn bộ lịch sử phân tích và CV đã lưu</b> (gồm nội dung CV và JD).
           Không thể hoàn tác.
         </p>
         <ConfirmButton label="Xoá tài khoản" confirmLabel="Xoá vĩnh viễn" question="Chắc chắn xoá tài khoản?" icon={UserX}

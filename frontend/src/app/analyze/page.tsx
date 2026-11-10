@@ -9,6 +9,7 @@ import { ConsentGate } from "@/components/consent/ConsentGate";
 import { PageHero, heroButton } from "@/components/PageHero";
 import { FeedbackWidget } from "@/components/result/FeedbackWidget";
 import { NextSteps } from "@/components/result/NextSteps";
+import { DownloadPdfButton } from "@/components/result/PdfReport";
 import { ResultView } from "@/components/result/ResultView";
 import { SavedNotice } from "@/components/result/SavedNotice";
 import { SuggestionPanel } from "@/components/suggest/SuggestionPanel";
@@ -16,6 +17,7 @@ import { cardSurface } from "@/components/ui";
 import { CvInput } from "@/components/upload/CvInput";
 import { ExtractPreview } from "@/components/upload/ExtractPreview";
 import { JdInput } from "@/components/upload/JdInput";
+import { SaveCvButton } from "@/components/upload/SavedCvs";
 import { analyze } from "@/lib/api";
 import type { AnalysisResult } from "@/types/analysis";
 import type { ExtractionResult } from "@/types/extraction";
@@ -148,10 +150,13 @@ export default function AnalyzePage() {
           : <>Kết quả <span className="text-gradient">phân tích</span></>}
         desc={<SavedNotice historyId={result.history_id ?? null} />}
         actions={
-          <button type="button" onClick={() => setResult(null)} className={heroButton}>
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            Sửa CV / JD
-          </button>
+          <>
+            <button type="button" onClick={() => setResult(null)} className={heroButton}>
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              Sửa CV / JD
+            </button>
+            <DownloadPdfButton result={result} />
+          </>
         }
       >
         <ResultView result={result} />
@@ -201,12 +206,15 @@ export default function AnalyzePage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <Step id="buoc-1" n={1} title="CV của bạn" hint="PDF, DOCX, ảnh chụp hoặc dán chữ" done={!!cv}>
             {cv ? (
-              <ExtractPreview
-                result={cv}
-                text={cvText}
-                onTextChange={setCvText}
-                onReset={() => { setCv(null); setCvText(""); }}
-              />
+              <div className="space-y-3">
+                <ExtractPreview
+                  result={cv}
+                  text={cvText}
+                  onTextChange={setCvText}
+                  onReset={() => { setCv(null); setCvText(""); }}
+                />
+                {cv.method !== "saved" || cvText !== cv.text ? <SaveCvButton cvText={cvText} defaultName={cv.title || cv.source} /> : null}
+              </div>
             ) : (
               <CvInput onExtracted={(r) => { setCv(r); setCvText(r.text); }} />
             )}

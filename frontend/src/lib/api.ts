@@ -1,6 +1,8 @@
 import type { AnalysisResult, Suggestion } from "@/types/analysis";
-import type { CoverLetter, InterviewQuestion, JobComparison, Language, Tone, TranslatedCV } from "@/types/career";
-import type { AdminOverview, AdminUsage, HistoryDetail, HistoryItem, User } from "@/types/account";
+import type {
+  CoverLetter, InterviewAnswerFeedback, InterviewQuestion, JobComparison, Language, QuestionCategory, Tone, TranslatedCV,
+} from "@/types/career";
+import type { AdminOverview, AdminUsage, HistoryDetail, HistoryItem, SavedCv, SavedCvItem, User } from "@/types/account";
 import type { RankingReport } from "@/types/ranking";
 import type { ExtractionResult } from "@/types/extraction";
 import { API_URL, ensureAwake, isGatewayError, markAlive, markSuspect } from "@/lib/backend";
@@ -71,6 +73,11 @@ export const getHistory = (id: number) => request<HistoryDetail>(`/api/history/$
 export const deleteHistory = (id: number) => request<void>(`/api/history/${id}`, { method: "DELETE" });
 export const deleteAllHistory = () => request<void>("/api/history", { method: "DELETE" });
 
+export const listSavedCvs = () => request<SavedCvItem[]>("/api/cvs");
+export const getSavedCv = (id: number) => request<SavedCv>(`/api/cvs/${id}`);
+export const saveCv = (name: string, cvText: string) => request<SavedCv>("/api/cvs", json({ name, cv_text: cvText }));
+export const deleteSavedCv = (id: number) => request<void>(`/api/cvs/${id}`, { method: "DELETE" });
+
 // ---- Mục 8: Phản hồi & quản trị ----
 
 export const sendFeedback = (body: { rating: "helpful" | "not_helpful"; comment?: string; page?: string; analysis_id?: number | null }) =>
@@ -128,6 +135,10 @@ export const writeCoverLetter = (body: {
 
 export const generateInterviewQuestions = (body: { jd_text: string; cv_text?: string | null; count: number }) =>
   request<{ questions: InterviewQuestion[] }>("/api/career/interview-questions", json(body));
+
+export const gradeInterviewAnswer = (body: {
+  question: string; answer: string; category?: QuestionCategory | null; jd_text?: string | null; cv_text?: string | null;
+}) => request<InterviewAnswerFeedback>("/api/career/interview-feedback", json(body));
 
 export const compareJobs = (cvText: string, jdTexts: string[]) =>
   request<{ jobs: JobComparison[] }>("/api/career/compare-jobs", json({ cv_text: cvText, jd_texts: jdTexts }));

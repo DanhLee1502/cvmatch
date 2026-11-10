@@ -1,25 +1,39 @@
 "use client";
 
-import { CircleCheck, ThumbsDown, ThumbsUp } from "lucide-react";
+import { CircleCheck, Send, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Button, ErrorAlert, focusRing } from "@/components/ui";
 import { sendFeedback } from "@/lib/api";
 
-/** Mục 8 — "Kết quả này có hữu ích không?" — khách cũng gửi được; 👎 mở ô góp ý (không bắt buộc). */
+type Rating = "helpful" | "not_helpful";
+
+const COPY: Record<Rating, { label: string; placeholder: string }> = {
+  helpful: {
+    label: "Phần nào hữu ích nhất, hoặc bạn muốn có thêm gì?",
+    placeholder: "Vd: Phần đối chiếu từng yêu cầu rất rõ, mong có thêm gợi ý khoá học cho kỹ năng còn thiếu…",
+  },
+  not_helpful: {
+    label: "Chỗ nào chưa đúng?",
+    placeholder: "Vd: CV có Docker nhưng bị chấm là còn thiếu…",
+  },
+};
+
+/** Mục 8 — "Kết quả này có hữu ích không?" — khách cũng gửi được. Chọn 👍 hay 👎 đều mở ô góp ý (không bắt buộc). */
 export function FeedbackWidget({ page, analysisId }: { page: string; analysisId?: number | null }) {
   const id = useId();
-  const [rating, setRating] = useState<"helpful" | "not_helpful" | null>(null);
+  const [rating, setRating] = useState<Rating | null>(null);
   const [comment, setComment] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function send(r: "helpful" | "not_helpful", text = "") {
+  async function send() {
+    if (!rating) return;
     setError(null);
     setBusy(true);
     try {
-      await sendFeedback({ rating: r, comment: text, page, analysis_id: analysisId ?? null });
+      await sendFeedback({ rating, comment: comment.trim(), page, analysis_id: analysisId ?? null });
       setSent(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Có lỗi xảy ra.");
@@ -36,9 +50,8 @@ export function FeedbackWidget({ page, analysisId }: { page: string; analysisId?
     );
   }
 
-  const choice = (r: "helpful" | "not_helpful", label: string, Icon: typeof ThumbsUp) => (
-    <button type="button" aria-pressed={rating === r} disabled={busy}
-      onClick={() => { setRating(r); if (r === "helpful") send(r); }}
+  const choice = (r: Rating, label: string, Icon: typeof ThumbsUp) => (
+    <button type="button" aria-pressed={rating === r} disabled={busy} onClick={() => setRating(r)}
       className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-medium transition ${focusRing} ${
         rating === r ? "border-brand-300 bg-brand-50 text-brand-700" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
       }`}>
@@ -53,13 +66,15 @@ export function FeedbackWidget({ page, analysisId }: { page: string; analysisId?
         {choice("helpful", "Hữu ích", ThumbsUp)}
         {choice("not_helpful", "Chưa đúng", ThumbsDown)}
       </div>
-      {rating === "not_helpful" && (
-        <div className="mt-3 space-y-2">
-          <label htmlFor={`${id}-c`} className="block text-sm text-slate-700">Chỗ nào chưa đúng? <span className="text-slate-500">(không bắt buộc, đừng ghi thông tin cá nhân)</span></label>
+      {rating && (
+        <div className="animate-msg-in mt-3 space-y-2">
+          <label htmlFor={`${id}-c`} className="block text-sm text-slate-700">
+            {COPY[rating].label} <span className="text-slate-500">(không bắt buộc, đừng ghi thông tin cá nhân)</span>
+          </label>
           <textarea id={`${id}-c`} rows={3} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)}
-            placeholder="Vd: CV có Docker nhưng bị chấm là còn thiếu…"
+            placeholder={COPY[rating].placeholder}
             className="w-full resize-y rounded-xl border border-slate-300 p-3 text-base focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-sm" />
-          <Button loading={busy} onClick={() => send("not_helpful", comment)}>Gửi góp ý</Button>
+          <Button icon={Send} loading={busy} onClick={send}>{comment.trim() ? "Gửi góp ý" : "Gửi đánh giá"}</Button>
         </div>
       )}
       <div className="mt-2"><ErrorAlert message={error} /></div>

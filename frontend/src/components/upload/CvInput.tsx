@@ -5,7 +5,9 @@ import { useRef, useState } from "react";
 
 import { Button, ErrorAlert, focusRing } from "@/components/ui";
 import { extractCvFile, extractCvText } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import type { ExtractionResult } from "@/types/extraction";
+import { SavedCvPicker } from "./SavedCvs";
 import { Tabs } from "./Tabs";
 
 const ACCEPT = ".pdf,.docx,.png,.jpg,.jpeg,.webp";
@@ -15,9 +17,10 @@ interface Props {
   onExtracted: (r: ExtractionResult) => void;
 }
 
-/** 1.1 Upload CV (kéo thả), 1.2 dán CV dạng text, 1.3 ảnh/scan (OCR ở backend). */
+/** 1.1 Upload CV (kéo thả), 1.2 dán CV dạng text, 1.3 ảnh/scan (OCR ở backend), CV đã lưu trong tài khoản. */
 export function CvInput({ onExtracted }: Props) {
-  const [mode, setMode] = useState<"file" | "text">("file");
+  const { user } = useAuth();
+  const [mode, setMode] = useState<"file" | "text" | "saved">("file");
   const [text, setText] = useState("");
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -53,10 +56,13 @@ export function CvInput({ onExtracted }: Props) {
         options={[
           { value: "file", label: "Upload file" },
           { value: "text", label: "Dán text" },
+          ...(user ? [{ value: "saved" as const, label: "CV đã lưu" }] : []),
         ]}
       />
 
-      {mode === "file" ? (
+      {mode === "saved" && user ? (
+        <SavedCvPicker onPicked={onExtracted} />
+      ) : mode === "file" ? (
         <div
           role="button"
           tabIndex={0}
