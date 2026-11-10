@@ -14,7 +14,7 @@ import { compareAnalyses, type AnalysisComparison, type RequirementChange } from
 import { fmtDate } from "@/types/account";
 import type { Status } from "@/types/analysis";
 
-const STATUS_LABEL: Record<Status, { label: string; cls: string }> = {
+export const STATUS_LABEL: Record<Status, { label: string; cls: string }> = {
   met: { label: "Đáp ứng", cls: "text-success-700" },
   partial: { label: "Một phần", cls: "text-warning-800" },
   missing: { label: "Còn thiếu", cls: "text-danger-700" },
@@ -183,7 +183,7 @@ function ScoreSide({ label, item }: { label: string; item: AnalysisComparison["b
   );
 }
 
-function Delta({ value, big = false }: { value: number; big?: boolean }) {
+export function Delta({ value, big = false }: { value: number; big?: boolean }) {
   const v = Math.round(value);
   const [Icon, cls, text] =
     v > 0 ? [ArrowUpRight, "bg-success-50 text-success-700 ring-success-200", `+${v}`]

@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, CircleCheckBig, LoaderCircle, PenLine, RefreshCw, Sparkles } from "lucide-react";
+import { CircleAlert, CircleCheckBig, LoaderCircle, PenLine, RefreshCw, Sparkles, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CvEditor } from "@/components/cv/CvEditor";
@@ -18,7 +18,11 @@ const MAX_UNDO = 50;
 const TYPING_PAUSE_MS = 1500; // gõ liền một mạch tính là một bước hoàn tác
 
 /** Mục 3 — Gợi ý chỉnh sửa CV (gọi AI khi người dùng bấm, để tiết kiệm lượt gọi) + sửa CV và tải về. */
-export function SuggestionPanel({ cvText, analysis }: { cvText: string; analysis: AnalysisResult }) {
+export function SuggestionPanel({ cvText, analysis, onReanalyze, reanalyzing = false }: {
+  cvText: string; analysis: AnalysisResult;
+  /** "Theo dõi tiến bộ": phân tích lại CV đã sửa với cùng JD (trang /analyze truyền vào). */
+  onReanalyze?: (text: string) => void; reanalyzing?: boolean;
+}) {
   const [items, setItems] = useState<Suggestion[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -180,6 +184,29 @@ export function SuggestionPanel({ cvText, analysis }: { cvText: string; analysis
         jobTitle={analysis.job_title}
         editorRef={editorRef}
       />
+
+      {onReanalyze && draft.text.trim() && draft.text.trim() !== cvText.trim() && (
+        <section aria-labelledby="reanalyze-title"
+          className="animate-fade-up flex flex-col gap-4 rounded-3xl border border-success-200 bg-gradient-to-br from-success-50 to-white p-5 shadow-lg shadow-success-900/5 sm:flex-row sm:items-center sm:p-6">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-success-700 shadow-sm">
+            <TrendingUp className="h-6 w-6" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 id="reanalyze-title" className="font-bold text-slate-900">Đã sửa CV? Xem điểm thay đổi thế nào</h2>
+            <p className="mt-0.5 text-sm text-slate-600">
+              Phân tích lại CV đã sửa với cùng JD và so với lần đầu (tốn 1 lượt phân tích).
+              {pending.length > 0 && (
+                <b className="text-warning-800"> Còn {pending.length} chỗ [số liệu] chưa điền — nên điền số thật trước.</b>
+              )}
+            </p>
+          </div>
+          <button type="button" disabled={reanalyzing} onClick={() => onReanalyze(draft.text)}
+            className={`press inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-success-600 px-6 font-bold text-white shadow-md hover:-translate-y-0.5 hover:bg-success-700 disabled:translate-y-0 disabled:opacity-60 ${focusRing}`}>
+            {reanalyzing ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden /> : <RefreshCw className="h-5 w-5" aria-hidden />}
+            {reanalyzing ? "Đang phân tích lại…" : "Phân tích lại với CV đã sửa"}
+          </button>
+        </section>
+      )}
     </>
   );
 }

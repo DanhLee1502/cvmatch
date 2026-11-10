@@ -9,6 +9,7 @@ import { ConsentGate } from "@/components/consent/ConsentGate";
 import { PageHero, heroButton } from "@/components/PageHero";
 import { FeedbackWidget } from "@/components/result/FeedbackWidget";
 import { NextSteps } from "@/components/result/NextSteps";
+import { ProgressCard, type Round } from "@/components/result/ProgressCard";
 import { DownloadPdfButton } from "@/components/result/PdfReport";
 import { ResultView } from "@/components/result/ResultView";
 import { SavedNotice } from "@/components/result/SavedNotice";
@@ -121,6 +122,11 @@ export default function AnalyzePage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Theo dõi tiến bộ: lần phân tích đầu tiên (CV gốc) + số lần đã phân tích lại CV đã sửa
+  const [first, setFirst] = useState<Round | null>(null);
+  const [rounds, setRounds] = useState(0);
+  const [reanalyzing, setReanalyzing] = useState(false);
+  const [reanalyzeError, setReanalyzeError] = useState<string | null>(null);
   const elapsed = useElapsed(analyzing);
 
   const ready = cvText.trim().length > 0 && jdText.trim().length > 0;
@@ -131,11 +137,32 @@ export default function AnalyzePage() {
     setAnalyzing(true);
     try {
       setResult(await analyze(cvText, jdText));
+      setFirst(null);
+      setRounds(0);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Có lỗi xảy ra.");
     } finally {
       setAnalyzing(false);
+    }
+  }
+
+  /** Phân tích lại CV đã sửa (cùng JD), giữ lần đầu tiên để so sánh. */
+  async function reanalyze(edited: string) {
+    if (!result) return;
+    setReanalyzeError(null);
+    setReanalyzing(true);
+    try {
+      const next = await analyze(edited, jdText);
+      setFirst((f) => f ?? { result, cvText, jdText, at: Date.now() / 1000 - 1 });
+      setRounds((n) => n + 1);
+      setCvText(edited);
+      setResult(next);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (e) {
+      setReanalyzeError(e instanceof Error ? e.message : "Có lỗi xảy ra.");
+    } finally {
+      setReanalyzing(false);
     }
   }
 
@@ -159,10 +186,22 @@ export default function AnalyzePage() {
           </>
         }
       >
+        {first && (
+          <div className="mb-6">
+            <ProgressCard first={first} current={{ result, cvText, jdText, at: first.at + rounds }} rounds={rounds} />
+          </div>
+        )}
         <ResultView result={result} />
         <div className="mt-6 space-y-6">
           <FeedbackWidget page="analyze" analysisId={result.history_id} />
-          <SuggestionPanel cvText={cvText} analysis={result} />
+          {/* key: mỗi lần phân tích lại, bảng gợi ý / bản nháp bắt đầu từ CV mới */}
+          <SuggestionPanel key={rounds} cvText={cvText} analysis={result} onReanalyze={reanalyze} reanalyzing={reanalyzing} />
+          {reanalyzeError && (
+            <p role="alert" className="flex items-start gap-2 rounded-xl bg-danger-50 p-3 text-sm text-danger-700 ring-1 ring-danger-200">
+              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              {reanalyzeError}
+            </p>
+          )}
           <AskAssistant attachment={attachmentFor({
             key: `analyze:${result.history_id ?? `${result.job_title}:${result.overall_score}`}`,
             jobTitle: result.job_title, score: result.overall_score, analysisId: result.history_id,
