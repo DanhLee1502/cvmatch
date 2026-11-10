@@ -133,10 +133,89 @@ def reset_password_with_code(email: str, code: str, new_password: str) -> None:
         raise _invalid_code()
 
 
-def register(email: str, password: str, name: str = "") -> User:
+def _check_email(email: str) -> str:
     email = normalize_email(email)
     if not _EMAIL.match(email) or len(email) > 254:
         raise AuthError("Email không hợp lệ.")
+    return email
+
+
+# ---------- Đổi email: mã gửi về email cũ ----------
+
+def _hash_email_code(user_id: int, new_email: str, code: str) -> str:
+    # Gắn cả email mới vào mã: mã của yêu cầu này không dùng được cho email khác
+    return hmac.new(settings.usage_ip_salt.encode(), f"email:{user_id}:{new_email}:{code}".encode(), hashlib.sha256).hexdigest()
+
+
+def create_email_change_code(user: User, password: str, new_email: str) -> tuple[str, str]:
+    """Kiểm tra mật khẩu và email mới, tạo mã 6 số (thay yêu cầu cũ). Trả về (email mới đã chuẩn hoá, mã gốc).
+    Sai mật khẩu → AuthError 401."""
+    new_email = _check_email(new_email)
+    authenticate(user.email, password)
+    if new_email == user.email:
+        raise AuthError("Email mới phải khác email hiện tại.")
+    now = time.time()
+    with db() as conn:
+        if conn.execute("SELECT 1 FROM users WHERE email = ?", (new_email,)).fetchone():
+            taken = True
+        else:
+            taken = False
+            code = f"{secrets.randbelow(1_000_000):06d}"
+            conn.execute("DELETE FROM email_change_codes WHERE user_id = ? OR expires_at < ?", (user.id, now))
+            conn.execute("INSERT INTO email_change_codes(user_id, new_email, code_hash, attempts, created_at, expires_at) "
+                         "VALUES (?, ?, ?, 0, ?, ?)",
+                         (user.id, new_email, _hash_email_code(user.id, new_email, code), now,
+                          now + settings.password_reset_ttl_min * 60))
+    if taken:
+        raise AuthError("Email này đã được dùng cho một tài khoản khác.", 409)
+    return new_email, code
+
+
+def pending_email_change(user_id: int) -> str | None:
+    with db() as conn:
+        row = conn.execute("SELECT new_email FROM email_change_codes WHERE user_id = ? AND expires_at > ?",
+                           (user_id, time.time())).fetchone()
+    return row["new_email"] if row else None
+
+
+def cancel_email_change(user_id: int) -> None:
+    with db() as conn:
+        conn.execute("DELETE FROM email_change_codes WHERE user_id = ?", (user_id,))
+
+
+def confirm_email_change(user: User, code: str, keep_token: str | None) -> User:
+    """Nhập đúng mã → đổi email, đăng xuất các thiết bị khác (giữ phiên đang dùng). Sai/hết hạn → AuthError 401."""
+    code = code.strip()
+    now = time.time()
+    with db() as conn:
+        row = conn.execute("SELECT new_email, code_hash FROM email_change_codes WHERE user_id = ? AND expires_at > ?",
+                           (user.id, now)).fetchone()
+        reserved = row is not None and _CODE.fullmatch(code) is not None and conn.execute(
+            "UPDATE email_change_codes SET attempts = attempts + 1 WHERE user_id = ? AND attempts < ?",
+            (user.id, settings.password_reset_max_attempts)).rowcount == 1
+        if row is not None and not reserved and _CODE.fullmatch(code):
+            conn.execute("DELETE FROM email_change_codes WHERE user_id = ?", (user.id,))  # hết lượt thử
+    if not reserved or not hmac.compare_digest(row["code_hash"], _hash_email_code(user.id, row["new_email"], code)):
+        raise AuthError("Mã xác nhận không đúng hoặc đã hết hạn. Hãy kiểm tra lại hoặc gửi mã mới.", 401)
+
+    keep = _hash_token(keep_token) if keep_token else ""
+    try:
+        with db() as conn:
+            consumed = conn.execute("DELETE FROM email_change_codes WHERE user_id = ? AND code_hash = ?",
+                                    (user.id, row["code_hash"])).rowcount == 1
+            if consumed:
+                conn.execute("UPDATE users SET email = ? WHERE id = ?", (row["new_email"], user.id))
+                conn.execute("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?", (user.id, keep))
+                conn.execute("DELETE FROM password_reset_codes WHERE user_id = ?", (user.id,))
+    except sqlite3.IntegrityError as e:  # có người vừa đăng ký email này
+        raise AuthError("Email này đã được dùng cho một tài khoản khác.", 409) from e
+    if not consumed:
+        raise AuthError("Mã xác nhận không đúng hoặc đã hết hạn. Hãy kiểm tra lại hoặc gửi mã mới.", 401)
+    return User(id=user.id, email=row["new_email"], name=user.name, created_at=user.created_at)
+
+
+def register(email: str, password: str, name: str = "") -> User:
+    email = _check_email(email)
     _check_password(password, email)
     pw_hash = hash_password(password)
     try:
@@ -200,6 +279,9 @@ def delete_account(user_id: int) -> None:
     with db() as conn:
         conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM password_reset_codes WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM email_change_codes WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM user_profiles WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM user_avatars WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM analyses WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM saved_cvs WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM consents WHERE subject = ?", (f"user:{user_id}",))

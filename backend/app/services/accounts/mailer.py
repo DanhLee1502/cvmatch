@@ -1,6 +1,7 @@
 """Gửi email tài khoản qua API HTTPS của Brevo (gói miễn phí). Không dùng SMTP vì Render miễn phí chặn cổng 25/465/587."""
 
 import logging
+from html import escape as html_escape
 
 import httpx
 
@@ -22,15 +23,41 @@ def available() -> bool:
 
 def send_password_reset_code(to: str, code: str) -> None:
     """Gửi mã đặt lại mật khẩu. Lỗi → ném ngoại lệ (nơi gọi ghi log, không báo cho người dùng)."""
+    _send_code(
+        to, code, kind="đặt lại mật khẩu",
+        subject="Mã đặt lại mật khẩu CVMatch",
+        heading="Mã đặt lại mật khẩu",
+        intro="Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu cho tài khoản CVMatch dùng email này. Nhập mã sau trên trang web:",
+        footer="Nếu không phải bạn yêu cầu, hãy bỏ qua email này. Mật khẩu của bạn sẽ không thay đổi.",
+    )
+
+
+def send_email_change_code(to: str, code: str, new_email: str) -> None:
+    """Gửi mã xác nhận đổi email tới email HIỆN TẠI (chủ tài khoản xác nhận trước khi đổi)."""
+    safe_new = html_escape(new_email)
+    _send_code(
+        to, code, kind="đổi email",
+        subject="Mã xác nhận đổi email CVMatch",
+        heading="Xác nhận đổi email",
+        intro=f"Tài khoản CVMatch của bạn vừa yêu cầu đổi email đăng nhập sang <b>{safe_new}</b>. "
+              "Nếu đúng là bạn, hãy nhập mã sau trên trang Tài khoản:",
+        intro_text=f"Tài khoản CVMatch của bạn vừa yêu cầu đổi email đăng nhập sang {new_email}. "
+                   "Nếu đúng là bạn, hãy nhập mã sau trên trang Tài khoản:",
+        footer="Nếu không phải bạn yêu cầu, hãy bỏ qua email này và đổi mật khẩu ngay — email đăng nhập sẽ không thay đổi.",
+    )
+
+
+def _send_code(to: str, code: str, *, kind: str, subject: str, heading: str, intro: str, footer: str,
+               intro_text: str | None = None) -> None:
     if not configured():
-        log.warning("Chưa cấu hình BREVO_API_KEY — mã đặt lại mật khẩu (chỉ hiện ở môi trường dev): %s", code)
+        log.warning("Chưa cấu hình BREVO_API_KEY — mã %s (chỉ hiện ở môi trường dev): %s", kind, code)
         return
     minutes = settings.password_reset_ttl_min
     text = (
-        "Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu tài khoản CVMatch.\n\n"
+        f"{intro_text or intro}\n\n"
         f"Mã xác nhận của bạn: {code}\n\n"
         f"Mã có hiệu lực trong {minutes} phút. Không chia sẻ mã này cho bất kỳ ai.\n\n"
-        "Nếu không phải bạn yêu cầu, hãy bỏ qua email này. Mật khẩu của bạn sẽ không thay đổi."
+        f"{footer}"
     )
     # Logo là ảnh PNG công khai trên web: Gmail không hiển thị SVG và tự tải ảnh qua máy chủ của Google
     logo = f"{settings.public_app_url.rstrip('/')}/apple-icon.png"
@@ -41,11 +68,11 @@ def send_password_reset_code(to: str, code: str) -> None:
         'style="display:block;border:0;border-radius:12px"></td>'
         '<td style="font-size:22px;font-weight:bold;color:#0369a1">CVMatch</td>'
         "</tr></table>"
-        '<h2 style="margin:0 0 12px;color:#082f49">Mã đặt lại mật khẩu</h2>'
-        "<p>Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu cho tài khoản CVMatch dùng email này. Nhập mã sau trên trang web:</p>"
+        f'<h2 style="margin:0 0 12px;color:#082f49">{heading}</h2>'
+        f"<p>{intro}</p>"
         f'<p style="margin:24px 0;font-size:34px;font-weight:bold;letter-spacing:8px;color:#0369a1">{code}</p>'
         f"<p>Mã có hiệu lực trong <b>{minutes} phút</b>. Không chia sẻ mã này cho bất kỳ ai.</p>"
-        '<p style="color:#475569;font-size:14px">Nếu không phải bạn yêu cầu, hãy bỏ qua email này. Mật khẩu của bạn sẽ không thay đổi.</p>'
+        f'<p style="color:#475569;font-size:14px">{footer}</p>'
         "</div>"
     )
     res = httpx.post(
@@ -54,7 +81,7 @@ def send_password_reset_code(to: str, code: str) -> None:
         json={
             "sender": {"name": settings.email_from_name, "email": settings.email_from},
             "to": [{"email": to}],
-            "subject": "Mã đặt lại mật khẩu CVMatch",
+            "subject": subject,
             "htmlContent": html,
             "textContent": text,
         },

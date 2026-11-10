@@ -2,7 +2,9 @@ import type { AnalysisResult, Suggestion } from "@/types/analysis";
 import type {
   CoverLetter, InterviewAnswerFeedback, InterviewQuestion, JobComparison, Language, QuestionCategory, Tone, TranslatedCV,
 } from "@/types/career";
-import type { AdminOverview, AdminTraffic, AdminUsage, HistoryDetail, HistoryItem, SavedCv, SavedCvItem, User } from "@/types/account";
+import type {
+  AdminOverview, AdminTraffic, AdminUsage, HistoryDetail, HistoryItem, Profile, SavedCv, SavedCvItem, User,
+} from "@/types/account";
 import type { RankingReport } from "@/types/ranking";
 import type { ExtractionResult } from "@/types/extraction";
 import type { CvBlock } from "@/lib/cvDocument";
@@ -73,6 +75,24 @@ export const verifyResetCode = (email: string, code: string) =>
 export const resetPassword = (email: string, code: string, newPassword: string) =>
   request<void>("/api/auth/reset-password", json({ email, code, new_password: newPassword }));
 export const deleteAccount = () => request<void>("/api/auth/me", { method: "DELETE" });
+
+export const getProfile = () => request<Profile>("/api/auth/profile");
+export const updateProfile = (body: { name: string; about: string; goals: string; career_direction: string }) =>
+  request<Profile>("/api/auth/profile", { ...json(body), method: "PUT" });
+export async function uploadAvatar(file: File): Promise<User> {
+  const form = new FormData();
+  form.append("file", file);
+  return request<User>("/api/auth/avatar", { method: "PUT", body: form });
+}
+export const deleteAvatar = () => request<User>("/api/auth/avatar", { method: "DELETE" });
+/** Địa chỉ ảnh đại diện (null nếu chưa có). Kèm phiên bản để trình duyệt tải ảnh mới ngay sau khi đổi. */
+export const avatarUrl = (user: User) =>
+  user.avatar_version ? `${API_URL}/api/auth/avatar?v=${Math.round(user.avatar_version * 1000)}` : null;
+/** Đổi email: mã xác nhận được gửi về email hiện tại. */
+export const requestEmailChange = (newEmail: string, password: string) =>
+  request<Profile>("/api/auth/email/request", json({ new_email: newEmail, password }));
+export const cancelEmailChange = () => request<void>("/api/auth/email/request", { method: "DELETE" });
+export const confirmEmailChange = (code: string) => request<User>("/api/auth/email/confirm", json({ code }));
 
 export const listHistory = (limit = 20, offset = 0) =>
   request<{ items: HistoryItem[]; total: number }>(`/api/history?limit=${limit}&offset=${offset}`);

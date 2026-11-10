@@ -1,14 +1,17 @@
 "use client";
 
-import { BookmarkCheck, BookmarkPlus, FileText, LoaderCircle } from "lucide-react";
+import { BookmarkCheck, BookmarkPlus, ChevronDown, FileText, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
 import { ConfirmButton } from "@/components/account/ConfirmButton";
-import { Button, ErrorAlert, focusRing } from "@/components/ui";
+import { CvDocument } from "@/components/cv/CvDocument";
+import { CvExportButtons } from "@/components/cv/CvExport";
+import { Button, CopyButton, ErrorAlert, focusRing } from "@/components/ui";
+import { parseCv, safeFileName } from "@/lib/cvDocument";
 import { deleteSavedCv, getSavedCv, listSavedCvs, saveCv } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { fmtDate, type SavedCvItem } from "@/types/account";
+import { fmtDate, type SavedCv, type SavedCvItem } from "@/types/account";
 import type { ExtractionResult } from "@/types/extraction";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Có lỗi xảy ra.");
@@ -151,16 +154,75 @@ export function SaveCvButton({ cvText, defaultName }: { cvText: string; defaultN
   );
 }
 
-/** Trang Tài khoản: xem và xoá các CV đã lưu. */
+/** Nội dung một CV đã lưu: xem theo mẫu, sao chép, tải PDF/Word/.txt. */
+function SavedCvView({ cv }: { cv: SavedCv }) {
+  const [raw, setRaw] = useState(false);
+  const blocks = parseCv(cv.cv_text);
+  return (
+    <div className="space-y-3 pb-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Cách hiển thị" className="flex gap-1 rounded-xl bg-slate-100 p-1">
+          {[{ v: false, label: "Theo mẫu" }, { v: true, label: "Chữ gốc" }].map((o) => (
+            <button key={o.label} type="button" aria-pressed={raw === o.v} onClick={() => setRaw(o.v)}
+              className={`min-h-9 rounded-lg px-3 text-sm font-semibold ${focusRing} ${raw === o.v ? "bg-white text-brand-800 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+        <CopyButton text={cv.cv_text} label="Sao chép nội dung" />
+      </div>
+      <div className="max-h-[32rem] overflow-auto rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
+        {raw ? (
+          <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-slate-800">{cv.cv_text}</pre>
+        ) : (
+          <div className="mx-auto max-w-[48rem] rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-8">
+            <CvDocument blocks={blocks} />
+          </div>
+        )}
+      </div>
+      <CvExportButtons text={cv.cv_text} blocks={blocks} fileName={safeFileName(cv.name)} />
+    </div>
+  );
+}
+
+/** Trang Tài khoản: xem (bấm vào tên CV), tải về và xoá các CV đã lưu. */
 export function SavedCvManager() {
   const { items, setItems, error } = useSavedCvs();
   const [delError, setDelError] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [loaded, setLoaded] = useState<Record<number, SavedCv>>({});
+  const [loadingId, setLoadingId] = useState<number | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
+
+  async function toggle(it: SavedCvItem) {
+    setOpenError(null);
+    if (openId === it.id) {
+      setOpenId(null);
+      return;
+    }
+    // CV vừa được lưu đè (updated_at mới) thì tải lại nội dung
+    if (loaded[it.id]?.updated_at === it.updated_at) {
+      setOpenId(it.id);
+      return;
+    }
+    setLoadingId(it.id);
+    try {
+      const cv = await getSavedCv(it.id);
+      setLoaded((m) => ({ ...m, [it.id]: cv }));
+      setOpenId(it.id);
+    } catch (e) {
+      setOpenError(errorText(e));
+    } finally {
+      setLoadingId(null);
+    }
+  }
 
   async function remove(cvId: number) {
     setDelError(null);
     try {
       await deleteSavedCv(cvId);
       setItems((xs) => xs?.filter((x) => x.id !== cvId) ?? null);
+      if (openId === cvId) setOpenId(null);
     } catch (e) {
       setDelError(errorText(e));
     }
@@ -177,18 +239,34 @@ export function SavedCvManager() {
         </p>
       ) : (
         <ul className="divide-y divide-brand-100">
-          {items.map((it) => (
-            <li key={it.id} className="flex items-center gap-3 py-2">
-              <FileText className="h-5 w-5 shrink-0 text-brand-700" aria-hidden />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium text-slate-900">{it.name}</span>
-                <span className="block text-xs text-slate-500">{it.char_count.toLocaleString("vi-VN")} ký tự · cập nhật {fmtDate(it.updated_at)}</span>
-              </span>
-              <ConfirmButton compact label={`Xoá CV ${it.name}`} confirmLabel="Xoá" question="Xoá CV này?" onConfirm={() => remove(it.id)} />
-            </li>
-          ))}
+          {items.map((it) => {
+            const open = openId === it.id;
+            return (
+              <li key={it.id}>
+                <div className="flex items-center gap-2 py-2">
+                  <button type="button" onClick={() => toggle(it)} aria-expanded={open} aria-controls={`saved-cv-${it.id}`}
+                    className={`flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl px-2 text-left transition hover:bg-brand-50/60 ${focusRing}`}>
+                    {loadingId === it.id
+                      ? <LoaderCircle className="h-5 w-5 shrink-0 animate-spin text-brand-700" aria-hidden />
+                      : <FileText className="h-5 w-5 shrink-0 text-brand-700" aria-hidden />}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium text-slate-900">{it.name}</span>
+                      <span className="block text-xs text-slate-500">{it.char_count.toLocaleString("vi-VN")} ký tự · cập nhật {fmtDate(it.updated_at)}</span>
+                    </span>
+                    <span className="hidden shrink-0 text-sm font-semibold text-brand-700 sm:inline">{open ? "Thu gọn" : "Xem"}</span>
+                    <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition ${open ? "rotate-180" : ""}`} aria-hidden />
+                  </button>
+                  <ConfirmButton compact label={`Xoá CV ${it.name}`} confirmLabel="Xoá" question="Xoá CV này?" onConfirm={() => remove(it.id)} />
+                </div>
+                {open && loaded[it.id] && (
+                  <div id={`saved-cv-${it.id}`}><SavedCvView cv={loaded[it.id]} /></div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
+      <ErrorAlert message={openError} />
       <ErrorAlert message={delError} />
     </div>
   );

@@ -3,13 +3,14 @@
 import logging
 import time
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import SESSION_COOKIE, clear_session_cookie, current_user, require_user, set_session_cookie
 from app.core.config import settings
 from app.core.rate_limit import client_ip
-from app.services.accounts import auth, consent, mailer
+from app.services.accounts import auth, consent, mailer, profile
 from app.services.accounts.auth import AuthError, User
 from app.services.usage import store
 
@@ -59,10 +60,35 @@ class UserOut(BaseModel):
     email: str
     name: str
     created_at: float
+    avatar_version: float | None = None  # thời điểm đổi ảnh đại diện gần nhất (đổi URL ảnh để trình duyệt tải lại)
+
+
+class ProfileIn(BaseModel):
+    name: str = Field("", max_length=profile.MAX_NAME + 50)
+    about: str = Field("", max_length=profile.MAX_TEXT + 200)
+    goals: str = Field("", max_length=profile.MAX_TEXT + 200)
+    career_direction: str = Field("", max_length=profile.MAX_TEXT + 200)
+
+
+class ProfileOut(BaseModel):
+    about: str
+    goals: str
+    career_direction: str
+    pending_email: str | None  # email mới đang chờ xác nhận mã (nếu có)
+
+
+class EmailChangeRequest(BaseModel):
+    new_email: str = Field(..., max_length=254)
+    password: str = Field(..., max_length=auth.MAX_PASSWORD)
+
+
+class EmailChangeConfirm(BaseModel):
+    code: str = Field(..., max_length=12)
 
 
 def _out(user: User) -> UserOut:
-    return UserOut(id=user.id, email=user.email, name=user.name, created_at=user.created_at)
+    return UserOut(id=user.id, email=user.email, name=user.name, created_at=user.created_at,
+                   avatar_version=profile.avatar_version(user.id))
 
 
 def _start_session(response: Response, user: User) -> None:
@@ -210,6 +236,118 @@ def reset_password(body: ResetPasswordRequest, request: Request, response: Respo
     clear_session_cookie(response)
     response.status_code = 204
     return response
+
+
+# ---------- Hồ sơ: tên, giới thiệu, mục tiêu, định hướng, ảnh đại diện ----------
+
+def _profile_out(user_id: int, values: dict[str, str] | None = None) -> ProfileOut:
+    return ProfileOut(**(values or profile.get_profile(user_id)), pending_email=auth.pending_email_change(user_id))
+
+
+def _too_many(key: str, window: float, message: str) -> None:
+    failures, oldest = store.used_since(key, time.time() - window)
+    if failures >= settings.login_max_failures:
+        wait = max(60, int((oldest or time.time()) + window - time.time()))
+        raise HTTPException(429, message.format(minutes=max(1, wait // 60)), headers={"Retry-After": str(wait)})
+
+
+@router.get("/profile", response_model=ProfileOut)
+def get_profile(user: User = Depends(require_user)) -> ProfileOut:
+    return _profile_out(user.id)
+
+
+@router.put("/profile", response_model=ProfileOut)
+def update_profile(body: ProfileIn, user: User = Depends(require_user)) -> ProfileOut:
+    try:
+        values = profile.update_profile(user.id, body.name, body.about, body.goals, body.career_direction)
+    except AuthError as e:
+        raise HTTPException(e.status_code, e.message) from e
+    return _profile_out(user.id, values)
+
+
+@router.put("/avatar", response_model=UserOut)
+async def upload_avatar(file: UploadFile = File(...), user: User = Depends(require_user)) -> UserOut:
+    data = await file.read(profile.AVATAR_MAX_UPLOAD + 1)
+    try:
+        await run_in_threadpool(profile.set_avatar, user.id, data)
+    except AuthError as e:
+        raise HTTPException(e.status_code, e.message) from e
+    return await run_in_threadpool(_out, user)
+
+
+@router.delete("/avatar", response_model=UserOut)
+def delete_avatar(user: User = Depends(require_user)) -> UserOut:
+    profile.delete_avatar(user.id)
+    return _out(user)
+
+
+@router.get("/avatar")
+def get_avatar(user: User = Depends(require_user)) -> Response:
+    """Ảnh đại diện của chính người đang đăng nhập. URL kèm ?v=<avatar_version> nên được lưu cache lâu."""
+    found = profile.get_avatar(user.id)
+    if found is None:
+        raise HTTPException(404, "Chưa có ảnh đại diện.")
+    return Response(content=found[0], media_type="image/jpeg", headers={
+        "Cache-Control": "private, max-age=31536000, immutable",
+        "Content-Security-Policy": "default-src 'none'",
+    })
+
+
+# ---------- Đổi email: mã gửi về email hiện tại ----------
+
+EMAIL_CHANGE_WINDOW_S = 60 * 60
+
+
+@router.post("/email/request", response_model=ProfileOut)
+def request_email_change(body: EmailChangeRequest, request: Request, user: User = Depends(require_user)) -> ProfileOut:
+    """Kiểm tra mật khẩu, gửi mã 6 số tới email HIỆN TẠI. Nhập đúng mã ở /email/confirm thì mới đổi."""
+    if not mailer.available():
+        raise HTTPException(503, "Chức năng đổi email tạm thời chưa hoạt động. Vui lòng liên hệ quản trị viên.")
+    fail_key = _fail_key(request)
+    _too_many(fail_key, LOGIN_WINDOW_S, "Nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau {minutes} phút.")
+    mail_key = f"emailchange-mail:user:{user.id}"
+    sent, oldest = store.used_since(mail_key, time.time() - EMAIL_CHANGE_WINDOW_S)
+    if sent >= settings.password_reset_per_hour_email:
+        wait = max(60, int((oldest or time.time()) + EMAIL_CHANGE_WINDOW_S - time.time()))
+        raise HTTPException(429, f"Bạn đã yêu cầu gửi mã quá nhiều lần. Vui lòng thử lại sau {max(1, wait // 60)} phút.",
+                            headers={"Retry-After": str(wait)})
+    try:
+        new_email, code = auth.create_email_change_code(user, body.password, body.new_email)
+    except AuthError as e:
+        if e.status_code == 401:
+            store.record_request(fail_key, "login_fail", 1)
+            raise HTTPException(400, "Mật khẩu hiện tại không đúng.") from e
+        raise HTTPException(e.status_code, e.message) from e
+    store.record_request(mail_key, "email_change_mail", 1)
+    try:
+        mailer.send_email_change_code(user.email, code, new_email)
+    except Exception as e:
+        log.exception("Không gửi được email mã đổi email")
+        auth.cancel_email_change(user.id)
+        raise HTTPException(502, "Chưa gửi được email chứa mã. Vui lòng thử lại sau ít phút.") from e
+    return _profile_out(user.id)
+
+
+@router.delete("/email/request", status_code=204)
+def cancel_email_change(response: Response, user: User = Depends(require_user)) -> Response:
+    auth.cancel_email_change(user.id)
+    response.status_code = 204
+    return response
+
+
+@router.post("/email/confirm", response_model=UserOut)
+def confirm_email_change(body: EmailChangeConfirm, request: Request, user: User = Depends(require_user)) -> UserOut:
+    """Nhập đúng mã → email đăng nhập đổi ngay; các thiết bị khác bị đăng xuất."""
+    key = "emailchange-fail:" + store.hash_ip(client_ip(request))
+    _too_many(key, LOGIN_WINDOW_S, "Nhập sai mã quá nhiều lần. Vui lòng thử lại sau {minutes} phút.")
+    try:
+        updated = auth.confirm_email_change(user, body.code, request.cookies.get(SESSION_COOKIE))
+    except AuthError as e:
+        if e.status_code == 401:
+            store.record_request(key, "email_change_fail", 1)
+            raise HTTPException(400, e.message) from e
+        raise HTTPException(e.status_code, e.message) from e
+    return _out(updated)
 
 
 @router.delete("/me", status_code=204)

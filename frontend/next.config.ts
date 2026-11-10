@@ -22,7 +22,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
+  `img-src 'self' blob: data:${apiOrigin ? ` ${apiOrigin}` : ""}`, // ảnh đại diện lấy từ /api/auth/avatar
   "font-src 'self'",
   `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ""}${isDev ? " ws: wss:" : ""}`,
   "object-src 'none'",

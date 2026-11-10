@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { UserAvatar } from "@/components/account/UserAvatar";
 import { Logo } from "@/components/Logo";
 import { focusRing } from "@/components/ui";
 import { adminMe } from "@/lib/api";
@@ -93,9 +94,7 @@ export function SiteHeader({ pathname, variant = "default", fallback = false }: 
             <div className="relative" ref={menuRef}>
               <button type="button" onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu}
                 className={`press inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-medium ${hero ? "text-white hover:bg-white/15" : "text-slate-700 hover:bg-slate-100"} ${ring}`}>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-700" aria-hidden>
-                  {(user.name || user.email).charAt(0).toUpperCase()}
-                </span>
+                <UserAvatar user={user} size="sm" />
                 <span className="hidden max-w-[10rem] truncate sm:inline">{user.name || user.email}</span>
               </button>
               {menu && (

@@ -21,6 +21,23 @@ function load(file: File): Promise<HTMLImageElement> {
   });
 }
 
+/** Ảnh đại diện: cắt vuông ở giữa, thu về tối đa 512px, JPEG. Máy chủ còn mã hoá lại lần nữa (bỏ EXIF/GPS). */
+export async function squareAvatar(file: File, edge = 512): Promise<File> {
+  const img = await load(file);
+  const side = Math.min(img.naturalWidth, img.naturalHeight);
+  const size = Math.min(edge, side);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return file;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, size, size);
+  ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.9));
+  canvas.width = canvas.height = 0;
+  return blob ? new File([blob], "avatar.jpg", { type: "image/jpeg" }) : file;
+}
+
 /** Trả về ảnh JPEG đã thu nhỏ (đã xoay đúng chiều theo EXIF); file không phải ảnh hoặc lỗi → trả lại file gốc. */
 export async function shrinkImage(file: File): Promise<File> {
   if (!isImage(file)) return file;

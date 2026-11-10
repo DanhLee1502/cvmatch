@@ -6,6 +6,15 @@ export interface User {
   email: string;
   name: string;
   created_at: number; // unix giây
+  avatar_version?: number | null; // có ảnh đại diện → thời điểm đổi ảnh gần nhất
+}
+
+// Hồ sơ tự viết — khớp với ProfileOut trong backend/app/api/routes/auth.py
+export interface Profile {
+  about: string;
+  goals: string;
+  career_direction: string;
+  pending_email: string | null; // email mới đang chờ nhập mã xác nhận
 }
 
 export interface HistoryItem {

@@ -16,6 +16,8 @@ interface AuthState {
   register: (email: string, password: string, name: string, acceptTerms: boolean) => Promise<User>;
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
+  /** Cập nhật thông tin người dùng sau khi đổi tên, email, ảnh đại diện. */
+  updateUser: (u: User) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -61,8 +63,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, slow, login, register, logout, deleteAccount }),
-    [user, loading, slow, login, register, logout, deleteAccount]);
+  const updateUser = useCallback((u: User) => {
+    changed.current = true;
+    setUser(u);
+  }, []);
+
+  const value = useMemo(() => ({ user, loading, slow, login, register, logout, deleteAccount, updateUser }),
+    [user, loading, slow, login, register, logout, deleteAccount, updateUser]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

@@ -31,6 +31,32 @@ CREATE TABLE IF NOT EXISTS password_reset_codes (
     expires_at REAL NOT NULL
 );
 
+-- Đổi email: mã 6 số gửi về email CŨ, xác nhận xong mới đổi. Mỗi tài khoản tối đa một yêu cầu còn hiệu lực.
+CREATE TABLE IF NOT EXISTS email_change_codes (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    new_email TEXT NOT NULL,
+    code_hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at REAL NOT NULL,
+    expires_at REAL NOT NULL
+);
+
+-- Hồ sơ người dùng tự viết (bảng riêng thay vì thêm cột vào users: CSDL đã chạy thật không cần ALTER TABLE)
+CREATE TABLE IF NOT EXISTS user_profiles (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    about TEXT NOT NULL DEFAULT '',             -- giới thiệu bản thân
+    goals TEXT NOT NULL DEFAULT '',             -- mục tiêu
+    career_direction TEXT NOT NULL DEFAULT '',  -- định hướng nghề nghiệp
+    updated_at REAL NOT NULL
+);
+
+-- Ảnh đại diện: JPEG đã được máy chủ mã hoá lại (tối đa 512px), vài chục KB
+CREATE TABLE IF NOT EXISTS user_avatars (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    data BLOB NOT NULL,
+    updated_at REAL NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS analyses (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
