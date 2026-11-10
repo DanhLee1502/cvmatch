@@ -2,7 +2,7 @@
 
 import {
   ArrowRight, Camera, CircleAlert, CircleCheckBig, Download, Mic, MicOff, PenLine, RotateCcw, SkipForward, Sparkles,
-  Square, TriangleAlert,
+  Square, TriangleAlert, Volume2, VolumeX,
 } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
@@ -11,14 +11,16 @@ import { scoreTone } from "@/components/result/scoreColor";
 import { Button, Card, ErrorAlert, Segmented, TextArea, focusRing, useElapsed } from "@/components/ui";
 import { generateInterviewQuestions, getInterviewQuota, gradeInterviewSession, transcribeAudio } from "@/lib/api";
 import {
-  browserSpeechSupported, createLiveTranscriber, detectLanguage, mediaRecordingSupported, startRecording,
-  type LiveTranscriber, type Recording,
+  browserSpeechSupported, cancelSpeech, createLiveTranscriber, detectLanguage, loadVoices, mediaRecordingSupported,
+  pickVoice, speak, speechSynthesisSupported, startRecording, type LiveTranscriber, type Recording,
 } from "@/lib/speech";
 import { QUESTION_CATEGORY_LABEL, type InterviewQuestion } from "@/types/career";
 import type { AnswerMode, InterviewQuota, SessionAnswerResult, SessionGradeResponse } from "@/types/interview";
 import { AnswerPractice } from "./AnswerPractice";
 
 const PREP_SECONDS = 30;
+type ReadMode = "off" | "slow" | "normal";
+const READ_RATE: Record<Exclude<ReadMode, "off">, number> = { slow: 0.85, normal: 1 };
 type Phase = "setup" | "loading" | "prep" | "answer" | "review" | "grading" | "report";
 
 interface Turn {
@@ -44,7 +46,10 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
   const [mode, setMode] = useState<AnswerMode>("voice");
   const [camera, setCamera] = useState(false);
   const [quota, setQuota] = useState<InterviewQuota | null>(null);
-  const [support, setSupport] = useState({ speech: false, record: false });
+  const [support, setSupport] = useState({ speech: false, record: false, tts: false });
+  const [readMode, setReadMode] = useState<ReadMode>("normal");
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [speaking, setSpeaking] = useState(false);
 
   const [phase, setPhase] = useState<Phase>("setup");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -69,13 +74,18 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
   const finishing = useRef(false);
   const urls = useRef<string[]>([]);
   const previewRef = useRef<HTMLVideoElement>(null);
+  const speakingRef = useRef(false);
+  const frozenLeft = useRef(PREP_SECONDS);
   const language = detectLanguage(jdText);
+  const voice = pickVoice(voices, language);
+  const reading = readMode !== "off" && voice !== null;
   const turn = turns[index];
   const lastIndex = turns.length - 1;
 
   useEffect(() => {
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- đọc khả năng của trình duyệt sau khi hydrate */
-    setSupport({ speech: browserSpeechSupported(), record: mediaRecordingSupported() });
+    setSupport({ speech: browserSpeechSupported(), record: mediaRecordingSupported(), tts: speechSynthesisSupported() });
+    loadVoices().then(setVoices).catch(() => {});
     getInterviewQuota().then(setQuota).catch(() => { /* backend đang ngủ — hiện lại khi bắt đầu */ });
   }, []);
 
@@ -91,7 +101,7 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
     urls.current = [];
   }, []);
 
-  useEffect(() => () => { releaseMedia(); revokeUrls(); }, [releaseMedia, revokeUrls]);
+  useEffect(() => () => { cancelSpeech(); releaseMedia(); revokeUrls(); }, [releaseMedia, revokeUrls]);
 
   // Hình xem trước camera trong lúc chuẩn bị / trả lời
   useEffect(() => {
@@ -118,7 +128,27 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
     }
   }
 
-  function beginTurn(i: number) {
+  function stopReading() {
+    speakingRef.current = false;
+    setSpeaking(false);
+    cancelSpeech();
+  }
+
+  /** Đọc câu hỏi; đồng hồ chuẩn bị dừng trong lúc đọc và chạy tiếp khi đọc xong. */
+  function readQuestion(text: string) {
+    if (!reading || !voice) return;
+    frozenLeft.current = Math.max(1, Math.ceil((deadline.current - Date.now()) / 1000));
+    speakingRef.current = true;
+    setSpeaking(true);
+    void speak(text, voice, READ_RATE[readMode as Exclude<ReadMode, "off">]).then(() => {
+      if (!speakingRef.current) return;
+      speakingRef.current = false;
+      setSpeaking(false);
+    });
+  }
+
+  function beginTurn(i: number, list: Turn[] = turns) {
+    stopReading();
     setIndex(i);
     setLive({ final: "", interim: "" });
     setDraft("");
@@ -126,6 +156,8 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
     deadline.current = Date.now() + PREP_SECONDS * 1000;
     setTimeLeft(PREP_SECONDS);
     setPhase("prep");
+    const q = list[i]?.q.question;
+    if (q) readQuestion(q);
   }
 
   async function start(questions?: InterviewQuestion[]) {
@@ -150,11 +182,13 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
       }
       getInterviewQuota().then(setQuota).catch(() => {});
     }
-    setTurns(qs.map((q) => ({ q, answer: "", mode, duration: null, audioUrl: null, videoUrl: null })));
-    beginTurn(0);
+    const fresh: Turn[] = qs.map((q) => ({ q, answer: "", mode, duration: null, audioUrl: null, videoUrl: null }));
+    setTurns(fresh);
+    beginTurn(0, fresh);
   }
 
   function beginAnswer() {
+    stopReading(); // không để micro thu lại giọng đọc
     finishing.current = false;
     startedAt.current = Date.now();
     deadline.current = Date.now() + Number(limit) * 1000;
@@ -221,6 +255,7 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
   useEffect(() => {
     if (phase !== "prep" && phase !== "answer") return;
     const t = setInterval(() => {
+      if (speakingRef.current) deadline.current = Date.now() + frozenLeft.current * 1000;
       const left = Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000));
       setTimeLeft(left);
       if (left === 0) {
@@ -249,6 +284,7 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
   }
 
   async function submit() {
+    stopReading();
     setError(null);
     setPhase("grading");
     try {
@@ -271,6 +307,7 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
   }
 
   function newSession() {
+    stopReading();
     releaseMedia();
     revokeUrls();
     setTurns([]);
@@ -308,6 +345,20 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
               <Segmented label="Cách trả lời" value={mode} onChange={setMode}
                 options={[{ value: "voice", label: "Nói" }, { value: "text", label: "Gõ" }]} />
             </div>
+            {support.tts && (
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium text-slate-700">Đọc câu hỏi thành tiếng</p>
+                <Segmented label="Đọc câu hỏi thành tiếng" value={readMode} onChange={setReadMode}
+                  options={[{ value: "off", label: "Tắt" }, { value: "slow", label: "Chậm" }, { value: "normal", label: "Bình thường" }]} />
+                {readMode !== "off" && (
+                  <p className="text-xs text-slate-500">
+                    {voice
+                      ? <>Giọng: {voice.name}. Đồng hồ chuẩn bị chạy sau khi đọc xong.</>
+                      : <>Máy này chưa có giọng đọc {language === "en" ? "tiếng Anh" : "tiếng Việt"} nên câu hỏi chỉ hiện chữ. Edge có sẵn giọng tiếng Việt; trên Windows có thể thêm trong Cài đặt › Thời gian &amp; ngôn ngữ › Giọng nói.</>}
+                  </p>
+                )}
+              </div>
+            )}
             <label className="flex min-h-11 cursor-pointer items-start gap-3 self-end rounded-xl p-2 text-sm text-slate-700 hover:bg-slate-50">
               <input type="checkbox" checked={camera} onChange={(e) => setCamera(e.target.checked)} disabled={!support.record}
                 className="mt-0.5 h-5 w-5 rounded accent-brand-600" />
@@ -395,7 +446,8 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
                         {mode === "voice" && <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-danger-600" aria-hidden />}
                         {mode === "voice" ? "Đang ghi — hãy nói câu trả lời của bạn" : "Gõ câu trả lời của bạn"}
                       </span>
-                    : "Thời gian chuẩn bị: nghĩ ý chính (bối cảnh → việc bạn làm → kết quả)."}
+                    : speaking ? <span className="flex items-center gap-2 font-semibold text-brand-800"><Volume2 className="h-4 w-4 animate-pulse" aria-hidden />Đang đọc câu hỏi…</span>
+                      : "Thời gian chuẩn bị: nghĩ ý chính (bối cảnh → việc bạn làm → kết quả)."}
                 </span>
               </div>
             )}
@@ -403,6 +455,9 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
             {phase === "prep" && (
               <div className="flex flex-wrap gap-2">
                 <Button icon={mode === "voice" ? Mic : PenLine} onClick={beginAnswer}>Bắt đầu trả lời</Button>
+                {reading && turn && (speaking
+                  ? <Button variant="secondary" icon={VolumeX} onClick={stopReading}>Dừng đọc</Button>
+                  : <Button variant="secondary" icon={Volume2} onClick={() => readQuestion(turn.q.question)}>Đọc lại</Button>)}
                 <Button variant="secondary" icon={SkipForward} onClick={skip}>Bỏ qua câu này</Button>
               </div>
             )}

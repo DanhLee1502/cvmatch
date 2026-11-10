@@ -179,3 +179,65 @@ export function startRecording(stream: MediaStream, kind: "audio" | "video"): Re
     },
   };
 }
+
+// ---------- Đọc câu hỏi thành tiếng (giọng có sẵn của trình duyệt/hệ điều hành — miễn phí) ----------
+
+export function speechSynthesisSupported(): boolean {
+  return typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+}
+
+/** Danh sách giọng đọc. Chrome nạp giọng bất đồng bộ (sự kiện voiceschanged) nên chờ tối đa ~1,5 giây. */
+export function loadVoices(): Promise<SpeechSynthesisVoice[]> {
+  if (!speechSynthesisSupported()) return Promise.resolve([]);
+  const now = window.speechSynthesis.getVoices();
+  if (now.length) return Promise.resolve(now);
+  return new Promise((resolve) => {
+    const done = () => {
+      window.speechSynthesis.removeEventListener("voiceschanged", done);
+      clearTimeout(timer);
+      resolve(window.speechSynthesis.getVoices());
+    };
+    const timer = setTimeout(done, 1500);
+    window.speechSynthesis.addEventListener("voiceschanged", done);
+  });
+}
+
+// Giọng nghe tự nhiên hơn được ưu tiên (Edge "Natural/Online", Google, macOS/iOS "Linh"…)
+const PREFERRED_VOICE = /natural|online|neural|google|hoaimy|namminh|linh|premium|enhanced/i;
+
+/** Giọng phù hợp với ngôn ngữ; null nếu máy không có giọng tiếng đó (không đọc bằng giọng sai ngôn ngữ). */
+export function pickVoice(voices: SpeechSynthesisVoice[], language: "vi" | "en"): SpeechSynthesisVoice | null {
+  const prefix = language === "en" ? "en" : "vi";
+  const matching = voices.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(prefix));
+  if (!matching.length) return null;
+  const score = (v: SpeechSynthesisVoice) =>
+    (PREFERRED_VOICE.test(v.name) ? 2 : 0) + (language === "en" && /en-us/i.test(v.lang) ? 1 : 0) + (v.localService ? 0 : 0.5);
+  return [...matching].sort((a, b) => score(b) - score(a))[0];
+}
+
+export function cancelSpeech() {
+  if (speechSynthesisSupported()) window.speechSynthesis.cancel();
+}
+
+/** Đọc một đoạn; resolve khi đọc xong, bị dừng hoặc lỗi. Có hạn giờ dự phòng vì đôi khi trình duyệt không báo đọc xong. */
+export function speak(text: string, voice: SpeechSynthesisVoice, rate = 1): Promise<void> {
+  if (!speechSynthesisSupported() || !text.trim()) return Promise.resolve();
+  cancelSpeech();
+  return new Promise((resolve) => {
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = voice;
+    u.lang = voice.lang;
+    u.rate = rate;
+    u.onend = done;
+    u.onerror = done;
+    const timer = setTimeout(done, Math.max(4000, (text.length * 110) / rate + 2000));
+    window.speechSynthesis.speak(u);
+  });
+}
