@@ -144,6 +144,13 @@ body {
   background-image: linear-gradient(100deg, var(--color-brand-400), var(--color-brand-500) 55%, var(--color-accent-400));
 }
 
+/* Nền sáng gọn cho phần chức năng: xám rất nhạt + lưới chấm mờ (phong cách trang phần mềm cho doanh nghiệp) */
+@utility bg-dot-grid {
+  background-color: #f8fafc;
+  background-image: radial-gradient(rgb(8 47 73 / 0.09) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
 /* Nền lưới màu (mesh) xanh trời sáng cho phần đầu trang */
 @utility bg-sky-mesh {
   background-color: var(--color-brand-100);

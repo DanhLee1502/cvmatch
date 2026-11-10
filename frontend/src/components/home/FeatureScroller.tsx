@@ -14,7 +14,7 @@ import { useHydrated } from "@/lib/hydration";
 
 type Feature = { icon: LucideIcon; title: string; desc: string; points: string[]; href: string; cta: string; preview: () => React.ReactNode };
 
-const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-800";
+const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white";
 
 type Place = "in" | "above" | "below";
 
@@ -42,7 +42,7 @@ function usePlace<T extends Element>(rootMargin = "-8% 0px -12% 0px") {
 
 function Window({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-3xl bg-white text-slate-900 shadow-2xl shadow-brand-950/40 ring-1 ring-white/40">
+    <div className="overflow-hidden rounded-3xl bg-white text-slate-900 shadow-xl shadow-slate-900/10 ring-1 ring-slate-200">
       <div className="flex items-center gap-1.5 border-b border-slate-100 bg-slate-50 px-4 py-3">
         <span className="h-2.5 w-2.5 rounded-full bg-danger-200" /><span className="h-2.5 w-2.5 rounded-full bg-warning-200" /><span className="h-2.5 w-2.5 rounded-full bg-success-200" />
         <span className="ml-3 text-xs font-semibold text-slate-500">{title}</span>
@@ -192,8 +192,8 @@ function FeatureCard({ on, children }: { on: boolean; children: React.ReactNode 
   const { ref, place } = usePlace<HTMLDivElement>();
   const offscreen = { in: "", above: "max-lg:-translate-y-14 max-lg:scale-95 max-lg:opacity-0", below: "max-lg:translate-y-14 max-lg:scale-95 max-lg:opacity-0" };
   return (
-    <div ref={ref} className={`w-full rounded-[28px] border p-6 transition duration-700 ease-[var(--ease-out-soft)] sm:p-8 lg:rounded-[36px] lg:p-12 ${offscreen[place]} ${
-      on ? "border-white/40 bg-white/15 shadow-2xl shadow-brand-950/30 backdrop-blur" : "border-white/10 bg-white/5 lg:opacity-75"}`}>
+    <div ref={ref} className={`w-full rounded-3xl border p-6 transition duration-700 ease-[var(--ease-out-soft)] sm:p-8 lg:p-10 ${offscreen[place]} ${
+      on ? "border-brand-200 bg-white shadow-xl shadow-slate-900/[0.06]" : "border-slate-200 bg-white/80 lg:opacity-60"}`}>
       {children}
     </div>
   );
@@ -236,12 +236,12 @@ export function FeatureScroller() {
   }
 
   return (
-    <section aria-labelledby="features-title" className="bg-sky-band relative overflow-x-clip text-white">
+    <section aria-labelledby="features-title" className="bg-dot-grid relative overflow-x-clip border-y border-slate-200 text-slate-900">
       <div className="mx-auto max-w-6xl px-4 pt-20 sm:pt-24 lg:max-w-[92rem] lg:px-10 2xl:max-w-[110rem]">
         <div className="max-w-2xl">
-          <p className="text-sm font-bold uppercase tracking-widest text-accent-300">Chức năng</p>
-          <h2 id="features-title" className="mt-2 text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">Mọi thứ bạn cần để nộp một CV tốt</h2>
-          <p className="mt-4 text-lg text-brand-100 lg:text-xl">Cuộn xuống để xem từng chức năng hoạt động thế nào.</p>
+          <p className="text-sm font-bold uppercase tracking-widest text-brand-700">Chức năng</p>
+          <h2 id="features-title" className="mt-2 text-3xl font-extrabold tracking-tight text-brand-950 sm:text-5xl">Mọi thứ bạn cần để nộp một CV tốt</h2>
+          <p className="mt-4 text-lg text-slate-600 lg:text-xl">Cuộn xuống để xem từng chức năng hoạt động thế nào.</p>
         </div>
       </div>
 
@@ -267,10 +267,10 @@ export function FeatureScroller() {
                   aria-current={i === active ? "step" : undefined}
                   className={`group grid h-11 place-items-center rounded-full ${ring}`}>
                   <span className={`block h-2.5 rounded-full transition-all duration-500 ease-[var(--ease-out-soft)] ${
-                    i === active ? "w-10 bg-white" : "w-2.5 bg-white/40 group-hover:w-5 group-hover:bg-white/70"}`} />
+                    i === active ? "w-10 bg-brand-700" : "w-2.5 bg-slate-300 group-hover:w-5 group-hover:bg-slate-400"}`} />
                 </button>
               ))}
-              <span className="ml-3 text-base font-semibold text-brand-100">{String(active + 1).padStart(2, "0")} / {String(FEATURES.length).padStart(2, "0")}</span>
+              <span className="ml-3 text-base font-semibold tabular-nums text-slate-600">{String(active + 1).padStart(2, "0")} / {String(FEATURES.length).padStart(2, "0")}</span>
             </div>
           </div>
         </div>
@@ -284,21 +284,24 @@ export function FeatureScroller() {
                 className="lg:flex lg:min-h-[85vh] lg:items-center">
                 <FeatureCard on={on}>
                   <div className="flex items-center gap-4 lg:gap-6">
-                    <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl transition duration-500 ease-[var(--ease-spring)] lg:h-20 lg:w-20 lg:rounded-3xl ${on ? "scale-110 -rotate-6" : ""} ${on ? "bg-white text-brand-700" : "bg-white/15 text-white"}`}>
-                      <f.icon className="h-7 w-7 lg:h-10 lg:w-10" aria-hidden />
+                    <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl transition-colors duration-500 lg:h-16 lg:w-16 ${on ? "bg-brand-700 text-white" : "bg-brand-50 text-brand-700"}`}>
+                      <f.icon className="h-7 w-7 lg:h-8 lg:w-8" aria-hidden />
                     </span>
-                    <span className="text-5xl font-black text-white/25 lg:text-8xl" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
+                    {/* Nhãn số nhỏ thay cho số "01" cỡ lớn */}
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold tabular-nums text-slate-600" aria-hidden>
+                      {String(i + 1).padStart(2, "0")} / {String(FEATURES.length).padStart(2, "0")}
+                    </span>
                   </div>
-                  <h3 className="mt-5 text-2xl font-extrabold sm:text-3xl lg:mt-7 lg:text-5xl lg:leading-tight">{f.title}</h3>
-                  <p className="mt-3 text-base leading-relaxed text-brand-50 sm:text-lg lg:mt-5 lg:text-2xl lg:leading-relaxed">{f.desc}</p>
+                  <h3 className="mt-5 text-2xl font-extrabold text-brand-950 sm:text-3xl lg:mt-6 lg:text-4xl lg:leading-tight">{f.title}</h3>
+                  <p className="mt-3 text-base leading-relaxed text-slate-600 sm:text-lg lg:mt-4 lg:text-xl lg:leading-relaxed">{f.desc}</p>
                   <ul className="mt-4 space-y-1.5 lg:mt-6 lg:space-y-3">
                     {f.points.map((p) => (
-                      <li key={p} className="flex items-start gap-2 text-brand-50 lg:gap-3 lg:text-xl"><CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent-300 lg:mt-1 lg:h-6 lg:w-6" aria-hidden />{p}</li>
+                      <li key={p} className="flex items-start gap-2 text-slate-700 lg:gap-3 lg:text-lg"><CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-600 lg:mt-1" aria-hidden />{p}</li>
                     ))}
                   </ul>
                   <Link href={f.href}
-                    className={`press group mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 font-bold text-brand-800 shadow-lg hover:-translate-y-0.5 hover:bg-brand-50 hover:shadow-xl lg:mt-9 lg:min-h-16 lg:px-9 lg:text-xl ${ring}`}>
-                    {f.cta} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 lg:h-6 lg:w-6" aria-hidden />
+                    className={`press group mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-brand-950 px-6 font-bold text-white shadow-md hover:-translate-y-0.5 hover:bg-brand-900 hover:shadow-lg lg:mt-8 lg:min-h-14 lg:px-8 lg:text-lg ${ring}`}>
+                    {f.cta} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 lg:h-5 lg:w-5" aria-hidden />
                   </Link>
                   {/* Minh hoạ ngay dưới mỗi chức năng trên màn hình nhỏ */}
                   <InlinePreview preview={f.preview} />

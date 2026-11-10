@@ -1,9 +1,9 @@
 "use client";
 
-import { BookOpen, FileSearch, MessageCircle, RotateCcw, SendHorizontal, Square, X } from "lucide-react";
+import { BookOpen, FileSearch, RotateCcw, SendHorizontal, Square, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
-import { LogoMark } from "@/components/Logo";
+import { AssistantMark } from "@/components/chat/AssistantMark";
 import { ConsentCheckbox } from "@/components/consent/ConsentGate";
 import { focusRing } from "@/components/ui";
 import { useConsent } from "@/lib/consent";
@@ -132,9 +132,9 @@ export function ChatWidget() {
     <>
       {!open && (
         <button ref={launcherRef} type="button" onClick={() => setOpen(true)} aria-label="Mở trợ lý CVMatch" aria-haspopup="dialog"
-          className={`press group animate-launcher-in fixed bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center gap-2 rounded-full bg-cta font-semibold text-brand-950 shadow-lg shadow-brand-500/30 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-500/40 hover:brightness-105 sm:bottom-6 sm:right-6 sm:w-auto sm:pl-4 sm:pr-5 ${focusRing}`}>
+          className={`press group animate-launcher-in fixed bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center gap-2 rounded-full bg-cta font-semibold text-brand-950 shadow-lg shadow-brand-500/30 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-500/40 hover:brightness-105 sm:bottom-6 sm:right-6 sm:w-auto sm:pl-2 sm:pr-5 ${focusRing}`}>
           <span aria-hidden className="animate-ping-soft pointer-events-none absolute inset-0 rounded-full bg-brand-400" />
-          <MessageCircle className="relative h-6 w-6 transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-12 group-hover:scale-110" aria-hidden />
+          <AssistantMark className="relative h-11 w-11 drop-shadow-sm transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-12 group-hover:scale-110" />
           <span className="relative hidden sm:inline">Hỏi trợ lý</span>
         </button>
       )}
@@ -144,7 +144,7 @@ export function ChatWidget() {
           className={`fixed inset-0 z-50 flex origin-bottom-right flex-col bg-white sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(42.5rem,calc(100vh-6rem))] sm:w-[26.25rem] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-brand-100 sm:shadow-2xl sm:shadow-brand-900/20 ${
             closing ? "animate-pop-out" : "animate-pop-in"}`}>
           <header className="flex items-center gap-3 border-b border-brand-100 bg-gradient-to-r from-brand-50 to-white px-4 py-3">
-            <LogoMark size={36} />
+            <AssistantMark className="h-10 w-10" />
             <div className="min-w-0 flex-1">
               <h2 id={titleId} className="font-semibold text-slate-900">Trợ lý CVMatch</h2>
               <p className="truncate text-xs text-slate-500">Hỏi về CV, JD, phỏng vấn, việc làm</p>

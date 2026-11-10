@@ -70,6 +70,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
 
 const CREDITS: { name: string; what: string }[] = [
   { name: "Groq", what: "dịch vụ AI chính (model mã nguồn mở gpt-oss, Qwen)" },
+  { name: "Ảnh: Vitaly Gariev / Unsplash", what: "hai ảnh ở mục “Dành cho nhà tuyển dụng” trang chủ (giấy phép Unsplash)" },
   { name: "Google Gemini", what: "AI dự phòng, đọc CV dạng ảnh/bản scan" },
   { name: "Vercel", what: "chạy giao diện web" },
   { name: "Render", what: "chạy máy chủ xử lý" },
