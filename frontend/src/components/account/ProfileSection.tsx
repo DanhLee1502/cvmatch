@@ -300,32 +300,51 @@ export function AccountInfo({ user, profile, onProfile, actions }: {
 // ---------- Giới thiệu bản thân ----------
 
 const ABOUT_FIELDS = [
-  { key: "about", label: "Giới thiệu bản thân", placeholder: "Vd: Sinh viên năm cuối CNTT, thích phân tích dữ liệu và xây dựng chatbot…" },
-  { key: "goals", label: "Mục tiêu", placeholder: "Vd: Tìm vị trí thực tập AI/Data trong 3 tháng tới, hoàn thành chứng chỉ…" },
-  { key: "career_direction", label: "Định hướng nghề nghiệp", placeholder: "Vd: Trong 2–3 năm trở thành Data Analyst, sau đó chuyển sang Machine Learning Engineer…" },
+  { key: "about", label: "Giới thiệu bản thân", view: "Về bản thân", placeholder: "Vd: Sinh viên năm cuối CNTT, thích phân tích dữ liệu và xây dựng chatbot…" },
+  { key: "goals", label: "Mục tiêu", view: "Mục tiêu", placeholder: "Vd: Tìm vị trí thực tập AI/Data trong 3 tháng tới, hoàn thành chứng chỉ…" },
+  { key: "career_direction", label: "Định hướng nghề nghiệp", view: "Định hướng nghề nghiệp", placeholder: "Vd: Trong 2–3 năm trở thành Data Analyst, sau đó chuyển sang Machine Learning Engineer…" },
 ] as const;
 
 type AboutKey = (typeof ABOUT_FIELDS)[number]["key"];
 
-/** Giới thiệu bản thân, mục tiêu, định hướng nghề nghiệp — người dùng tự viết, lưu trong tài khoản. */
-export function AboutForm({ user, profile, onSaved }: { user: User; profile: Profile; onSaved: (p: Profile) => void }) {
+const fromProfile = (p: Profile): Record<AboutKey, string> =>
+  ({ about: p.about, goals: p.goals, career_direction: p.career_direction });
+
+/** Giới thiệu bản thân (gồm mục tiêu, định hướng nghề nghiệp): mặc định chỉ hiện nội dung, bấm "Chỉnh sửa" mới mở ô nhập.
+ *  Lưu xong quay về chế độ xem. */
+export function AboutSection({ user, profile, onSaved }: { user: User; profile: Profile; onSaved: (p: Profile) => void }) {
   const id = useId();
-  const [values, setValues] = useState<Record<AboutKey, string>>({
-    about: profile.about, goals: profile.goals, career_direction: profile.career_direction,
-  });
+  const [editing, setEditing] = useState(false);
+  const [values, setValues] = useState<Record<AboutKey, string>>(() => fromProfile(profile));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const dirty = ABOUT_FIELDS.some((f) => values[f.key].trim() !== profile[f.key]);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const firstRef = useRef<HTMLTextAreaElement>(null);
+  const filled = ABOUT_FIELDS.filter((f) => profile[f.key].trim());
+  const tooLong = ABOUT_FIELDS.some((f) => values[f.key].length > PROFILE_MAX_TEXT);
+
+  function open() {
+    setValues(fromProfile(profile));
+    setError(null);
+    setSaved(false);
+    setEditing(true);
+    requestAnimationFrame(() => firstRef.current?.focus());
+  }
+
+  function close() {
+    setEditing(false);
+    setError(null);
+    requestAnimationFrame(() => editRef.current?.focus());
+  }
 
   async function save() {
     setError(null);
     setBusy(true);
     try {
-      const p = await updateProfile({ name: user.name, ...values });
-      onSaved(p);
-      setValues({ about: p.about, goals: p.goals, career_direction: p.career_direction });
+      onSaved(await updateProfile({ name: user.name, ...values }));
       setSaved(true);
+      close();
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -333,9 +352,42 @@ export function AboutForm({ user, profile, onSaved }: { user: User; profile: Pro
     }
   }
 
+  if (!editing) {
+    return (
+      <div className="space-y-4">
+        {filled.length > 0 ? (
+          <div className="space-y-4 rounded-2xl bg-brand-50/40 p-4 ring-1 ring-brand-100 sm:p-5">
+            {filled.map((f) => (
+              <section key={f.key}>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-brand-700">{f.view}</h3>
+                <p className="mt-1 whitespace-pre-line break-words leading-relaxed text-slate-800">{profile[f.key]}</p>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-2xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm leading-relaxed text-slate-600">
+            Bạn chưa viết giới thiệu. Viết vài dòng về bạn, mục tiêu và định hướng nghề nghiệp — để tự nhìn lại và dùng khi
+            viết phần tóm tắt CV hay thư xin việc. Chỉ bạn xem được.
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button ref={editRef} variant={filled.length ? "secondary" : "primary"} icon={PencilLine} onClick={open}>
+            {filled.length ? "Chỉnh sửa" : "Viết giới thiệu"}
+          </Button>
+          {saved && (
+            <span role="status" className="inline-flex items-center gap-1.5 text-sm text-success-700">
+              <Check className="h-4 w-4" aria-hidden /> Đã lưu
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {ABOUT_FIELDS.map((f) => (
+      <p className="text-sm leading-relaxed text-slate-600">Để trống mục nào thì mục đó không hiện. Chỉ bạn xem được.</p>
+      {ABOUT_FIELDS.map((f, i) => (
         <div key={f.key} className="space-y-1.5">
           <div className="flex items-baseline justify-between gap-2">
             <label htmlFor={`${id}-${f.key}`} className="text-sm font-semibold text-slate-800">{f.label}</label>
@@ -343,26 +395,17 @@ export function AboutForm({ user, profile, onSaved }: { user: User; profile: Pro
               {values[f.key].length.toLocaleString("vi-VN")}/{PROFILE_MAX_TEXT.toLocaleString("vi-VN")}
             </span>
           </div>
-          <textarea id={`${id}-${f.key}`} rows={4} value={values[f.key]} placeholder={f.placeholder}
-            onChange={(e) => { setValues((v) => ({ ...v, [f.key]: e.target.value })); setSaved(false); }}
+          <textarea id={`${id}-${f.key}`} ref={i === 0 ? firstRef : undefined} rows={4} value={values[f.key]}
+            placeholder={f.placeholder} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+            onKeyDown={(e) => { if (e.key === "Escape" && !busy) close(); }}
             className="w-full resize-y rounded-2xl border border-slate-300 bg-white p-3 text-base leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-sm" />
         </div>
       ))}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button icon={Save} loading={busy} disabled={!dirty || ABOUT_FIELDS.some((f) => values[f.key].length > PROFILE_MAX_TEXT)} onClick={save}>
-          Lưu
-        </Button>
-        {saved && !dirty && (
-          <span role="status" className="inline-flex items-center gap-1.5 text-sm text-success-700">
-            <Check className="h-4 w-4" aria-hidden /> Đã lưu
-          </span>
-        )}
-        {dirty && !busy && (
-          <button type="button" className={`${ghost} inline-flex items-center gap-1.5`}
-            onClick={() => setValues({ about: profile.about, goals: profile.goals, career_direction: profile.career_direction })}>
-            <X className="h-4 w-4" aria-hidden /> Bỏ thay đổi
-          </button>
-        )}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button icon={Save} loading={busy} disabled={tooLong} onClick={save}>Lưu</Button>
+        <button type="button" className={`${ghost} inline-flex items-center gap-1.5`} disabled={busy} onClick={close}>
+          <X className="h-4 w-4" aria-hidden /> Huỷ
+        </button>
       </div>
       <ErrorAlert message={error} />
     </div>

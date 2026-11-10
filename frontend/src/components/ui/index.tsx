@@ -12,6 +12,7 @@ export const focusRing =
 export const cardSurface = "rounded-3xl border border-brand-100 bg-white shadow-lg shadow-brand-900/5";
 
 type ButtonProps =React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  ref?: React.Ref<HTMLButtonElement>; // React 19: ref là prop thường, được chuyển xuống <button> qua ...rest
   variant?: "primary" | "secondary";
   loading?: boolean;
   icon?: LucideIcon;

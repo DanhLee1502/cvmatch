@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import { ChangePasswordForm } from "@/components/account/ChangePasswordForm";
 import { ConfirmButton } from "@/components/account/ConfirmButton";
-import { AboutForm, AccountInfo } from "@/components/account/ProfileSection";
+import { AboutSection, AccountInfo } from "@/components/account/ProfileSection";
 import { ConsentCheckbox } from "@/components/consent/ConsentGate";
 import { RequireLogin } from "@/components/account/RequireLogin";
 import { PageHero } from "@/components/PageHero";
@@ -60,12 +60,8 @@ function Account() {
       </Card>
 
       <Card title="Giới thiệu bản thân" icon={NotebookPen}>
-        <p className="mb-4 text-sm leading-relaxed text-slate-600">
-          Viết vài dòng về bạn, mục tiêu và hướng đi nghề nghiệp — để tự nhìn lại và dùng khi viết phần tóm tắt CV hay thư
-          xin việc. Chỉ bạn xem được.
-        </p>
         {profile ? (
-          <AboutForm key={user.id} user={user} profile={profile} onSaved={setProfile} />
+          <AboutSection key={user.id} user={user} profile={profile} onSaved={setProfile} />
         ) : !profileError && (
           <div className="h-48 animate-pulse rounded-2xl bg-slate-100" aria-busy="true" aria-label="Đang tải" />
         )}
