@@ -18,6 +18,8 @@ const font = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
+  // Địa chỉ gốc cho link tuyệt đối trong thẻ meta (ảnh xem trước khi chia sẻ, canonical của bài viết)
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://cvmatchvn.vercel.app"),
   title: "CVMatch — Đánh giá CV theo JD",
   description: "Chấm điểm mức độ phù hợp giữa CV và mô tả công việc, gợi ý chỉnh sửa CV.",
 };

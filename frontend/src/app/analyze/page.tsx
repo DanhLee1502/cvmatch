@@ -12,6 +12,7 @@ import { SaveToApplications } from "@/components/jobs/ApplicationsBoard";
 import { JobSearchLinks } from "@/components/jobs/JobSearchLinks";
 import { NextSteps } from "@/components/result/NextSteps";
 import { ProgressCard, type Round } from "@/components/result/ProgressCard";
+import { ShareResult } from "@/components/result/ShareResult";
 import { DownloadPdfButton } from "@/components/result/PdfReport";
 import { ResultView } from "@/components/result/ResultView";
 import { SavedNotice } from "@/components/result/SavedNotice";
@@ -206,6 +207,7 @@ export default function AnalyzePage() {
         <ResultView result={result} />
         <div className="mt-6 space-y-6">
           <FeedbackWidget page="analyze" analysisId={result.history_id} />
+          <ShareResult result={result} />
           {/* key: mỗi lần phân tích lại, bảng gợi ý / bản nháp bắt đầu từ CV mới */}
           <SuggestionPanel key={rounds} cvText={cvText} analysis={result} onReanalyze={reanalyze} reanalyzing={reanalyzing} />
           {reanalyzeError && (
