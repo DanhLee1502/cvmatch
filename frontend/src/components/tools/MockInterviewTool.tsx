@@ -22,6 +22,25 @@ import { AnswerPractice } from "./AnswerPractice";
 const PREP_SECONDS = 30;
 type ReadMode = "off" | "slow" | "normal";
 const READ_RATE: Record<Exclude<ReadMode, "off">, number> = { slow: 0.85, normal: 1 };
+const VOLUME_KEY = "cvmatch-tts-volume"; // nhớ âm lượng giọng đọc trên máy này (chỉ là tiện ích, mất cũng không sao)
+
+/** Thanh trượt âm lượng giọng đọc câu hỏi (0–100%). Chỉ giảm được so với âm lượng của máy, không làm to hơn. */
+function VolumeSlider({ value, onChange, compact = false }: { value: number; onChange: (v: number) => void; compact?: boolean }) {
+  const id = useId();
+  const pct = Math.round(value * 100);
+  const Icon = pct === 0 ? VolumeX : Volume2;
+  return (
+    <div className={`flex items-center gap-3 ${compact ? "min-h-11" : "min-h-11 pt-1"}`}>
+      <label htmlFor={id} className={`flex shrink-0 items-center gap-1.5 text-sm ${compact ? "text-slate-600" : "font-medium text-slate-700"}`}>
+        <Icon className="h-4 w-4" aria-hidden /> Âm lượng
+      </label>
+      <input id={id} type="range" min={0} max={100} step={5} value={pct} aria-valuetext={`${pct}%`}
+        onChange={(e) => onChange(Number(e.target.value) / 100)}
+        className="h-11 w-full min-w-24 max-w-56 cursor-pointer accent-brand-600" />
+      <span className="w-10 shrink-0 text-right text-sm tabular-nums text-slate-600" aria-hidden>{pct}%</span>
+    </div>
+  );
+}
 type Phase = "setup" | "loading" | "prep" | "answer" | "review" | "grading" | "report";
 
 interface Turn {
@@ -51,6 +70,7 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
   const [readMode, setReadMode] = useState<ReadMode>("normal");
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [speaking, setSpeaking] = useState(false);
+  const [volume, setVolumeState] = useState(1);
 
   const [phase, setPhase] = useState<Phase>("setup");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -77,6 +97,7 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
   const previewRef = useRef<HTMLVideoElement>(null);
   const speakingRef = useRef(false);
   const frozenLeft = useRef(PREP_SECONDS);
+  const volumeRef = useRef(1); // đọc trong hàm async (câu đầu đọc ngay sau khi tạo câu hỏi xong)
   const readToken = useRef(0); // tăng mỗi lần dừng/đọc câu khác → kết quả đọc cũ bị bỏ qua
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const serverAudio = useRef(new Map<string, Promise<string>>()); // câu hỏi → URL blob giọng đọc máy chủ
@@ -94,6 +115,10 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
     /* eslint-disable-next-line react-hooks/set-state-in-effect -- đọc khả năng của trình duyệt sau khi hydrate */
     setSupport({ speech: browserSpeechSupported(), record: mediaRecordingSupported(), tts: speechSynthesisSupported() });
     loadVoices().then(setVoices).catch(() => {});
+    try {
+      const saved = Number(localStorage.getItem(VOLUME_KEY));
+      if (localStorage.getItem(VOLUME_KEY) !== null && saved >= 0 && saved <= 1) { volumeRef.current = saved; setVolumeState(saved); }
+    } catch { /* chế độ riêng tư / bị chặn lưu trữ → dùng 100% */ }
     const unwatch = watchVoices(setVoices); // giọng online của Edge có thể tới muộn
     getInterviewQuota().then((q) => { serverTtsRef.current = !!q.server_tts; setQuota(q); })
       .catch(() => { /* backend đang ngủ — hiện lại khi bắt đầu */ });
@@ -148,6 +173,14 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
     }
   }
 
+  /** Đổi âm lượng: giọng máy chủ đổi ngay cả khi đang đọc; giọng trình duyệt áp dụng từ lần đọc sau. */
+  function setVolume(v: number) {
+    volumeRef.current = v;
+    setVolumeState(v);
+    if (audioRef.current) audioRef.current.volume = v;
+    try { localStorage.setItem(VOLUME_KEY, String(v)); } catch { /* bỏ qua */ }
+  }
+
   function stopReading() {
     readToken.current++;
     speakingRef.current = false;
@@ -180,6 +213,7 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
     if (token !== readToken.current) return "stopped";
     const audio = new Audio(url);
     audio.playbackRate = rate;
+    audio.volume = volumeRef.current;
     audioRef.current = audio;
     return new Promise((resolve) => {
       audio.onended = () => resolve("done");
@@ -201,7 +235,7 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
     speakingRef.current = true;
     setSpeaking(true);
     void (async () => {
-      let r: SpeakResult | "blocked" | string = voice ? await speak(text, voiceList, rate) : "failed";
+      let r: SpeakResult | "blocked" | string = voice ? await speak(text, voiceList, rate, volumeRef.current) : "failed";
       if (r === "failed" && serverTtsRef.current && token === readToken.current) r = await playServer(text, token, rate);
       if (token !== readToken.current || !speakingRef.current) return;
       speakingRef.current = false;
@@ -432,6 +466,7 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
                 <p className="text-sm font-medium text-slate-700">Đọc câu hỏi thành tiếng</p>
                 <Segmented label="Đọc câu hỏi thành tiếng" value={readMode} onChange={setReadMode}
                   options={[{ value: "off", label: "Tắt" }, { value: "slow", label: "Chậm" }, { value: "normal", label: "Bình thường" }]} />
+                {readMode !== "off" && <VolumeSlider value={volume} onChange={setVolume} />}
                 {readMode !== "off" && (
                   <p className="text-xs text-slate-500">
                     {voice
@@ -545,6 +580,8 @@ export function MockInterviewTool({ cvText, jdText, onJdChange }: { cvText: stri
                 <Button variant="secondary" icon={SkipForward} onClick={skip}>Bỏ qua câu này</Button>
               </div>
             )}
+
+            {phase === "prep" && reading && <VolumeSlider value={volume} onChange={setVolume} compact />}
 
             {phase === "prep" && readMode !== "off" && !voice && !serverTts && (
               <p className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-700 ring-1 ring-slate-200">

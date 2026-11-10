@@ -248,7 +248,7 @@ export function cancelSpeech() {
 const CANCEL_GAP_MS = 150;
 const START_TIMEOUT_MS = 6000; // giọng online cần tải âm thanh; quá lâu chưa phát → coi như lỗi, thử giọng khác
 
-function speakOnce(text: string, voice: SpeechSynthesisVoice, rate: number, token: number): Promise<SpeakResult> {
+function speakOnce(text: string, voice: SpeechSynthesisVoice, rate: number, volume: number, token: number): Promise<SpeakResult> {
   const synth = window.speechSynthesis;
   return new Promise((resolve) => {
     let finished = false;
@@ -270,6 +270,7 @@ function speakOnce(text: string, voice: SpeechSynthesisVoice, rate: number, toke
       u.voice = voice;
       u.lang = voice.lang;
       u.rate = rate;
+      u.volume = volume; // 0–1; trình duyệt không cho đổi âm lượng của lời đang đọc
       u.onstart = () => {
         started = true;
         clearTimeout(startTimer);
@@ -296,11 +297,11 @@ function speakOnce(text: string, voice: SpeechSynthesisVoice, rate: number, toke
 
 /** Đọc một đoạn bằng giọng đầu tiên phát được trong danh sách. "stopped": bị dừng (cancelSpeech / đọc câu khác);
  *  "failed": không giọng nào phát được (lỗi mạng của giọng online, trình duyệt chặn…). */
-export async function speak(text: string, voices: SpeechSynthesisVoice[], rate = 1): Promise<SpeakResult> {
+export async function speak(text: string, voices: SpeechSynthesisVoice[], rate = 1, volume = 1): Promise<SpeakResult> {
   if (!speechSynthesisSupported() || !text.trim() || !voices.length) return "failed";
   const token = ++speechToken;
   for (const voice of voices.slice(0, 3)) {
-    const r = await speakOnce(text, voice, rate, token);
+    const r = await speakOnce(text, voice, rate, volume, token);
     if (r !== "failed" || token !== speechToken) return r === "failed" ? "stopped" : r;
   }
   return "failed";
