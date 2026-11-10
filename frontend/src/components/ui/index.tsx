@@ -63,7 +63,7 @@ export function Card({ title, icon: Icon, children, className = "", actions }: {
 export function ErrorAlert({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="flex items-start gap-2 rounded-xl bg-danger-50 p-3 text-sm text-danger-700 ring-1 ring-danger-200">
+    <p key={message} role="alert" className="animate-msg-in flex items-start gap-2 rounded-xl bg-danger-50 p-3 text-sm text-danger-700 ring-1 ring-danger-200">
       <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       {message}
     </p>

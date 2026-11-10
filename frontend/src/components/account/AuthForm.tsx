@@ -1,9 +1,9 @@
 "use client";
 
-import { Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { PolicyLinks } from "@/components/consent/ConsentGate";
 import { Button, ErrorAlert, focusRing } from "@/components/ui";
@@ -28,6 +28,16 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [touched, setTouched] = useState({ email: false, password: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  /** Rung form một lần (chạy lại được nếu bấm liên tiếp). */
+  function shake() {
+    const el = formRef.current;
+    if (!el) return;
+    el.classList.remove("animate-shake");
+    void el.offsetWidth;
+    el.classList.add("animate-shake");
+  }
 
   const emailError = touched.email && !EMAIL.test(email.trim()) ? "Email chưa đúng định dạng (vd: ban@gmail.com)." : null;
   const passwordError = touched.password && isRegister && password.length < MIN_PASSWORD
@@ -40,7 +50,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     e.preventDefault();
     setTouched({ email: true, password: true });
     setAcceptTouched(true);
-    if (!valid) return;
+    if (!valid) { shake(); return; }
     setError(null);
     setLoading(true);
     try {
@@ -52,34 +62,39 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       router.push(isRegister ? "/analyze" : "/history");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Có lỗi xảy ra.");
+      shake();
     } finally {
       setLoading(false);
     }
   }
 
   const input = (bad: boolean) =>
-    `min-h-11 w-full rounded-xl border bg-white px-3 text-base text-slate-900 focus:outline-none focus:ring-2 sm:text-sm ${
-      bad ? "border-danger-600 focus:ring-danger-200" : "border-slate-300 focus:border-brand-600 focus:ring-brand-200"
+    `min-h-11 w-full rounded-xl border bg-white px-3 text-base text-slate-900 transition-[border-color,box-shadow,background-color] duration-200 ease-[var(--ease-out-soft)] focus:outline-none focus:ring-4 sm:text-sm ${
+      bad ? "border-danger-600 bg-danger-50/40 focus:ring-danger-100" : "border-slate-300 hover:border-brand-300 focus:border-brand-600 focus:ring-brand-100"
     }`;
+  // Nhãn đổi màu khi ô bên dưới đang được nhập
+  const label = "block text-sm font-medium text-slate-700 transition-colors duration-200 group-focus-within:text-brand-700";
+  const errMsg = "animate-msg-in text-sm text-danger-700";
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4">
+    <form ref={formRef} onSubmit={submit} noValidate onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.classList.remove("animate-shake"); }}
+      className="stagger-in space-y-4 [--d:200ms]">
       {isRegister && (
-        <div className="space-y-1">
-          <label htmlFor={`${id}-name`} className="block text-sm font-medium text-slate-700">Tên hiển thị <span className="font-normal text-slate-500">(không bắt buộc)</span></label>
+        <div className="group space-y-1">
+          <label htmlFor={`${id}-name`} className={label}>Tên hiển thị <span className="font-normal text-slate-500">(không bắt buộc)</span></label>
           <input id={`${id}-name`} value={name} onChange={(e) => setName(e.target.value)} maxLength={100}
             autoComplete="name" className={input(false)} />
         </div>
       )}
-      <div className="space-y-1">
-        <label htmlFor={`${id}-email`} className="block text-sm font-medium text-slate-700">Email</label>
+      <div className="group space-y-1">
+        <label htmlFor={`${id}-email`} className={label}>Email</label>
         <input id={`${id}-email`} type="email" inputMode="email" autoComplete="email" required value={email}
           onChange={(e) => setEmail(e.target.value)} onBlur={() => setTouched((t) => ({ ...t, email: true }))}
           aria-invalid={!!emailError} aria-describedby={emailError ? `${id}-email-err` : undefined} className={input(!!emailError)} />
-        {emailError && <p id={`${id}-email-err`} className="text-sm text-danger-700">{emailError}</p>}
+        {emailError && <p id={`${id}-email-err`} className={errMsg}>{emailError}</p>}
       </div>
-      <div className="space-y-1">
-        <label htmlFor={`${id}-password`} className="block text-sm font-medium text-slate-700">Mật khẩu</label>
+      <div className="group space-y-1">
+        <label htmlFor={`${id}-password`} className={label}>Mật khẩu</label>
         <div className="relative">
           <input id={`${id}-password`} type={show ? "text" : "password"} required value={password}
             autoComplete={isRegister ? "new-password" : "current-password"}
@@ -88,12 +103,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             aria-describedby={[passwordError ? `${id}-pw-err` : "", isRegister ? `${id}-pw-hint` : ""].filter(Boolean).join(" ") || undefined}
             className={`${input(!!passwordError)} pr-12`} />
           <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-            className={`absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 ${focusRing}`}>
-            {show ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+            className={`press absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 ${focusRing}`}>
+            {show ? <EyeOff key="off" className="animate-launcher-in h-4 w-4" aria-hidden /> : <Eye key="on" className="animate-launcher-in h-4 w-4" aria-hidden />}
           </button>
         </div>
         {isRegister && !passwordError && <p id={`${id}-pw-hint`} className="text-sm text-slate-500">Ít nhất {MIN_PASSWORD} ký tự.</p>}
-        {passwordError && <p id={`${id}-pw-err`} className="text-sm text-danger-700">{passwordError}</p>}
+        {passwordError && <p id={`${id}-pw-err`} className={errMsg}>{passwordError}</p>}
         {!isRegister && (
           <p className="text-right text-sm">
             <Link href="/forgot-password" className={`inline-flex min-h-11 items-center rounded font-semibold text-brand-700 hover:underline ${focusRing}`}>
@@ -104,20 +119,20 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       </div>
 
       {isRegister && (
-        <div className="space-y-1">
+        <div className="group space-y-1">
           <div className="flex items-start gap-3">
             <span className="-m-3 flex h-11 w-11 shrink-0 items-center justify-center">
               <input id={`${id}-accept`} type="checkbox" checked={accept}
                 onChange={(e) => { setAccept(e.target.checked); setAcceptTouched(true); }}
                 aria-invalid={!!acceptError} aria-describedby={acceptError ? `${id}-accept-err` : undefined}
-                className={`h-5 w-5 cursor-pointer rounded accent-brand-600 ${focusRing}`} />
+                className={`h-5 w-5 cursor-pointer rounded accent-brand-600 transition-transform duration-200 ease-[var(--ease-spring)] active:scale-90 ${focusRing}`} />
             </span>
             <label htmlFor={`${id}-accept`} className="cursor-pointer text-sm leading-relaxed text-slate-700">
               Tôi <b>đủ 16 tuổi trở lên</b> và đồng ý với <PolicyLinks />, gồm việc gửi nội dung CV/JD tới dịch vụ AI
               (Groq, Google Gemini — máy chủ ở nước ngoài) để phân tích.
             </label>
           </div>
-          {acceptError && <p id={`${id}-accept-err`} className="text-sm text-danger-700">{acceptError}</p>}
+          {acceptError && <p id={`${id}-accept-err`} className={errMsg}>{acceptError}</p>}
         </div>
       )}
 
@@ -128,8 +143,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
       <p className="text-center text-sm text-slate-600">
         {isRegister ? "Đã có tài khoản? " : "Chưa có tài khoản? "}
-        <Link href={isRegister ? "/login" : "/register"} className={`rounded font-semibold text-brand-700 hover:underline ${focusRing}`}>
+        <Link href={isRegister ? "/login" : "/register"} className={`group/sw inline-flex items-center gap-1 rounded font-semibold text-brand-700 hover:underline ${focusRing}`}>
           {isRegister ? "Đăng nhập" : "Đăng ký miễn phí"}
+          <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[var(--ease-spring)] group-hover/sw:translate-x-1" aria-hidden />
         </Link>
       </p>
     </form>

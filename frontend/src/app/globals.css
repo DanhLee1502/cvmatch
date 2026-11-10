@@ -192,6 +192,30 @@ body:has(main[data-home]) .site-header-fallback {
   animation: flash-ring 0.8s var(--ease-out-soft) 1 both;
 }
 
+/* Trang đăng nhập / đăng ký: các phần con hiện lần lượt (--d: độ trễ bắt đầu) */
+.stagger-in > * {
+  animation: fade-up 0.5s var(--ease-out-soft) backwards;
+  animation-delay: calc(var(--d, 0ms) + 60ms * var(--n, 0));
+}
+.stagger-in > :nth-child(1) { --n: 0; }
+.stagger-in > :nth-child(2) { --n: 1; }
+.stagger-in > :nth-child(3) { --n: 2; }
+.stagger-in > :nth-child(4) { --n: 3; }
+.stagger-in > :nth-child(5) { --n: 4; }
+.stagger-in > :nth-child(6) { --n: 5; }
+.stagger-in > :nth-child(7) { --n: 6; }
+.stagger-in > :nth-child(8) { --n: 7; }
+
+/* Rung nhẹ khi nhập sai / đăng nhập không được */
+@keyframes shake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -8px 0; }
+  40% { translate: 7px 0; }
+  60% { translate: -4px 0; }
+  80% { translate: 2px 0; }
+}
+.animate-shake { animation: shake 0.42s var(--ease-out-soft); }
+
 /* Menu 3 gạch trên điện thoại: mở chậm và êm, đóng nhanh; các mục hiện lần lượt */
 .drop-menu {
   transform-origin: top;
