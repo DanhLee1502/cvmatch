@@ -49,7 +49,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
-      - run: npx tsc --noEmit -p .
+      # build trước: Next tạo next-env.d.ts và .next/types (LayoutProps, kiểu cho import ảnh) mà tsc cần
       - run: npm run build
+      - run: npx tsc --noEmit -p .
       - name: npm audit (production dependencies)
         run: npm audit --omit=dev --audit-level=high

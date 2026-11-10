@@ -1,4 +1,5 @@
 import io
+import os
 
 import docx
 import pymupdf as fitz
@@ -15,7 +16,12 @@ CV_BODY = (
     "Nguyễn Văn An - Backend Developer. Kinh nghiệm 3 năm Python, FastAPI, PostgreSQL. "
     "Xây dựng hệ thống thanh toán phục vụ 1 triệu người dùng. Tốt nghiệp Đại học Bách khoa Hà Nội."
 )
-FONT = "C:/Windows/Fonts/arial.ttf"  # font có dấu tiếng Việt
+# Font có dấu tiếng Việt, theo hệ điều hành (CI GitHub chạy Ubuntu: có sẵn DejaVu Sans)
+_FONTS = ("C:/Windows/Fonts/arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+          "/System/Library/Fonts/Supplemental/Arial.ttf", "/Library/Fonts/Arial.ttf")
+FONT = next((f for f in _FONTS if os.path.exists(f)), None)
+if FONT is None:  # không có font nào → báo rõ thay vì lỗi khó hiểu của PyMuPDF
+    raise RuntimeError(f"Không tìm thấy font có dấu tiếng Việt để tạo PDF mẫu (đã thử: {_FONTS})")
 
 
 def make_pdf(lines: list[tuple[str, tuple]], dark_box: bool = False) -> bytes:
