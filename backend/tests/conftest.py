@@ -35,4 +35,5 @@ def _no_real_ai(monkeypatch):
     from app.services.career_tools import tts
     monkeypatch.setattr(settings, "tts_providers", [])
     tts._cache.clear()
+    monkeypatch.setattr(tts, "_tts_client", None)
     monkeypatch.setattr(tts, "_cache_bytes", 0)

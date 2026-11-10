@@ -90,7 +90,7 @@ def test_gemini_parses_pcm_and_respects_global_cap(monkeypatch):
             part = SimpleNamespace(inline_data=SimpleNamespace(data=b"\x00\x00" * 100, mime_type="audio/L16;codec=pcm;rate=24000"))
             return SimpleNamespace(candidates=[SimpleNamespace(content=SimpleNamespace(parts=[part]))], usage_metadata=None)
 
-    monkeypatch.setattr(gemini, "get_client", lambda: SimpleNamespace(aio=SimpleNamespace(models=Models())))
+    monkeypatch.setattr(tts, "_gemini_client", lambda: SimpleNamespace(aio=SimpleNamespace(models=Models())))
     monkeypatch.setattr(gemini, "_record_usage", lambda *_: None)
     data, mime = asyncio.run(tts._gemini(Q, "vi"))
     assert mime == "audio/wav" and data[:4] == b"RIFF" and seen["model"] == "tts-model" and seen["contents"] == Q
@@ -154,3 +154,15 @@ def test_edge_retries_when_microsoft_returns_no_audio(monkeypatch):
     with pytest.raises(RuntimeError, match="no audio"):
         asyncio.run(tts._edge(Q, "vi"))
     assert len(attempts) == 3
+
+
+def test_gemini_tts_client_uses_v1beta(monkeypatch):
+    """google-genai 3.x gọi API v1 mặc định → speechConfig bị từ chối; client TTS phải chỉ định v1beta."""
+    from app.services.llm import gemini
+
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(tts, "_tts_client", None)
+    monkeypatch.setattr(gemini, "_client", None)
+    client = tts._gemini_client()
+    assert client._api_client._http_options.api_version == "v1beta"
+    assert gemini.get_client() is not client          # client chung của các chức năng khác không bị đổi

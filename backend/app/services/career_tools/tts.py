@@ -33,6 +33,7 @@ CACHE_MAX_BYTES = 16 * 1024 * 1024
 DAY_S = 86400
 GEMINI_GLOBAL_KEY = "tts-gemini:global"
 
+_tts_client = None  # client Gemini riêng cho TTS (API v1beta), xem _gemini_client()
 _cache: OrderedDict[str, tuple[bytes, str]] = OrderedDict()
 _cache_bytes = 0
 
@@ -121,6 +122,21 @@ def _pcm_to_wav(pcm: bytes, rate: int) -> bytes:
     return buf.getvalue()
 
 
+def _gemini_client():
+    """google-genai 3.x mặc định gọi API v1, nơi chưa có `speechConfig` (lỗi 400 "Unknown name speechConfig") —
+    TTS phải đi qua v1beta. Dùng client riêng để không đổi phiên bản API của các chức năng Gemini khác."""
+    global _tts_client
+    from app.services.llm import gemini
+
+    if _tts_client is None:
+        gemini.get_client()  # kiểm tra có key (ném LLMError như các chức năng khác)
+        from google import genai
+        from google.genai import types
+        _tts_client = genai.Client(api_key=gemini.api_key(), http_options=types.HttpOptions(
+            timeout=settings.gemini_timeout_s * 1000, api_version="v1beta"))
+    return _tts_client
+
+
 def _gemini_quota_left() -> bool:
     from app.services.usage import store
     used, _ = store.used_since(GEMINI_GLOBAL_KEY, time.time() - DAY_S)
@@ -142,7 +158,7 @@ async def _gemini(text: str, language: str) -> tuple[bytes, str]:
         speech_config=types.SpeechConfig(voice_config=types.VoiceConfig(
             prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=GEMINI_VOICE))),
     )
-    client = gemini.get_client()
+    client = _gemini_client()
     last: Exception | None = None
     for model in settings.tts_gemini_models:
         try:
