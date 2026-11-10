@@ -6,14 +6,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import * as api from "@/lib/api";
 import { useHydrated } from "@/lib/hydration";
-import type { User } from "@/types/account";
+import type { RegisterPending, User } from "@/types/account";
 
 interface AuthState {
   user: User | null;
   loading: boolean; // đang kiểm tra phiên lúc mở trang
   slow: boolean; // kiểm tra phiên lâu bất thường (máy chủ đang khởi động): thanh menu hiện nút đăng nhập, không chờ tiếp
   login: (email: string, password: string) => Promise<User>;
-  register: (email: string, password: string, name: string, acceptTerms: boolean) => Promise<User>;
+  /** Trả về RegisterPending khi phải nhập mã gửi tới email (chưa đăng nhập), User khi tạo tài khoản ngay. */
+  register: (email: string, password: string, name: string, acceptTerms: boolean) => Promise<User | RegisterPending>;
+  verifyRegistration: (email: string, code: string) => Promise<User>;
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   /** Cập nhật thông tin người dùng sau khi đổi tên, email, ảnh đại diện. */
@@ -47,7 +49,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return u;
   }, []);
   const register = useCallback(async (email: string, password: string, name: string, acceptTerms: boolean) => {
-    const u = await api.register(email, password, name, acceptTerms);
+    const r = await api.register(email, password, name, acceptTerms);
+    if ("verification_required" in r) return r;
+    changed.current = true;
+    setUser(r);
+    return r;
+  }, []);
+  const verifyRegistration = useCallback(async (email: string, code: string) => {
+    const u = await api.verifyRegistration(email, code);
     changed.current = true;
     setUser(u);
     return u;
@@ -68,8 +77,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(u);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, slow, login, register, logout, deleteAccount, updateUser }),
-    [user, loading, slow, login, register, logout, deleteAccount, updateUser]);
+  const value = useMemo(() => ({ user, loading, slow, login, register, verifyRegistration, logout, deleteAccount, updateUser }),
+    [user, loading, slow, login, register, verifyRegistration, logout, deleteAccount, updateUser]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

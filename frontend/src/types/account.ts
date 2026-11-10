@@ -9,6 +9,13 @@ export interface User {
   avatar_version?: number | null; // có ảnh đại diện → thời điểm đổi ảnh gần nhất
 }
 
+// Đăng ký đang chờ nhập mã gửi tới email — khớp với RegisterPending trong backend/app/api/routes/auth.py
+export interface RegisterPending {
+  verification_required: true;
+  email: string;
+  code_ttl_min: number;
+}
+
 // Hồ sơ tự viết — khớp với ProfileOut trong backend/app/api/routes/auth.py
 export interface Profile {
   about: string;

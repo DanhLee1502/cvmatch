@@ -43,6 +43,9 @@ services:
       - key: RATE_LIMIT_PER_DAY_USER
         value: "40"
       # Quên mật khẩu: API key Brevo + địa chỉ gửi đã xác minh trong Brevo + địa chỉ trang web (để lấy logo trong email)
+      # Đăng ký phải nhập mã gửi qua email (Brevo). Email không tới được → đặt "false" để đăng ký thẳng như trước
+      - key: REGISTER_EMAIL_VERIFICATION
+        value: "true"
       - key: BREVO_API_KEY
         sync: false
       - key: EMAIL_FROM

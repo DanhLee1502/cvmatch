@@ -10,6 +10,8 @@ import { Button, ErrorAlert, focusRing } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { setConsent } from "@/lib/consent";
 
+import { RegisterCodeStep } from "./RegisterCodeStep";
+
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const MIN_PASSWORD = 8;
 
@@ -28,6 +30,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [touched, setTouched] = useState({ email: false, password: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ email: string; ttlMin: number } | null>(null); // chờ nhập mã email
   const formRef = useRef<HTMLFormElement>(null);
 
   /** Rung form một lần (chạy lại được nếu bấm liên tiếp). */
@@ -55,8 +58,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     setLoading(true);
     try {
       if (isRegister) {
-        await register(email.trim(), password, name.trim(), accept);
+        const r = await register(email.trim(), password, name.trim(), accept);
         setConsent(true); // ô đồng ý khi đăng ký gồm cả việc gửi CV tới AI → không hỏi lại ở trang phân tích
+        if ("verification_required" in r) {
+          setPending({ email: r.email, ttlMin: r.code_ttl_min }); // tài khoản được tạo sau khi nhập đúng mã
+          return;
+        }
       }
       else await login(email.trim(), password);
       router.push(isRegister ? "/analyze" : "/history");
@@ -75,6 +82,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   // Nhãn đổi màu khi ô bên dưới đang được nhập
   const label = "block text-sm font-medium text-slate-700 transition-colors duration-200 group-focus-within:text-brand-700";
   const errMsg = "animate-msg-in text-sm text-danger-700";
+
+  if (pending) {
+    return (
+      <RegisterCodeStep email={pending.email} ttlMin={pending.ttlMin}
+        onBack={() => { setPending(null); setError(null); }} onDone={() => router.push("/analyze")} />
+    );
+  }
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.classList.remove("animate-shake"); }}

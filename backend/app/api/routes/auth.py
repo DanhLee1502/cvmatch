@@ -86,6 +86,22 @@ class EmailChangeConfirm(BaseModel):
     code: str = Field(..., max_length=12)
 
 
+class RegisterPending(BaseModel):
+    """Đăng ký đang chờ nhập mã gửi tới email (giống hệt nhau dù email đã có tài khoản hay chưa)."""
+    verification_required: bool = True
+    email: str
+    code_ttl_min: int
+
+
+class RegisterVerifyRequest(BaseModel):
+    email: str = Field(..., max_length=254)
+    code: str = Field(..., max_length=12)
+
+
+class RegisterResendRequest(BaseModel):
+    email: str = Field(..., max_length=254)
+
+
 def _out(user: User) -> UserOut:
     return UserOut(id=user.id, email=user.email, name=user.name, created_at=user.created_at,
                    avatar_version=profile.avatar_version(user.id))
@@ -105,13 +121,45 @@ def _account_fail_key(email: str) -> str:
     return "loginfail-acct:" + store.hash_ip(auth.normalize_email(email))
 
 
-@router.post("/register", response_model=UserOut, status_code=201)
-def register(body: RegisterRequest, request: Request, response: Response) -> UserOut:
+def _verification_on() -> bool:
+    """Bắt buộc xác minh email khi đăng ký — trừ khi tắt bằng công tắc, hoặc máy chủ chưa gửi được email (khi đó đăng ký
+    thẳng như trước để không ai bị kẹt)."""
+    return settings.register_email_verification and mailer.available()
+
+
+def _send_register_email(email: str, code: str | None) -> None:
+    """Chạy sau khi đã trả lời (thời gian phản hồi không lộ email nào đã có tài khoản). Lỗi chỉ ghi log."""
+    try:
+        key = "regmail:" + store.hash_ip(email)
+        sent, _ = store.used_since(key, time.time() - RESET_WINDOW_S)
+        if sent >= settings.register_mail_per_hour_email:
+            log.info("Bỏ qua email đăng ký: đã gửi %d thư tới địa chỉ này trong 1 giờ", sent)
+            return
+        store.record_request(key, "register_mail", 1)
+        if code is None:
+            mailer.send_register_existing(email)
+        else:
+            mailer.send_register_code(email, code)
+    except Exception:  # noqa: BLE001
+        log.exception("Không gửi được email đăng ký")
+
+
+@router.post("/register", response_model=UserOut | RegisterPending, status_code=201)
+def register(body: RegisterRequest, request: Request, response: Response,
+             background: BackgroundTasks) -> UserOut | RegisterPending:
     # Mọi lần thử (kể cả trùng email) đều tính: chặn tạo hàng loạt tài khoản và dò xem email nào đã đăng ký
     enforce("register:" + store.hash_ip(client_ip(request)), settings.register_per_hour_ip, RESET_WINDOW_S,
             "Bạn đã thử đăng ký nhiều lần. Vui lòng thử lại sau {minutes} phút.")
     if settings.require_consent and not body.accept_terms:
         raise HTTPException(400, "Bạn cần xác nhận đủ 16 tuổi và đồng ý Điều khoản sử dụng, Chính sách quyền riêng tư.")
+    if _verification_on():
+        try:
+            email, code = auth.start_registration(body.email, body.password, body.name)
+        except AuthError as e:
+            raise HTTPException(e.status_code, e.message) from e
+        background.add_task(_send_register_email, email, code)
+        response.status_code = 202
+        return RegisterPending(email=email, code_ttl_min=settings.register_code_ttl_min)
     try:
         user = auth.register(body.email, body.password, body.name)
     except AuthError as e:
@@ -119,6 +167,37 @@ def register(body: RegisterRequest, request: Request, response: Response) -> Use
     consent.record(f"user:{user.id}", "register")
     _start_session(response, user)
     return _out(user)
+
+
+@router.post("/register/verify", response_model=UserOut, status_code=201)
+def verify_register(body: RegisterVerifyRequest, request: Request, response: Response) -> UserOut:
+    """Nhập đúng mã → tạo tài khoản và đăng nhập. Nhập sai tính theo IP (như mã quên mật khẩu) và theo từng mã."""
+    key = _check_code_limit(request)
+    try:
+        user = auth.complete_registration(body.email, body.code)
+    except AuthError as e:
+        if e.status_code == 401:
+            store.record_request(key, "register_code_fail", 1)
+            raise HTTPException(400, e.message) from e
+        raise HTTPException(e.status_code, e.message) from e
+    consent.record(f"user:{user.id}", "register")
+    _start_session(response, user)
+    return _out(user)
+
+
+@router.post("/register/resend", status_code=202)
+def resend_register_code(body: RegisterResendRequest, request: Request, background: BackgroundTasks) -> dict[str, bool]:
+    """Gửi lại mã (mã cũ hết hiệu lực). Luôn trả cùng một kết quả."""
+    if not _verification_on():
+        raise HTTPException(404, "Not Found")
+    enforce("regresend:" + store.hash_ip(client_ip(request)), settings.register_resend_per_hour_ip, RESET_WINDOW_S,
+            "Bạn đã yêu cầu gửi lại mã nhiều lần. Vui lòng thử lại sau {minutes} phút.")
+    email, code = auth.renew_registration_code(body.email)
+    if code is not None:
+        background.add_task(_send_register_email, email, code)
+    elif auth.email_registered(email):
+        background.add_task(_send_register_email, email, None)
+    return {"ok": True}
 
 
 @router.post("/login", response_model=UserOut)

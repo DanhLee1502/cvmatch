@@ -107,6 +107,12 @@ class Settings(BaseSettings):
     email_from: str = ""
     email_from_name: str = "CVMatch"
     public_app_url: str = "http://localhost:3000"
+    # Đăng ký phải nhập mã gửi tới email. Công tắc tắt (REGISTER_EMAIL_VERIFICATION=false) khi Brevo lỗi; máy chủ
+    # chưa cấu hình Brevo cũng tự đăng ký thẳng như trước để không ai bị kẹt.
+    register_email_verification: bool = True
+    register_code_ttl_min: int = 15
+    register_mail_per_hour_email: int = 3    # số email đăng ký gửi tới một địa chỉ / giờ (chống spam hộp thư người khác)
+    register_resend_per_hour_ip: int = 10    # số lần bấm "Gửi lại mã" / giờ / IP
     password_reset_ttl_min: int = 10
     password_reset_max_attempts: int = 5     # nhập sai bấy nhiêu lần thì mã bị huỷ
     password_reset_per_hour_ip: int = 10     # số lần yêu cầu mỗi giờ / IP

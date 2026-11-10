@@ -16,6 +16,8 @@ def _isolated_usage_db(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "admin_emails", [])
     monkeypatch.setattr(settings, "require_consent", False)  # test riêng (test_consent_password) bật lại
     monkeypatch.setattr(settings, "brevo_api_key", "")       # test không bao giờ gửi email thật
+    # Đăng ký thẳng (không chờ mã email) cho các test cũ; test_register_verification bật lại
+    monkeypatch.setattr(settings, "register_email_verification", False)
 
 
 @pytest.fixture(autouse=True)

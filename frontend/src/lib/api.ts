@@ -3,7 +3,8 @@ import type {
   CoverLetter, InterviewAnswerFeedback, InterviewQuestion, JobComparison, Language, QuestionCategory, Tone, TranslatedCV,
 } from "@/types/career";
 import type {
-  AdminOverview, AdminTraffic, AdminUsage, HistoryDetail, HistoryItem, Profile, SavedCv, SavedCvItem, User,
+  AdminOverview, AdminTraffic, AdminUsage, HistoryDetail, HistoryItem, Profile, RegisterPending, SavedCv, SavedCvItem,
+  User,
 } from "@/types/account";
 import type { RankingReport } from "@/types/ranking";
 import type { ExtractionResult } from "@/types/extraction";
@@ -64,8 +65,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 // ---- Mục 6: Tài khoản & lịch sử ----
 
 export const getMe = () => request<User | null>("/api/auth/me");
+/** Đăng ký: máy chủ bật xác minh email → trả về RegisterPending (nhập mã ở bước sau); tắt → tạo tài khoản ngay. */
 export const register = (email: string, password: string, name: string, acceptTerms: boolean) =>
-  request<User>("/api/auth/register", json({ email, password, name, accept_terms: acceptTerms }));
+  request<User | RegisterPending>("/api/auth/register", json({ email, password, name, accept_terms: acceptTerms }));
+export const verifyRegistration = (email: string, code: string) =>
+  request<User>("/api/auth/register/verify", json({ email, code }));
+export const resendRegistrationCode = (email: string) =>
+  request<{ ok: boolean }>("/api/auth/register/resend", json({ email }));
 export const login = (email: string, password: string) => request<User>("/api/auth/login", json({ email, password }));
 export const logout = () => request<void>("/api/auth/logout", { method: "POST" });
 export const changePassword = (currentPassword: string, newPassword: string) =>

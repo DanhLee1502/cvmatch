@@ -230,6 +230,88 @@ def register(email: str, password: str, name: str = "") -> User:
     return _user(row)
 
 
+# ---------- Đăng ký có xác minh email ----------
+
+def email_registered(email: str) -> bool:
+    with db() as conn:
+        return conn.execute("SELECT 1 FROM users WHERE email = ?", (normalize_email(email),)).fetchone() is not None
+
+
+def _reg_code_hash(email: str, code: str) -> str:
+    return hmac.new(settings.usage_ip_salt.encode(), f"reg:{email}:{code}".encode(), hashlib.sha256).hexdigest()
+
+
+def _new_code() -> str:
+    return f"{secrets.randbelow(1_000_000):06d}"
+
+
+def start_registration(email: str, password: str, name: str = "") -> tuple[str, str | None]:
+    """Bước 1: kiểm tra dữ liệu, lưu yêu cầu chờ xác minh. Trả về (email chuẩn hoá, mã gốc) — mã là None nếu email đã có
+    tài khoản (nơi gọi gửi thư "bạn đã có tài khoản" thay vì mã; người gọi API không phân biệt được hai trường hợp)."""
+    email = _check_email(email)
+    _check_password(password, email)
+    pw_hash = hash_password(password)  # băm cả khi email đã có tài khoản: thời gian phản hồi như nhau
+    now = time.time()
+    with db() as conn:
+        conn.execute("DELETE FROM pending_registrations WHERE expires_at < ?", (now,))
+        if conn.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
+            return email, None
+        code = _new_code()
+        conn.execute("DELETE FROM pending_registrations WHERE email = ?", (email,))
+        conn.execute("INSERT INTO pending_registrations(email, password_hash, name, code_hash, attempts, created_at, "
+                     "expires_at) VALUES (?, ?, ?, ?, 0, ?, ?)",
+                     (email, pw_hash, name.strip()[:100], _reg_code_hash(email, code), now,
+                      now + settings.register_code_ttl_min * 60))
+    return email, code
+
+
+def renew_registration_code(email: str) -> tuple[str, str | None]:
+    """Gửi lại mã: mã mới thay mã cũ, lượt nhập sai và hạn dùng được làm mới. None nếu không có yêu cầu nào đang chờ
+    (đã hết hạn, hoặc email đã có tài khoản — khi đó nơi gọi gửi lại thư "bạn đã có tài khoản")."""
+    email = normalize_email(email)
+    now = time.time()
+    with db() as conn:
+        if not conn.execute("SELECT 1 FROM pending_registrations WHERE email = ? AND expires_at > ?",
+                            (email, now)).fetchone():
+            return email, None
+        code = _new_code()
+        conn.execute("UPDATE pending_registrations SET code_hash = ?, attempts = 0, expires_at = ? WHERE email = ?",
+                     (_reg_code_hash(email, code), now + settings.register_code_ttl_min * 60, email))
+    return email, code
+
+
+def complete_registration(email: str, code: str) -> User:
+    """Bước 2: đúng mã → tạo tài khoản. Sai mã / hết hạn / quá số lần → AuthError 401 (cùng một thông báo)."""
+    email = normalize_email(email)
+    code = code.strip()
+    invalid = AuthError("Mã xác nhận không đúng hoặc đã hết hạn. Hãy kiểm tra lại hoặc bấm \"Gửi lại mã\".", 401)
+    if not _CODE.fullmatch(code):
+        raise invalid
+    now = time.time()
+    with db() as conn:
+        row = conn.execute("SELECT * FROM pending_registrations WHERE email = ? AND expires_at > ?",
+                           (email, now)).fetchone()
+        if row is None:
+            raise invalid
+        # Ghi lượt thử trước khi so mã (nhiều request song song cũng không vượt giới hạn); hết lượt → huỷ yêu cầu
+        reserved = conn.execute("UPDATE pending_registrations SET attempts = attempts + 1 "
+                                "WHERE email = ? AND attempts < ?",
+                                (email, settings.password_reset_max_attempts)).rowcount == 1
+        if not reserved:
+            conn.execute("DELETE FROM pending_registrations WHERE email = ?", (email,))
+    if not reserved or not hmac.compare_digest(row["code_hash"], _reg_code_hash(email, code)):
+        raise invalid
+    try:
+        with db() as conn:
+            cur = conn.execute("INSERT INTO users(email, password_hash, name, created_at) VALUES (?, ?, ?, ?)",
+                               (email, row["password_hash"], row["name"], now))
+            user_row = conn.execute("SELECT * FROM users WHERE id = ?", (cur.lastrowid,)).fetchone()
+            conn.execute("DELETE FROM pending_registrations WHERE email = ?", (email,))
+    except sqlite3.IntegrityError as e:  # vừa có tài khoản khác tạo bằng email này
+        raise AuthError("Email này đã có tài khoản. Hãy đăng nhập hoặc dùng \"Quên mật khẩu\".", 409) from e
+    return _user(user_row)
+
+
 def authenticate(email: str, password: str) -> User:
     """Sai email hay sai mật khẩu đều trả cùng một thông báo (không lộ email nào đã đăng ký)."""
     with db() as conn:

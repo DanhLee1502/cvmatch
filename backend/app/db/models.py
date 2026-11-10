@@ -41,6 +41,18 @@ CREATE TABLE IF NOT EXISTS email_change_codes (
     expires_at REAL NOT NULL
 );
 
+-- Đăng ký chờ xác minh email: tài khoản CHỈ được tạo khi nhập đúng mã gửi tới email (không ai đăng ký được bằng
+-- email của người khác). Mật khẩu đã băm như bảng users; một email tối đa một yêu cầu, mã mới thay mã cũ.
+CREATE TABLE IF NOT EXISTS pending_registrations (
+    email TEXT PRIMARY KEY,
+    password_hash TEXT NOT NULL,
+    name TEXT NOT NULL DEFAULT '',
+    code_hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at REAL NOT NULL,
+    expires_at REAL NOT NULL
+);
+
 -- Hồ sơ người dùng tự viết (bảng riêng thay vì thêm cột vào users: CSDL đã chạy thật không cần ALTER TABLE)
 CREATE TABLE IF NOT EXISTS user_profiles (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
