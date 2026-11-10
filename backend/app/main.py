@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import admin, analyze, auth, career, chat, cvs, extract, feedback, health, history, rank, suggest, track
+from app.api.routes import admin, analyze, auth, career, chat, cvs, export, extract, feedback, health, history, rank, suggest, track
 from app.core.config import check_production, is_production, settings
 from app.core.proxy_path import ProxyPathMiddleware
 from app.core.rate_limit import rate_limit
@@ -73,6 +73,8 @@ app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(history.router, prefix="/api/history", tags=["history"])
 app.include_router(cvs.router, prefix="/api/cvs", tags=["cvs"])
+# Mục 3 — xuất CV đã sửa ra Word (không gọi AI, không lưu)
+app.include_router(export.router, prefix="/api/export", tags=["export"])
 app.include_router(track.router, prefix="/api/track", tags=["track"])
 # Mục 8 — phản hồi người dùng
 app.include_router(feedback.router, prefix="/api/feedback", tags=["feedback"])

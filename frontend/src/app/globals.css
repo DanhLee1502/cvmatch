@@ -285,7 +285,7 @@ body:has(main[data-home]) .site-header-fallback {
 }
 
 /* Tải PDF kết quả (components/result/PdfReport.tsx): khi in chỉ hiện bản báo cáo, ẩn toàn bộ trang */
-#print-report { display: none; }
+#print-report, #print-cv { display: none; }
 @media print {
   @page { size: A4; margin: 14mm 12mm; }
   html.printing-report body { display: block; background: #fff !important; }
@@ -299,4 +299,17 @@ body:has(main[data-home]) .site-header-fallback {
   }
   #print-report .avoid-break { break-inside: avoid; }
   #print-report h2 { break-after: avoid; }
+
+  /* CV đã sửa (components/cv/CvExport.tsx): cùng cách in như báo cáo */
+  html.printing-cv body { display: block; background: #fff !important; }
+  html.printing-cv body > :not(#print-cv) { display: none !important; }
+  html.printing-cv #print-cv { display: block; }
+  #print-cv, #print-cv * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    animation: none !important;
+    transition: none !important;
+  }
+  #print-cv h2 { break-after: avoid; }
+  #print-cv li, #print-cv p { break-inside: avoid; }
 }

@@ -5,6 +5,7 @@ import type {
 import type { AdminOverview, AdminTraffic, AdminUsage, HistoryDetail, HistoryItem, SavedCv, SavedCvItem, User } from "@/types/account";
 import type { RankingReport } from "@/types/ranking";
 import type { ExtractionResult } from "@/types/extraction";
+import type { CvBlock } from "@/lib/cvDocument";
 import { API_URL, ensureAwake, isGatewayError, markAlive, markSuspect } from "@/lib/backend";
 import { consentHeaders, setConsent } from "@/lib/consent";
 import { shrinkImage } from "@/lib/image";
@@ -15,7 +16,8 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
+/** Gửi request, xử lý máy chủ đang ngủ/lỗi chung; trả về Response đã kiểm tra `ok`. */
+async function send(path: string, init: RequestInit = {}, retried = false): Promise<Response> {
   const canRetry = (init.method ?? "GET").toUpperCase() === "GET" && !retried; // chỉ gửi lại request chỉ đọc
   let res: Response;
   try {
@@ -26,12 +28,12 @@ async function request<T>(path: string, init: RequestInit = {}, retried = false)
     res = await fetch(`${API_URL}${path}`, { credentials: "include", ...init, headers });
   } catch {
     markSuspect();
-    if (canRetry) return request<T>(path, init, true);
+    if (canRetry) return send(path, init, true);
     throw new ApiError("Không kết nối được máy chủ. Hãy thử lại sau ít phút.", 0);
   }
   if (await isGatewayError(res)) {
     markSuspect();
-    if (canRetry) return request<T>(path, init, true);
+    if (canRetry) return send(path, init, true);
     throw new ApiError("Máy chủ vừa khởi động lại nên chưa xử lý được yêu cầu. Bạn bấm thử lại giúp nhé.", res.status);
   }
   markAlive();
@@ -47,6 +49,11 @@ async function request<T>(path: string, init: RequestInit = {}, retried = false)
     if (res.status === 428) setConsent(false); // chưa đồng ý / điều khoản đổi phiên bản → hiện lại ô đồng ý
     throw new ApiError(message, res.status);
   }
+  return res;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(path, init);
   if (res.status === 204) return undefined as T;
   return res.json();
 }
@@ -146,6 +153,14 @@ export const compareJobs = (cvText: string, jdTexts: string[]) =>
 
 export const translateCv = (cvText: string, targetLanguage: Language) =>
   request<TranslatedCV>("/api/career/translate-cv", json({ cv_text: cvText, target_language: targetLanguage }));
+
+// ---- Mục 3: Xuất CV đã sửa ----
+
+/** Tạo file Word (.docx) từ các khối của CV đã sửa. Máy chủ chỉ dựng file trong bộ nhớ, không lưu lại. */
+export async function exportCvDocx(blocks: CvBlock[], title: string): Promise<Blob> {
+  const res = await send("/api/export/cv-docx", json({ blocks, title }));
+  return res.blob();
+}
 
 // ---- Mục 7: Nhà tuyển dụng ----
 

@@ -1,6 +1,6 @@
 # CVMatch — tóm tắt dự án
 
-Cập nhật: 10/11/2026 (chiều: thêm 4 chức năng + sửa ô góp ý).
+Cập nhật: 10/11/2026 (tối: thêm sửa CV & tải PDF/Word/.txt).
 
 ## Mục tiêu
 
@@ -36,7 +36,7 @@ CVMatch/
 │   │   └── services/            # parsing (PDF/DOCX/OCR, ATS), structuring, matching, suggestion,
 │   │                            # career_tools, ranking, chatbot (BM25 RAG), llm (groq/gemini/claude), accounts (auth, mailer), usage
 │   ├── knowledge_base/          # bài cẩm nang cho chatbot
-│   └── tests/                   # pytest, không gọi API thật (291 test)
+│   └── tests/                   # pytest, không gọi API thật (309 test)
 ├── frontend/src/
 │   ├── app/                     # trang: / analyze tools recruiter about privacy terms login register
 │   │                            #        forgot-password account history admin
@@ -63,6 +63,7 @@ CVMatch/
 - **Giao diện**: thiết kế lại theo Mẫu 5 (gradient xanh da trời), phần chức năng trang chủ cuộn có minh hoạ dính, hiệu ứng chạy lại khi cuộn lên/xuống; menu điện thoại có hiệu ứng và tự đóng khi rời trang; trên điện thoại header chỉ có nút Đăng nhập; thanh 3 bước ở `/analyze` bấm được; hiệu ứng trang đăng nhập/đăng ký.
 - **Luyện phỏng vấn có nhận xét**: mỗi câu hỏi ở `/tools` có ô "Luyện trả lời" → `POST /api/career/interview-feedback` (prompt `interview_feedback.md`), chấm 0–10, làm tốt / cần cải thiện / bản viết lại; số liệu bịa bị cảnh báo bằng code.
 - **Tải PDF**: `components/result/PdfReport.tsx` — portal `#print-report` + class `printing-report` trên `<html>` + CSS `@media print` trong globals.css, rồi `window.print()`. Không dùng thư viện PDF.
+- **Sửa CV & tải về** (`components/cv/`, `lib/cvDocument.ts`): trạng thái bản nháp nằm ở `SuggestionPanel` (thẻ gợi ý có nút "Áp dụng vào CV", `CvEditor` bên dưới). `parseCv` tách chữ CV thành khối (name/contact/heading/item/bullet/text/gap) — dùng chung cho xem trước, in PDF (`#print-cv` + `html.printing-cv`, giống báo cáo) và Word (frontend gửi khối sẵn tới `POST /api/export/cv-docx`, `services/export/cv_docx.py`). Bố cục theo mẫu một cột, không giữ bố cục file gốc. Đã thử bằng AI giả trên Edge headless (`D:\DevCache\claude-tmp\e2e_cvmatch\cvedit.mjs`), chưa thử với AI thật / điện thoại thật.
 - **So sánh 2 lần phân tích**: tick 2 mục ở `/history` → `/history/compare?a=&b=` (`lib/compare.ts`, chạy ở trình duyệt, ghép yêu cầu theo chữ đã chuẩn hoá).
 - **CV đã lưu**: bảng `saved_cvs`, `/api/cvs` (tối đa 10, tên trùng ghi đè), tab "CV đã lưu" trong `CvInput`, nút lưu (`components/upload/SavedCvs.tsx`), quản lý ở `/account`; trang quyền riêng tư đã cập nhật.
 - **Thống kê truy cập ẩn danh** (`services/usage/traffic.py`, `components/PageViewTracker.tsx`, `components/admin/TrafficPanel.tsx`): bảng `page_events` + `traffic_salts` trong CSDL usage. Vercel KHÔNG chuyển `x-vercel-ip-country` sang backend khi rewrite → `frontend/src/proxy.ts` chép sang `x-cvmatch-country` (đã xác nhận chạy thật 10/11/2026 qua `/api/admin/client-ip`); thiếu thì đoán theo múi giờ + ngôn ngữ.

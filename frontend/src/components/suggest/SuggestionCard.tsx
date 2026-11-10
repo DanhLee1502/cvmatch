@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowDown, Check, ClipboardCheck, Copy, PenLine } from "lucide-react";
+import { ArrowDown, Check, CircleAlert, ClipboardCheck, Copy, FilePlus2, PenLine } from "lucide-react";
 import { useId, useState } from "react";
 
+import type { ApplyResult } from "@/lib/cvDocument";
 import type { Suggestion } from "@/types/analysis";
 
 const PRIORITY = {
@@ -34,13 +35,29 @@ function splitAfter(after: string): { text: string; slot: number | null }[] {
 
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2";
 
-export function SuggestionCard({ s }: { s: Suggestion }) {
+const APPLIED_TEXT = {
+  replaced: "Đã thay câu cũ trong CV.",
+  inserted: "Đã thêm vào cuối mục tương ứng trong CV.",
+  appended: "CV chưa có mục này nên đã thêm mục mới ở cuối CV.",
+};
+
+/** Cuộn tới ô sửa CV (components/cv/CvEditor.tsx). */
+function showEditor() {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById("cv-editor")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+}
+
+export function SuggestionCard({ s, applied, onApply }: {
+  s: Suggestion; applied: boolean; onApply: (after: string) => ApplyResult;
+}) {
   const id = useId();
   const parts = s.after ? splitAfter(s.after) : [];
   const slots = parts.filter((p) => p.slot !== null);
   const [values, setValues] = useState<string[]>(() => slots.map(() => ""));
   const [copied, setCopied] = useState(false);
-  const [done, setDone] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [result, setResult] = useState<ApplyResult | null>(null);
+  const done = checked || applied;
 
   const missing = values.filter((v) => !v.trim()).length;
   const finalText = parts.map((p) => (p.slot === null ? p.text : values[p.slot].trim() || p.text)).join("");
@@ -69,7 +86,7 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
           <input
             type="checkbox"
             checked={done}
-            onChange={(e) => setDone(e.target.checked)}
+            onChange={(e) => setChecked(e.target.checked)}
             className="h-4 w-4 rounded accent-success-600"
           />
           Đã sửa
@@ -142,6 +159,15 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
+            onClick={() => setResult(onApply(finalText))}
+            disabled={applied}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white transition hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-success-600 ${focusRing}`}
+          >
+            {applied ? <Check className="h-4 w-4" aria-hidden /> : <FilePlus2 className="h-4 w-4" aria-hidden />}
+            {applied ? "Đã áp dụng vào CV" : "Áp dụng vào CV"}
+          </button>
+          <button
+            type="button"
             onClick={copy}
             disabled={missing > 0}
             className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-300 disabled:hover:bg-white disabled:hover:text-slate-800 ${focusRing}`}
@@ -149,17 +175,28 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
             {copied ? <ClipboardCheck className="h-4 w-4 text-success-600" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
             {copied ? "Đã sao chép" : "Sao chép câu gợi ý"}
           </button>
-          {done && (
-            <span className="inline-flex items-center gap-1 text-sm font-medium text-success-700">
-              <Check className="h-4 w-4" aria-hidden /> Đã áp dụng
-            </span>
-          )}
-          {missing > 0 && (
+          {missing > 0 && !applied && (
             <span className="text-sm text-warning-800" aria-live="polite">
-              Còn {missing} chỗ cần điền. Không có số liệu thật thì bỏ phần đó khi đưa vào CV — đừng tự bịa.
+              Còn {missing} chỗ cần điền. Có thể điền ở trên, hoặc áp dụng trước rồi điền trong CV. Không có số liệu thật
+              thì bỏ phần đó — đừng tự bịa.
             </span>
           )}
         </div>
+      )}
+
+      {result && (
+        <p role="status" className={`mt-3 flex flex-wrap items-start gap-x-2 gap-y-1 text-sm ${result.ok ? "text-success-700" : "text-danger-700"}`}>
+          {result.ok ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> : <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />}
+          <span>
+            {result.ok
+              ? APPLIED_TEXT[result.mode]
+              : "Không tìm thấy câu gốc trong CV (có thể bạn đã sửa dòng này). Hãy sao chép câu gợi ý rồi dán vào CV."}
+          </span>
+          <button type="button" onClick={showEditor}
+            className={`rounded font-semibold underline underline-offset-4 hover:no-underline ${focusRing}`}>
+            Xem trong CV
+          </button>
+        </p>
       )}
     </li>
   );
