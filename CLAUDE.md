@@ -65,7 +65,7 @@ CVMatch/
 - **Tải PDF**: `components/result/PdfReport.tsx` — portal `#print-report` + class `printing-report` trên `<html>` + CSS `@media print` trong globals.css, rồi `window.print()`. Không dùng thư viện PDF.
 - **So sánh 2 lần phân tích**: tick 2 mục ở `/history` → `/history/compare?a=&b=` (`lib/compare.ts`, chạy ở trình duyệt, ghép yêu cầu theo chữ đã chuẩn hoá).
 - **CV đã lưu**: bảng `saved_cvs`, `/api/cvs` (tối đa 10, tên trùng ghi đè), tab "CV đã lưu" trong `CvInput`, nút lưu (`components/upload/SavedCvs.tsx`), quản lý ở `/account`; trang quyền riêng tư đã cập nhật.
-- **Thống kê truy cập ẩn danh** (`services/usage/traffic.py`, `components/PageViewTracker.tsx`, `components/admin/TrafficPanel.tsx`): bảng `page_events` + `traffic_salts` trong CSDL usage. Quốc gia lấy từ header `x-vercel-ip-country` nếu Vercel chuyển tiếp (kiểm tra bằng `/api/admin/client-ip`), không có thì đoán theo múi giờ + ngôn ngữ.
+- **Thống kê truy cập ẩn danh** (`services/usage/traffic.py`, `components/PageViewTracker.tsx`, `components/admin/TrafficPanel.tsx`): bảng `page_events` + `traffic_salts` trong CSDL usage. Vercel KHÔNG chuyển `x-vercel-ip-country` sang backend khi rewrite → `frontend/src/proxy.ts` chép sang `x-cvmatch-country` (đã xác nhận chạy thật 10/11/2026 qua `/api/admin/client-ip`); thiếu thì đoán theo múi giờ + ngôn ngữ.
 - **Góp ý**: chọn "Hữu ích" cũng mở ô góp ý (trước đây chỉ "Chưa đúng").
 - **Ảnh chụp từ điện thoại**: ảnh được thu nhỏ trong trình duyệt (cạnh dài 2000px, JPEG) trước khi gửi, vì ảnh 3–8MB trên mạng di động bị proxy Vercel cắt (502 `ROUTER_EXTERNAL_TARGET_ERROR`).
 

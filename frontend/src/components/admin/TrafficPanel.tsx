@@ -170,9 +170,9 @@ export function TrafficPanel({ data }: { data: AdminTraffic }) {
         <Card title="Thiết bị">
           <BarList rows={data.devices.map((d) => ({ name: DEVICE_LABEL[d.name] ?? d.name, value: d.visitors }))} />
         </Card>
-        <Card title="Quốc gia (ước tính)">
+        <Card title="Quốc gia">
           <BarList rows={data.countries.map((c) => ({ name: countryName(c.code), value: c.visitors }))} />
-          <p className="mt-3 text-xs text-slate-500">Lấy từ Vercel nếu có; nếu không thì đoán theo múi giờ và ngôn ngữ của trình duyệt.</p>
+          <p className="mt-3 text-xs text-slate-500">Theo Vercel (tra từ IP, CVMatch không lưu IP). Hiếm khi thiếu thì đoán theo múi giờ và ngôn ngữ trình duyệt.</p>
         </Card>
       </div>
     </section>
