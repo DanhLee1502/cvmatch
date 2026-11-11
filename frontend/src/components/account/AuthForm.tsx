@@ -143,7 +143,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             </span>
             <label htmlFor={`${id}-accept`} className="cursor-pointer text-sm leading-relaxed text-slate-700">
               Tôi <b>đủ 16 tuổi trở lên</b> và đồng ý với <PolicyLinks />, gồm việc gửi nội dung CV/JD tới dịch vụ AI
-              (Groq, Google Gemini — máy chủ ở nước ngoài) để phân tích.
+              (máy chủ ở nước ngoài) để phân tích.
             </label>
           </div>
           {acceptError && <p id={`${id}-accept-err`} className={errMsg}>{acceptError}</p>}

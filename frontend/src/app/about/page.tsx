@@ -40,7 +40,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "CV của tôi có bị lưu lại không?",
-    a: <>Khi chưa đăng nhập: không, CV chỉ được xử lý rồi bỏ. Khi đã đăng nhập: mỗi lần phân tích được lưu vào Lịch sử để bạn xem lại, và bạn tự xoá được bất cứ lúc nào. Nội dung được gửi tới dịch vụ AI (Groq, Google Gemini) để phân tích — chi tiết ở <Link href="/privacy" className={link}>Quyền riêng tư</Link>.</>,
+    a: <>Khi chưa đăng nhập: không, CV chỉ được xử lý rồi bỏ. Khi đã đăng nhập: mỗi lần phân tích được lưu vào Lịch sử để bạn xem lại, và bạn tự xoá được bất cứ lúc nào. Nội dung được gửi tới dịch vụ AI để phân tích — chi tiết ở <Link href="/privacy" className={link}>Quyền riêng tư</Link>.</>,
   },
   {
     q: "Vì sao lần đầu bấm phân tích phải chờ khá lâu?",
@@ -69,9 +69,8 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
 ];
 
 const CREDITS: { name: string; what: string }[] = [
-  { name: "Groq", what: "dịch vụ AI chính (model mã nguồn mở gpt-oss, Qwen)" },
+  { name: "Công cụ AI", what: "chấm điểm, gợi ý sửa CV, đọc CV dạng ảnh/bản scan và Cú trợ lý" },
   { name: "Ảnh: Vitaly Gariev / Unsplash", what: "hai ảnh ở mục “Dành cho nhà tuyển dụng” trang chủ (giấy phép Unsplash)" },
-  { name: "Google Gemini", what: "AI dự phòng, đọc CV dạng ảnh/bản scan" },
   { name: "Vercel", what: "chạy giao diện web" },
   { name: "Render", what: "chạy máy chủ xử lý" },
   { name: "Turso", what: "cơ sở dữ liệu" },

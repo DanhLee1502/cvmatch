@@ -31,8 +31,8 @@ export function ConsentCheckbox({ className = "" }: { className?: string }) {
           className="h-5 w-5 cursor-pointer rounded accent-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2" />
       </span>
       <label htmlFor={id} className="cursor-pointer text-sm leading-relaxed text-slate-700">
-        Tôi đồng ý với <PolicyLinks />, gồm việc gửi nội dung CV/JD và câu hỏi tới dịch vụ AI <b>Groq</b>,{" "}
-        <b>Google Gemini</b> (máy chủ ở nước ngoài) để phân tích.
+        Tôi đồng ý với <PolicyLinks />, gồm việc gửi nội dung CV/JD và câu hỏi tới dịch vụ AI
+        (máy chủ ở nước ngoài) để phân tích.
       </label>
     </div>
   );

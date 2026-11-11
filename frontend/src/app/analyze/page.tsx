@@ -93,28 +93,69 @@ function Step({ id, n, title, hint, done, children }: {
 }
 
 /** Chỉ báo 3 bước trên dải đầu trang. */
-function StepPills({ steps }: { steps: { label: string; target: string; done: boolean; active: boolean }[] }) {
+function StepPills({ steps, onSelect }: {
+  steps: { label: string; target: StepId; done: boolean; active: boolean }[];
+  onSelect: (id: StepId) => void;
+}) {
   return (
     <ol className="flex flex-wrap items-center gap-2" aria-label="Tiến độ">
       {steps.map((s, i) => (
         <li key={s.label} className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => goTo(s.target)}
+            onClick={() => { onSelect(s.target); goTo(s.target); }}
             aria-label={`Đến mục ${i + 1}: ${s.label}`}
             className={`press inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-sm hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 ${
-              s.done ? "bg-white text-success-700" : s.active ? "bg-brand-950 text-white" : "bg-white/70 text-slate-700 hover:bg-white"
+              s.active ? "bg-brand-950 text-white" : s.done ? "bg-white text-success-700" : "bg-white/70 text-slate-700 hover:bg-white"
             }`}
+            aria-current={s.active ? "step" : undefined}
           >
             {s.done ? <Check className="h-4 w-4" aria-hidden /> : <span aria-hidden>{i + 1}</span>}
             {s.label}
-            <span className="sr-only">{s.done ? " (đã xong)" : s.active ? " (đang làm)" : ""}</span>
+            <span className="sr-only">{[s.done && " (đã xong)", s.active && " (đang xem)"].filter(Boolean).join("")}</span>
           </button>
           {i < steps.length - 1 && <span className="hidden h-px w-6 bg-brand-300 sm:block" aria-hidden />}
         </li>
       ))}
     </ol>
   );
+}
+
+const STEP_IDS = ["buoc-1", "buoc-2", "buoc-3"] as const;
+type StepId = (typeof STEP_IDS)[number];
+
+/** Mục người dùng đang ở: bấm/nhập trong mục, cuộn tới mục (đường giữa màn hình), hoặc bấm nút bước. */
+function useCurrentStep(enabled: boolean) {
+  const [current, setCurrent] = useState<StepId | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    const sectionOf = (t: EventTarget | null) =>
+      (t instanceof Element ? t.closest(STEP_IDS.map((id) => `#${id}`).join(",")) : null)?.id as StepId | undefined;
+    const onInteract = (e: Event) => { const id = sectionOf(e.target); if (id) setCurrent(id); };
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const mid = window.innerHeight / 2;
+        const hit = STEP_IDS.filter((id) => {
+          const r = document.getElementById(id)?.getBoundingClientRect();
+          return r && r.top <= mid && r.bottom >= mid;
+        });
+        // Bước 1 và 2 nằm cạnh nhau trên màn rộng → giữ mục vừa thao tác nếu nó vẫn ở giữa màn hình
+        if (hit.length) setCurrent((c) => (c && hit.includes(c) ? c : hit[0]));
+      });
+    };
+    document.addEventListener("pointerdown", onInteract);
+    document.addEventListener("focusin", onInteract);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener("pointerdown", onInteract);
+      document.removeEventListener("focusin", onInteract);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [enabled]);
+  return [current, setCurrent] as const;
 }
 
 export default function AnalyzePage() {
@@ -132,6 +173,7 @@ export default function AnalyzePage() {
   const [reanalyzing, setReanalyzing] = useState(false);
   const [reanalyzeError, setReanalyzeError] = useState<string | null>(null);
   const elapsed = useElapsed(analyzing);
+  const [step, setStep] = useCurrentStep(!result);
 
   // CV vừa tạo ở trang "Tạo CV" (sessionStorage, đọc xong xoá) → điền sẵn bước 1
   useEffect(() => {
@@ -143,6 +185,9 @@ export default function AnalyzePage() {
   }, []);
 
   const ready = cvText.trim().length > 0 && jdText.trim().length > 0;
+  /** Bước chưa xong đầu tiên — dùng khi chưa thao tác, và để chuyển tiếp sau khi xong một bước. */
+  const nextStep = (cvDone: boolean, jdDone: boolean): StepId => (!cvDone ? "buoc-1" : !jdDone ? "buoc-2" : "buoc-3");
+  const currentStep = step ?? nextStep(!!cv, !!jd);
   const progress = [...PROGRESS_STEPS].reverse().find((s) => elapsed >= s.after)!.text;
 
   async function runAnalysis() {
@@ -249,7 +294,7 @@ export default function AnalyzePage() {
           <p className="mt-2 flex items-start gap-2 text-sm text-slate-700">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
             <span>
-              CV được gửi tới dịch vụ AI (Groq, Google Gemini). Nên xoá số điện thoại, địa chỉ nhà trước khi tải lên.{" "}
+              CV được gửi tới dịch vụ AI để phân tích. Nên xoá số điện thoại, địa chỉ nhà trước khi tải lên.{" "}
               <Link href="/privacy" className="rounded font-semibold text-brand-800 underline underline-offset-4 hover:text-brand-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
                 Quyền riêng tư
               </Link>
@@ -259,10 +304,10 @@ export default function AnalyzePage() {
       }
       aside={
         <StepPills steps={[
-          { label: "CV của bạn", target: "buoc-1", done: !!cv, active: !cv },
-          { label: "Mô tả công việc", target: "buoc-2", done: !!jd, active: !!cv && !jd },
-          { label: "Phân tích", target: "buoc-3", done: false, active: ready },
-        ]} />
+          { label: "CV của bạn", target: "buoc-1", done: !!cv, active: currentStep === "buoc-1" },
+          { label: "Mô tả công việc", target: "buoc-2", done: !!jd, active: currentStep === "buoc-2" },
+          { label: "Phân tích", target: "buoc-3", done: false, active: currentStep === "buoc-3" },
+        ]} onSelect={setStep} />
       }
     >
       <ConsentGate>
@@ -274,13 +319,13 @@ export default function AnalyzePage() {
                   result={cv}
                   text={cvText}
                   onTextChange={setCvText}
-                  onReset={() => { setCv(null); setCvText(""); }}
+                  onReset={() => { setCv(null); setCvText(""); setStep("buoc-1"); }}
                 />
                 {cv.method !== "saved" || cvText !== cv.text ? <SaveCvButton cvText={cvText} defaultName={cv.title || cv.source} /> : null}
               </div>
             ) : (
               <div className="space-y-3">
-                <CvInput onExtracted={(r) => { setCv(r); setCvText(r.text); }} />
+                <CvInput onExtracted={(r) => { setCv(r); setCvText(r.text); setStep(nextStep(true, !!jd)); }} />
                 <p className="text-sm text-slate-600">
                   Chưa có CV?{" "}
                   <Link href="/cv-builder" className="rounded font-semibold text-brand-700 underline underline-offset-4 hover:text-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
@@ -297,10 +342,10 @@ export default function AnalyzePage() {
                 result={jd}
                 text={jdText}
                 onTextChange={setJdText}
-                onReset={() => { setJd(null); setJdText(""); }}
+                onReset={() => { setJd(null); setJdText(""); setStep("buoc-2"); }}
               />
             ) : (
-              <JdInput onExtracted={(r) => { setJd(r); setJdText(r.text); }} />
+              <JdInput onExtracted={(r) => { setJd(r); setJdText(r.text); setStep(nextStep(!!cv, true)); }} />
             )}
           </Step>
         </div>
